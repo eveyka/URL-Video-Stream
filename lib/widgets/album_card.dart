@@ -166,10 +166,11 @@ class _AlbumCardState extends State<AlbumCard> {
     if (!ContentFilterUtil.isAlbumVisible(
       widget.album,
       allLinks,
-      isPublicContext: widget.album.isPublic,
+      isPublicContext: widget.album.isPublic && !isOwner,
       currentUserId: currentUserId,
       allAlbums: albumProvider.accessibleAlbums,
     )) {
+
       return const SizedBox.shrink();
     }
 

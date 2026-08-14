@@ -100,7 +100,7 @@ class LinkProvider extends ChangeNotifier {
   // Filtered Public Feed Links
   List<LinkModel> get filteredPublicLinks {
     return _publicLinks.where((link) {
-      if (!ContentFilterUtil.isLinkVisible(link, isPublicContext: true)) {
+      if (!ContentFilterUtil.isLinkVisible(link, isPublicContext: true, currentUserId: _currentUserId)) {
         return false;
       }
       final matchesCategory =
@@ -115,7 +115,7 @@ class LinkProvider extends ChangeNotifier {
   // Filtered Uploaded Links
   List<LinkModel> get filteredUploadedLinks {
     return _uploadedLinks.where((link) {
-      if (!ContentFilterUtil.isLinkVisible(link, isPublicContext: false)) return false;
+      if (!ContentFilterUtil.isLinkVisible(link, isPublicContext: false, currentUserId: _currentUserId)) return false;
       return _searchQuery.isEmpty ||
           link.title.toLowerCase().contains(_searchQuery.toLowerCase()) ||
           link.originalUrl.toLowerCase().contains(_searchQuery.toLowerCase());
@@ -125,7 +125,7 @@ class LinkProvider extends ChangeNotifier {
   // Filtered Saved Links (Only actively bookmarked links by current user)
   List<LinkModel> get filteredSavedLinks {
     return _savedLinks.where((link) {
-      if (!ContentFilterUtil.isLinkVisible(link, isPublicContext: false)) return false;
+      if (!ContentFilterUtil.isLinkVisible(link, isPublicContext: false, currentUserId: _currentUserId)) return false;
       final isSaved = _currentUserId.isNotEmpty ? link.isSavedBy(_currentUserId) : true;
       final matchesSearch = _searchQuery.isEmpty ||
           link.title.toLowerCase().contains(_searchQuery.toLowerCase()) ||
@@ -140,9 +140,10 @@ class LinkProvider extends ChangeNotifier {
   // Extracted MP4/HLS Videos — filters 18+ links based on settings!
   List<LinkModel> get extractedVideos {
     return _uploadedLinks
-        .where((link) => link.isExtracted && ContentFilterUtil.isLinkVisible(link, isPublicContext: false))
+        .where((link) => link.isExtracted && ContentFilterUtil.isLinkVisible(link, isPublicContext: false, currentUserId: _currentUserId))
         .toList();
   }
+
 
   void setCategory(String category) {
     _selectedCategory = category;

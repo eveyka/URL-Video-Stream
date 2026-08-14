@@ -3522,7 +3522,8 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
     final albumProvider = context.watch<AlbumProvider>();
     final isUnlocked = albumProvider.isAlbumUnlocked(_currentAlbum, currentUserId);
 
-    if (!ContentFilterUtil.isAlbumVisible(_currentAlbum, linkProvider.allRawLinks, isPublicContext: _currentAlbum.isPublic, currentUserId: currentUserId, allAlbums: albumProvider.accessibleAlbums)) {
+    if (!ContentFilterUtil.isAlbumVisible(_currentAlbum, linkProvider.allRawLinks, isPublicContext: _currentAlbum.isPublic && !isOwner, currentUserId: currentUserId, allAlbums: albumProvider.accessibleAlbums)) {
+
       return Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(

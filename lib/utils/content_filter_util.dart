@@ -98,8 +98,8 @@ class ContentFilterUtil {
   }
 
   /// Checks if a link should be visible based on 18+ settings
-  /// Option 1: Hide from Public Feed (filterPublicFeed18Plus)
-  /// Option 2: Hide from Everywhere (hideAllApp18Plus)
+  /// Option 1: Hide from Public Feed (filterPublicFeed18Plus) - Only affects non-owner public feed views
+  /// Option 2: Hide from Everywhere (hideAllApp18Plus) - Hides everywhere for all users
   static bool isLinkVisible(LinkModel link, {bool isPublicContext = false, String currentUserId = ''}) {
     final is18Plus = is18PlusLink(link);
     if (!is18Plus) return true;
@@ -109,7 +109,12 @@ class ContentFilterUtil {
       return false;
     }
 
-    // Option 1: Hide from Public Feed -> Hides 18+ links in Public Feed
+    // Owner Bypass: User can ALWAYS view their OWN uploaded/added 18+ links in their library & feed!
+    if (currentUserId.isNotEmpty && (link.userId == currentUserId)) {
+      return true;
+    }
+
+    // Option 1: Hide from Public Feed -> Hides 18+ links in Public Feed for other users
     if (isPublicContext && PlaybackSettingsService.filterPublicFeed18Plus) {
       return false;
     }
@@ -118,8 +123,8 @@ class ContentFilterUtil {
   }
 
   /// Checks if an album should be visible based on 18+ settings
-  /// Option 1: Hide from Public Feed (filterPublicFeed18Plus)
-  /// Option 2: Hide from Everywhere (hideAllApp18Plus)
+  /// Option 1: Hide from Public Feed (filterPublicFeed18Plus) - Only affects non-owner public feed views
+  /// Option 2: Hide from Everywhere (hideAllApp18Plus) - Hides everywhere for all users
   static bool isAlbumVisible(
     AlbumModel album,
     List<LinkModel> allLinks, {
@@ -135,7 +140,12 @@ class ContentFilterUtil {
       return false;
     }
 
-    // Option 1: Hide from Public Feed -> Hides 18+ albums in Public Feed
+    // Owner Bypass: User can ALWAYS view their OWN created/uploaded 18+ albums!
+    if (currentUserId.isNotEmpty && (album.userId == currentUserId)) {
+      return true;
+    }
+
+    // Option 1: Hide from Public Feed -> Hides 18+ albums in Public Feed for other users
     if (isPublicContext && PlaybackSettingsService.filterPublicFeed18Plus) {
       return false;
     }

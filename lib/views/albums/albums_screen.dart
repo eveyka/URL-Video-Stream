@@ -79,9 +79,11 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
     // Filter albums by category chip + search query + 18+ content setting
     final filteredAlbums = allAlbums.where((album) {
       // 0. 18+ Content Filter (Hides albums containing 18+ content when 18+ hide everywhere is ON)
-      if (!ContentFilterUtil.isAlbumVisible(album, linkProvider.allRawLinks, isPublicContext: album.isPublic, currentUserId: currentUserId, allAlbums: allAlbums)) {
+      final bool isOwner = currentUserId.isNotEmpty && album.userId == currentUserId;
+      if (!ContentFilterUtil.isAlbumVisible(album, linkProvider.allRawLinks, isPublicContext: album.isPublic && !isOwner, currentUserId: currentUserId, allAlbums: allAlbums)) {
         return false;
       }
+
       // 1. Search Query Filter
       if (_searchQuery.isNotEmpty) {
         final query = _searchQuery.toLowerCase();

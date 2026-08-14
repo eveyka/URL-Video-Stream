@@ -305,12 +305,13 @@ class _LinkCardState extends State<LinkCard> {
   @override
   Widget build(BuildContext context) {
     final link = widget.link;
+    final currentUserId = context.select<AuthProvider, String>((a) => a.userModel.uid);
+    final isOwner = widget.isOwner || (currentUserId.isNotEmpty && link.userId == currentUserId);
 
-    if (!ContentFilterUtil.isLinkVisible(link, isPublicContext: link.isPublic)) {
+    if (!ContentFilterUtil.isLinkVisible(link, isPublicContext: link.isPublic && !isOwner, currentUserId: currentUserId)) {
       return const SizedBox.shrink();
     }
 
-    final isOwner = widget.isOwner;
     final showManagementOptions = widget.showManagementOptions;
     final isLocked = widget.isLocked;
     final isDemo = widget.isDemo;
@@ -318,8 +319,8 @@ class _LinkCardState extends State<LinkCard> {
     final onSetCoverTap = widget.onSetCoverTap;
 
     final theme = context.watch<ThemeProvider>();
-    final currentUserId = context.select<AuthProvider, String>((a) => a.userModel.uid);
     final isBookmarked = link.isSavedBy(currentUserId);
+
     final VoidCallback effectiveExtractTap = widget.onExtractTap ?? () => _handleDefaultReExtract(context, link);
 
     String domainHost = '';
