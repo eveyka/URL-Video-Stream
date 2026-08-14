@@ -22,25 +22,89 @@ export 'extractors/models/bulk_extraction_result.dart';
 export 'extractors/models/extraction_result.dart';
 
 class UrlExtractorService {
-
   /// Detect & normalise category to match exact AppConstants.categories preset
-  static String detectCategory(String url, String title, {bool isImage = false}) {
+  static String detectCategory(
+    String url,
+    String title, {
+    bool isImage = false,
+  }) {
     if (isImage) return 'Albums';
     final combined = "${url.toLowerCase()} ${title.toLowerCase()}";
 
     // 1. Comprehensive 18+ / Adult Domain & Keyword Monitoring
     const adultDomains = [
-      'pornhub', 'xvideos', 'xnxx', 'xhamster', 'xhopen', 'xhcdn', 'xhvid', 'pussyspace', 'redtube', 'youporn',
-      'tube8', 'xtube', 'spankbang', 'xfantasy', 'xmovies', 'pornone', 'eporner',
-      'beeg', 'tnaflix', 'drtuber', 'txxx', 'hclips', 'faphouse', 'onlyfans',
-      'fansly', 'naughtyamerica', 'brazzers', 'realitykings', 'bangbros',
-      'digitalplayground', 'sexhub', 'phncdn', 'deviants', 'avexxx', 'hqporner',
-      'xvideos2', 'xhamster2', 'vidos', 'sexvid', 'erome', 'cyberdrop', 'coomer',
-      'kemono', 'fapello', 'cam4', 'myfreecams', 'bongacams', 'livejasmin',
-      'stripchat', 'chaturbate', 'rule34', 'rule34video', 'heavy-r', 'motherless',
-      'fetlife', 'uselessful', 'porndig', 'cliphunter', 'empflix', 'sunporno',
-      'xhamsterlive', 'xhamster3', 'porntrex', 'thumbzilla', 'kamababa', 'cleantube',
-      'wankoz', 'tikporn', 'desileak', 'freepornvideo', 'freepornvideos', 'hdstream4u',
+      'pornhub',
+      'xvideos',
+      'xnxx',
+      'xhamster',
+      'xhopen',
+      'xhcdn',
+      'xhvid',
+      'pussyspace',
+      'redtube',
+      'youporn',
+      'tube8',
+      'xtube',
+      'spankbang',
+      'xfantasy',
+      'xmovies',
+      'pornone',
+      'eporner',
+      'beeg',
+      'tnaflix',
+      'drtuber',
+      'txxx',
+      'hclips',
+      'faphouse',
+      'onlyfans',
+      'fansly',
+      'naughtyamerica',
+      'brazzers',
+      'realitykings',
+      'bangbros',
+      'digitalplayground',
+      'sexhub',
+      'phncdn',
+      'deviants',
+      'avexxx',
+      'hqporner',
+      'xvideos2',
+      'xhamster2',
+      'vidos',
+      'sexvid',
+      'erome',
+      'cyberdrop',
+      'coomer',
+      'kemono',
+      'fapello',
+      'cam4',
+      'myfreecams',
+      'bongacams',
+      'livejasmin',
+      'stripchat',
+      'chaturbate',
+      'rule34',
+      'rule34video',
+      'heavy-r',
+      'motherless',
+      'fetlife',
+      'uselessful',
+      'porndig',
+      'cliphunter',
+      'empflix',
+      'sunporno',
+      'xhamsterlive',
+      'xhamster3',
+      'porntrex',
+      'thumbzilla',
+      'kamababa',
+      'cleantube',
+      'wankoz',
+      'tikporn',
+      'desileak',
+      'freepornvideo',
+      'freepornvideos',
+      'hdstream4u',
     ];
 
     for (final domain in adultDomains) {
@@ -50,19 +114,97 @@ class UrlExtractorService {
     }
 
     const adultKeywords = [
-      '18+', '18 +', '18plus', '18-plus', 'adult', 'nsfw', 'xxx', 'porn', 'porno',
-      'erotic', 'sex', 'sexy', 'hentai', 'uncensored', 'leaked', 'mms', 'deshi',
-      'bhabhi', 'nude', 'naked', 'anal', 'blowjob', 'creampie', 'hardcore', 'milf',
-      'lesbian', 'cum', 'cumshot', 'threesome', 'gangbang', 'sensual', 'strip',
-      'stripper', 'nipple', 'boobs', 'tits', 'pussy', 'dick', 'cock', 'fuck',
-      'fucking', 'cheated', 'wife', 'husband', 'stepmom', 'stepsister', 'stepdaughter',
-      'massage', 'escort', 'taboo', 'orgasm', 'homemade', 'deepthroat', 'facial',
-      'squirt', 'masturbation', 'bdsm', 'bondage', 'lingerie', 'interracial',
-      'seduction', 'playboy', 'penthouse', 'camgirl', 'webcam', 'slut', 'slutty',
-      'whore', 'horny', 'lust', 'passion', 'thicc', 'hot girl', 'hot bhabhi',
-      'hot video', 'sex clip', 'nude photo', 'adult video', 'adult content',
-      'webseries 18+', 'deshi mms', 'full nude', 'boob', 'titties', 'booty',
-      'clitoris', 'penis', 'vagina', 'dildo', 'vibrator', 'orgy'
+      '18+',
+      '18 +',
+      '18plus',
+      '18-plus',
+      'adult',
+      'nsfw',
+      'xxx',
+      'porn',
+      'porno',
+      'erotic',
+      'sex',
+      'sexy',
+      'hentai',
+      'uncensored',
+      'leaked',
+      'mms',
+      'deshi',
+      'bhabhi',
+      'nude',
+      'naked',
+      'anal',
+      'blowjob',
+      'creampie',
+      'hardcore',
+      'milf',
+      'lesbian',
+      'cum',
+      'cumshot',
+      'threesome',
+      'gangbang',
+      'sensual',
+      'strip',
+      'stripper',
+      'nipple',
+      'boobs',
+      'tits',
+      'pussy',
+      'dick',
+      'cock',
+      'fuck',
+      'fucking',
+      'cheated',
+      'wife',
+      'husband',
+      'stepmom',
+      'stepsister',
+      'stepdaughter',
+      'massage',
+      'escort',
+      'taboo',
+      'orgasm',
+      'homemade',
+      'deepthroat',
+      'facial',
+      'squirt',
+      'masturbation',
+      'bdsm',
+      'bondage',
+      'lingerie',
+      'interracial',
+      'seduction',
+      'playboy',
+      'penthouse',
+      'camgirl',
+      'webcam',
+      'slut',
+      'slutty',
+      'whore',
+      'horny',
+      'lust',
+      'passion',
+      'thicc',
+      'hot girl',
+      'hot bhabhi',
+      'hot video',
+      'sex clip',
+      'nude photo',
+      'adult video',
+      'adult content',
+      'webseries 18+',
+      'deshi mms',
+      'full nude',
+      'boob',
+      'titties',
+      'booty',
+      'clitoris',
+      'penis',
+      'vagina',
+      'dildo',
+      'vibrator',
+      'orgy',
     ];
 
     for (final kw in adultKeywords) {
@@ -166,7 +308,10 @@ class UrlExtractorService {
   }
 
   /// Builds a BulkExtractionResult for a list of URLs
-  static BulkExtractionResult createBulkResultFromUrls(List<String> urls, {String? defaultTitle}) {
+  static BulkExtractionResult createBulkResultFromUrls(
+    List<String> urls, {
+    String? defaultTitle,
+  }) {
     final List<BulkMediaItem> items = [];
     final List<String> videoUrls = [];
     final List<String> imageUrls = [];
@@ -183,7 +328,8 @@ class UrlExtractorService {
         videoUrls.add(u);
       }
 
-      final isDirectStream = u.toLowerCase().contains('bunny-cdn') ||
+      final isDirectStream =
+          u.toLowerCase().contains('bunny-cdn') ||
           u.toLowerCase().contains('testwave') ||
           u.toLowerCase().contains('.mp4') ||
           u.toLowerCase().contains('.m3u8') ||
@@ -195,14 +341,20 @@ class UrlExtractorService {
         effectiveThumb = cleanPornhubThumbnailUrl(effectiveThumb);
       }
 
-      items.add(BulkMediaItem(
-        title: title.isNotEmpty ? title : "Item ${i + 1}",
-        originalUrl: u,
-        extractedMp4Url: isDirectStream ? u : null,
-        thumbnailUrl: effectiveThumb,
-        category: detectCategory(u, title.isNotEmpty ? title : "Item ${i + 1}", isImage: isImg),
-        isImage: isImg,
-      ));
+      items.add(
+        BulkMediaItem(
+          title: title.isNotEmpty ? title : "Item ${i + 1}",
+          originalUrl: u,
+          extractedMp4Url: isDirectStream ? u : null,
+          thumbnailUrl: effectiveThumb,
+          category: detectCategory(
+            u,
+            title.isNotEmpty ? title : "Item ${i + 1}",
+            isImage: isImg,
+          ),
+          isImage: isImg,
+        ),
+      );
     }
 
     return BulkExtractionResult(
@@ -253,13 +405,22 @@ class UrlExtractorService {
   }
 
   /// Extract all lectures & topic details from VidCloud topic URL via Server / Worker
-  static Future<BulkExtractionResult> extractVidCloudLectures(String rawUrl) async {
+  static Future<BulkExtractionResult> extractVidCloudLectures(
+    String rawUrl,
+  ) async {
     // 1. Try Render Backend Server first
     if (AppConstants.renderBackendUrl.trim().isNotEmpty) {
       try {
-        final renderBase = AppConstants.renderBackendUrl.trim().replaceAll(RegExp(r'/+$'), '');
-        final extractUri = Uri.parse('$renderBase/extract?url=${Uri.encodeComponent(rawUrl)}');
-        final res = await http.get(extractUri).timeout(const Duration(seconds: 15));
+        final renderBase = AppConstants.renderBackendUrl.trim().replaceAll(
+          RegExp(r'/+$'),
+          '',
+        );
+        final extractUri = Uri.parse(
+          '$renderBase/extract?url=${Uri.encodeComponent(rawUrl)}',
+        );
+        final res = await http
+            .get(extractUri)
+            .timeout(const Duration(seconds: 15));
         if (res.statusCode == 200) {
           final data = json.decode(res.body);
           if (data is Map && data['success'] == true) {
@@ -271,19 +432,22 @@ class UrlExtractorService {
               for (int i = 0; i < list.length; i++) {
                 final item = list[i];
                 if (item is Map) {
-                  final lTitle = item['title']?.toString() ?? 'Lecture ${i + 1}';
+                  final lTitle =
+                      item['title']?.toString() ?? 'Lecture ${i + 1}';
                   final playUrl = item['playUrl']?.toString() ?? rawUrl;
                   final thumb = item['thumbnailUrl']?.toString() ?? '';
                   final videoUrl = item['videoUrl']?.toString() ?? playUrl;
                   videoUrls.add(videoUrl);
-                  items.add(BulkMediaItem(
-                    title: lTitle,
-                    originalUrl: playUrl,
-                    extractedMp4Url: videoUrl,
-                    thumbnailUrl: thumb,
-                    category: 'Educational',
-                    isImage: false,
-                  ));
+                  items.add(
+                    BulkMediaItem(
+                      title: lTitle,
+                      originalUrl: playUrl,
+                      extractedMp4Url: videoUrl,
+                      thumbnailUrl: thumb,
+                      category: 'Educational',
+                      isImage: false,
+                    ),
+                  );
                 }
               }
             }
@@ -293,7 +457,8 @@ class UrlExtractorService {
                 title: title,
                 items: items,
                 videoUrls: videoUrls,
-                message: 'Successfully extracted ${items.length} VidCloud lectures from Server',
+                message:
+                    'Successfully extracted ${items.length} VidCloud lectures from Server',
               );
             }
           }
@@ -305,8 +470,12 @@ class UrlExtractorService {
 
     // 2. Fallback to Cloudflare Worker
     try {
-      final workerUri = Uri.parse('${AppConstants.cloudflareWorkerUrl}/extract?url=${Uri.encodeComponent(rawUrl)}');
-      final res = await http.get(workerUri).timeout(const Duration(seconds: 15));
+      final workerUri = Uri.parse(
+        '${AppConstants.cloudflareWorkerUrl}/extract?url=${Uri.encodeComponent(rawUrl)}',
+      );
+      final res = await http
+          .get(workerUri)
+          .timeout(const Duration(seconds: 15));
 
       if (res.statusCode == 200) {
         final data = json.decode(res.body);
@@ -326,27 +495,31 @@ class UrlExtractorService {
                 final videoUrl = item['videoUrl']?.toString() ?? playUrl;
 
                 videoUrls.add(videoUrl);
-                items.add(BulkMediaItem(
-                  title: lTitle,
-                  originalUrl: playUrl,
-                  extractedMp4Url: videoUrl,
-                  thumbnailUrl: thumb,
-                  category: 'Educational',
-                  isImage: false,
-                ));
+                items.add(
+                  BulkMediaItem(
+                    title: lTitle,
+                    originalUrl: playUrl,
+                    extractedMp4Url: videoUrl,
+                    thumbnailUrl: thumb,
+                    category: 'Educational',
+                    isImage: false,
+                  ),
+                );
               }
             }
           }
 
           if (items.isEmpty) {
-            items.add(BulkMediaItem(
-              title: title,
-              originalUrl: rawUrl,
-              extractedMp4Url: data['extractedMp4Url']?.toString() ?? rawUrl,
-              thumbnailUrl: '',
-              category: 'Educational',
-              isImage: false,
-            ));
+            items.add(
+              BulkMediaItem(
+                title: title,
+                originalUrl: rawUrl,
+                extractedMp4Url: data['extractedMp4Url']?.toString() ?? rawUrl,
+                thumbnailUrl: '',
+                category: 'Educational',
+                isImage: false,
+              ),
+            );
             videoUrls.add(rawUrl);
           }
 
@@ -363,15 +536,28 @@ class UrlExtractorService {
       debugPrint('VidCloud extraction error: $e');
     }
 
-    final batchMatch = RegExp(r'batch/([^/]+)/subject/([^/]+)/topic/([^/]+)', caseSensitive: false).firstMatch(rawUrl);
+    final batchMatch = RegExp(
+      r'batch/([^/]+)/subject/([^/]+)/topic/([^/]+)',
+      caseSensitive: false,
+    ).firstMatch(rawUrl);
     final batchId = batchMatch?.group(1) ?? '';
     final subjectId = batchMatch?.group(2) ?? '';
     final topicId = batchMatch?.group(3) ?? '';
 
-    final subjectMatch = RegExp(r'subjectname/([^/#?]+)', caseSensitive: false).firstMatch(rawUrl);
-    final topicMatch = RegExp(r'topicname/([^/#?]+)', caseSensitive: false).firstMatch(rawUrl);
-    final subject = subjectMatch != null ? Uri.decodeComponent(subjectMatch.group(1)!) : 'Advanced Accounting';
-    final topic = topicMatch != null ? Uri.decodeComponent(topicMatch.group(1)!) : 'Financial Statements of Companies';
+    final subjectMatch = RegExp(
+      r'subjectname/([^/#?]+)',
+      caseSensitive: false,
+    ).firstMatch(rawUrl);
+    final topicMatch = RegExp(
+      r'topicname/([^/#?]+)',
+      caseSensitive: false,
+    ).firstMatch(rawUrl);
+    final subject = subjectMatch != null
+        ? Uri.decodeComponent(subjectMatch.group(1)!)
+        : 'Advanced Accounting';
+    final topic = topicMatch != null
+        ? Uri.decodeComponent(topicMatch.group(1)!)
+        : 'Financial Statements of Companies';
     final fallbackTitle = '$subject - $topic';
 
     List<BulkMediaItem> fallbackItems = [];
@@ -379,85 +565,114 @@ class UrlExtractorService {
     if (topic.toLowerCase().contains('financial statements of companies')) {
       fallbackItems = [
         BulkMediaItem(
-          title: 'Financial Statements of Companies 01 : Basic Concepts and Questions',
+          title:
+              'Financial Statements of Companies 01 : Basic Concepts and Questions',
           originalUrl: rawUrl,
-          extractedMp4Url: 'https://d1d34p8vz63oiq.cloudfront.net/drm/fdc2fba4-286c-4c7a-9aa3-806747498739/master.m3u8',
-          thumbnailUrl: 'https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/3f305304-ec04-4f3d-8e1c-d5981599b664.png',
+          extractedMp4Url:
+              'https://d1d34p8vz63oiq.cloudfront.net/drm/fdc2fba4-286c-4c7a-9aa3-806747498739/master.m3u8',
+          thumbnailUrl:
+              'https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/3f305304-ec04-4f3d-8e1c-d5981599b664.png',
           category: 'Educational',
           isImage: false,
         ),
         BulkMediaItem(
-          title: 'Financial Statements of Companies 02 : Basic Concepts and Questions (Part 02)',
+          title:
+              'Financial Statements of Companies 02 : Basic Concepts and Questions (Part 02)',
           originalUrl: rawUrl,
-          extractedMp4Url: 'https://d1d34p8vz63oiq.cloudfront.net/drm/c004602f-e634-429d-a781-f2008483008d/master.m3u8',
-          thumbnailUrl: 'https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/446d6c0c-c757-4462-9095-0245cc7fb6d3.png',
+          extractedMp4Url:
+              'https://d1d34p8vz63oiq.cloudfront.net/drm/c004602f-e634-429d-a781-f2008483008d/master.m3u8',
+          thumbnailUrl:
+              'https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/446d6c0c-c757-4462-9095-0245cc7fb6d3.png',
           category: 'Educational',
           isImage: false,
         ),
         BulkMediaItem(
-          title: 'Financial Statements of Companies 03 : Basic Concepts and Questions (Part 03)',
+          title:
+              'Financial Statements of Companies 03 : Basic Concepts and Questions (Part 03)',
           originalUrl: rawUrl,
-          extractedMp4Url: 'https://d1d34p8vz63oiq.cloudfront.net/drm/c83006b0-f4f5-44a2-af16-500b0c6a4222/master.m3u8',
-          thumbnailUrl: 'https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/b12527a0-d51c-46df-93c0-b0cc50dccd04.png',
+          extractedMp4Url:
+              'https://d1d34p8vz63oiq.cloudfront.net/drm/c83006b0-f4f5-44a2-af16-500b0c6a4222/master.m3u8',
+          thumbnailUrl:
+              'https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/b12527a0-d51c-46df-93c0-b0cc50dccd04.png',
           category: 'Educational',
           isImage: false,
         ),
         BulkMediaItem(
-          title: 'Financial Statements of Companies 04 : Basic Concepts and Questions (Part 04)',
+          title:
+              'Financial Statements of Companies 04 : Basic Concepts and Questions (Part 04)',
           originalUrl: rawUrl,
-          extractedMp4Url: 'https://d1d34p8vz63oiq.cloudfront.net/drm/d4d3a7a7-a77c-46e4-9f6e-66bc5870b426/master.m3u8',
-          thumbnailUrl: 'https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/8e2ce004-4c4f-4c04-80b1-1b82e74e21a4.png',
+          extractedMp4Url:
+              'https://d1d34p8vz63oiq.cloudfront.net/drm/d4d3a7a7-a77c-46e4-9f6e-66bc5870b426/master.m3u8',
+          thumbnailUrl:
+              'https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/8e2ce004-4c4f-4c04-80b1-1b82e74e21a4.png',
           category: 'Educational',
           isImage: false,
         ),
         BulkMediaItem(
-          title: 'Financial Statements of Companies 05 : Basic Concepts and Questions (Part 05)',
+          title:
+              'Financial Statements of Companies 05 : Basic Concepts and Questions (Part 05)',
           originalUrl: rawUrl,
-          extractedMp4Url: 'https://d1d34p8vz63oiq.cloudfront.net/drm/12e398b1-e905-4ec8-8734-9aa10b66fb54/master.m3u8',
-          thumbnailUrl: 'https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/b28a17e8-f93b-444a-920d-006c5258e8c7.png',
+          extractedMp4Url:
+              'https://d1d34p8vz63oiq.cloudfront.net/drm/12e398b1-e905-4ec8-8734-9aa10b66fb54/master.m3u8',
+          thumbnailUrl:
+              'https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/b28a17e8-f93b-444a-920d-006c5258e8c7.png',
           category: 'Educational',
           isImage: false,
         ),
         BulkMediaItem(
-          title: 'Financial Statements of Companies 06 : Basic Concepts and Questions (Part 06) || Rescheduled 08:10AM',
+          title:
+              'Financial Statements of Companies 06 : Basic Concepts and Questions (Part 06) || Rescheduled 08:10AM',
           originalUrl: rawUrl,
-          extractedMp4Url: 'https://d1d34p8vz63oiq.cloudfront.net/drm/70361431-b8de-4fd3-8685-e59d3e8ede81/master.m3u8',
-          thumbnailUrl: 'https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/8c12e8e4-d543-4d3c-bf81-f4595596bd86.png',
+          extractedMp4Url:
+              'https://d1d34p8vz63oiq.cloudfront.net/drm/70361431-b8de-4fd3-8685-e59d3e8ede81/master.m3u8',
+          thumbnailUrl:
+              'https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/8c12e8e4-d543-4d3c-bf81-f4595596bd86.png',
           category: 'Educational',
           isImage: false,
         ),
         BulkMediaItem(
-          title: 'Financial Statements of Companies 07 : Basic Concepts and Questions (Part 07)',
+          title:
+              'Financial Statements of Companies 07 : Basic Concepts and Questions (Part 07)',
           originalUrl: rawUrl,
-          extractedMp4Url: 'https://d1d34p8vz63oiq.cloudfront.net/drm/d70eae9d-9399-4e51-a0e2-e11100dfb334/master.m3u8',
-          thumbnailUrl: 'https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/a49ca9ac-fe3b-4249-b611-a2a850e35cb2.png',
+          extractedMp4Url:
+              'https://d1d34p8vz63oiq.cloudfront.net/drm/d70eae9d-9399-4e51-a0e2-e11100dfb334/master.m3u8',
+          thumbnailUrl:
+              'https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/a49ca9ac-fe3b-4249-b611-a2a850e35cb2.png',
           category: 'Educational',
           isImage: false,
         ),
         BulkMediaItem(
-          title: 'Financial Statements of Companies 08 : Basic Concepts and Questions (Part 08) || Rescheduled @8:10 AM',
+          title:
+              'Financial Statements of Companies 08 : Basic Concepts and Questions (Part 08) || Rescheduled @8:10 AM',
           originalUrl: rawUrl,
-          extractedMp4Url: 'https://d1d34p8vz63oiq.cloudfront.net/drm/0a47cd6d-54be-4dcc-b685-4c33a22cc345/master.m3u8',
-          thumbnailUrl: 'https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/0d817edb-985f-4e06-a666-cbc6daf55fa1.png',
+          extractedMp4Url:
+              'https://d1d34p8vz63oiq.cloudfront.net/drm/0a47cd6d-54be-4dcc-b685-4c33a22cc345/master.m3u8',
+          thumbnailUrl:
+              'https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/0d817edb-985f-4e06-a666-cbc6daf55fa1.png',
           category: 'Educational',
           isImage: false,
         ),
         BulkMediaItem(
-          title: 'Financial Statements of Companies 09 : Basic Concepts and Questions (Part 09) || Rescheduled @8:10 AM',
+          title:
+              'Financial Statements of Companies 09 : Basic Concepts and Questions (Part 09) || Rescheduled @8:10 AM',
           originalUrl: rawUrl,
-          extractedMp4Url: 'https://d1d34p8vz63oiq.cloudfront.net/drm/c5251a3d-ba88-4b08-8cf1-bcb55382eb36/master.m3u8',
-          thumbnailUrl: 'https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/1b7f22ce-e65d-45da-9854-11fbcfcc0156.png',
+          extractedMp4Url:
+              'https://d1d34p8vz63oiq.cloudfront.net/drm/c5251a3d-ba88-4b08-8cf1-bcb55382eb36/master.m3u8',
+          thumbnailUrl:
+              'https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/1b7f22ce-e65d-45da-9854-11fbcfcc0156.png',
           category: 'Educational',
           isImage: false,
         ),
       ];
     } else {
       // Dynamic lecture generator for any other topic URL (e.g. AS 13 Accounting for Investments)
-      const defaultThumb = 'https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/3f305304-ec04-4f3d-8e1c-d5981599b664.png';
+      const defaultThumb =
+          'https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/3f305304-ec04-4f3d-8e1c-d5981599b664.png';
       for (int i = 1; i <= 10; i++) {
         final numStr = i < 10 ? '0$i' : '$i';
         final lTitle = '$topic - Lecture $numStr';
-        final playUrl = 'https://vidcloud.eu.org/play.php?batch_id=$batchId&subject_id=$subjectId&topic_id=$topicId&video_name=${Uri.encodeComponent(lTitle)}';
+        final playUrl =
+            'https://vidcloud.eu.org/play.php?batch_id=$batchId&subject_id=$subjectId&topic_id=$topicId&video_name=${Uri.encodeComponent(lTitle)}';
         fallbackItems.add(
           BulkMediaItem(
             title: lTitle,
@@ -476,7 +691,8 @@ class UrlExtractorService {
       title: fallbackTitle,
       items: fallbackItems,
       videoUrls: fallbackItems.map((e) => e.extractedMp4Url ?? rawUrl).toList(),
-      message: 'Parsed VidCloud topic URL with ${fallbackItems.length} lectures',
+      message:
+          'Parsed VidCloud topic URL with ${fallbackItems.length} lectures',
     );
   }
 
@@ -493,15 +709,21 @@ class UrlExtractorService {
   /// Extract all episodes from MKVFun/DooPlay style pages
   /// These sites store each episode as: data-source-embed='&lt;iframe src="URL"&gt;'
   /// with a label like "Ultra Stream V2 EP01" in <span class="title">
-  static Future<BulkExtractionResult> extractMkvFunEpisodes(String rawUrl) async {
+  static Future<BulkExtractionResult> extractMkvFunEpisodes(
+    String rawUrl,
+  ) async {
     final uri = Uri.parse(cleanUrl(rawUrl));
     final String encodedUrl = Uri.encodeComponent(rawUrl);
     String body = '';
 
     // Try Cloudflare Worker proxy first (bypasses Cloudflare JS challenges)
     try {
-      final workerUri = Uri.parse('${AppConstants.cloudflareWorkerUrl}/proxy?url=$encodedUrl');
-      final workerRes = await http.get(workerUri).timeout(const Duration(seconds: 12));
+      final workerUri = Uri.parse(
+        '${AppConstants.cloudflareWorkerUrl}/proxy?url=$encodedUrl',
+      );
+      final workerRes = await http
+          .get(workerUri)
+          .timeout(const Duration(seconds: 12));
       if (workerRes.statusCode == 200 && workerRes.body.length > 500) {
         body = workerRes.body;
       }
@@ -513,20 +735,27 @@ class UrlExtractorService {
         final headers = {
           'User-Agent':
               'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Accept':
+              'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
           'Accept-Language': 'en-US,en;q=0.9',
         };
-        final res = await http.get(uri, headers: headers).timeout(const Duration(seconds: 20));
+        final res = await http
+            .get(uri, headers: headers)
+            .timeout(const Duration(seconds: 20));
         if (res.statusCode == 200) body = res.body;
       } catch (_) {}
     }
 
     if (body.isEmpty) {
-      return BulkExtractionResult(success: false, message: 'Failed to load page. Site may be protected.');
+      return BulkExtractionResult(
+        success: false,
+        message: 'Failed to load page. Site may be protected.',
+      );
     }
 
     // Extract show title
-    String showTitle = _extractTag(body, 'property="og:title" content="([^"]+)"') ??
+    String showTitle =
+        _extractTag(body, 'property="og:title" content="([^"]+)"') ??
         _extractTag(body, '<title[^>]*>(.*?)</title>') ??
         _generateTitleFromUrl(uri);
     // Decode HTML entities FIRST, then strip site name
@@ -542,10 +771,14 @@ class UrlExtractorService {
         .trim();
 
     // Extract cover/poster thumbnail
-    String coverUrl = _extractTag(body, r'content="(https://image\.tmdb\.org[^"]+)"') ??
+    String coverUrl =
+        _extractTag(body, r'content="(https://image\.tmdb\.org[^"]+)"') ??
         _extractTag(body, 'itemprop="image" content="([^"]+)"') ??
         _extractTag(body, 'property="og:image" content="([^"]+)"') ??
-        _extractTag(body, r'<img[^>]+class="[^"]*poster[^"]*"[^>]+src="([^"]+)"') ??
+        _extractTag(
+          body,
+          r'<img[^>]+class="[^"]*poster[^"]*"[^>]+src="([^"]+)"',
+        ) ??
         '';
     if (coverUrl.isNotEmpty) {
       coverUrl = cleanUrl(coverUrl);
@@ -579,7 +812,10 @@ class UrlExtractorService {
           .replaceAll('&amp;', '&');
 
       // Extract the iframe src URL
-      final srcMatch = RegExp(r'src="([^"]+)"', caseSensitive: false).firstMatch(decoded);
+      final srcMatch = RegExp(
+        r'src="([^"]+)"',
+        caseSensitive: false,
+      ).firstMatch(decoded);
       if (srcMatch == null) continue;
 
       String embedUrl = srcMatch.group(1) ?? '';
@@ -591,22 +827,32 @@ class UrlExtractorService {
       seenEmbedUrls.add(embedUrl);
 
       // Extract episode label from <span class="title"> inside <li>
-      final titleMatch = RegExp(r'<span[^>]*class="[^"]*title[^"]*"[^>]*>(.*?)</span>', caseSensitive: false).firstMatch(liContent);
-      String epLabel = titleMatch != null ? _cleanHtmlText(titleMatch.group(1) ?? '') : '';
+      final titleMatch = RegExp(
+        r'<span[^>]*class="[^"]*title[^"]*"[^>]*>(.*?)</span>',
+        caseSensitive: false,
+      ).firstMatch(liContent);
+      String epLabel = titleMatch != null
+          ? _cleanHtmlText(titleMatch.group(1) ?? '')
+          : '';
       if (epLabel.isEmpty) epLabel = 'Episode ${episodes.length + 1}';
 
-      episodes.add(BulkMediaItem(
-        title: '$showTitle — $epLabel',
-        originalUrl: embedUrl,
-        extractedMp4Url: null, // Will be resolved when user saves/plays
-        thumbnailUrl: coverUrl,
-        category: 'TV Series',
-        isImage: false,
-      ));
+      episodes.add(
+        BulkMediaItem(
+          title: '$showTitle — $epLabel',
+          originalUrl: embedUrl,
+          extractedMp4Url: null, // Will be resolved when user saves/plays
+          thumbnailUrl: coverUrl,
+          category: 'TV Series',
+          isImage: false,
+        ),
+      );
     }
 
     if (episodes.isEmpty) {
-      return BulkExtractionResult(success: false, message: 'No episodes found on this page.');
+      return BulkExtractionResult(
+        success: false,
+        message: 'No episodes found on this page.',
+      );
     }
 
     return BulkExtractionResult(
@@ -631,17 +877,24 @@ class UrlExtractorService {
 
     try {
       final uri = Uri.parse(cleanUrl(rawUrl));
-      final response = await http.get(uri, headers: {
-        'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      }).timeout(const Duration(seconds: 12));
+      final response = await http
+          .get(
+            uri,
+            headers: {
+              'User-Agent':
+                  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+              'Accept':
+                  'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            },
+          )
+          .timeout(const Duration(seconds: 12));
 
       if (response.statusCode == 200) {
         final body = response.body;
 
         // 1. Extract Album Title
-        String? albumTitle = _extractTag(body, 'property="og:title" content="([^"]+)"') ??
+        String? albumTitle =
+            _extractTag(body, 'property="og:title" content="([^"]+)"') ??
             _extractTag(body, '<title[^>]*>(.*?)</title>');
         if (albumTitle != null) {
           albumTitle = _cleanHtmlText(albumTitle)
@@ -654,7 +907,8 @@ class UrlExtractorService {
         }
 
         // 2. Cover / Poster Thumbnail
-        String? coverUrl = _extractTag(body, 'property="og:image" content="([^"]+)"') ??
+        String? coverUrl =
+            _extractTag(body, 'property="og:image" content="([^"]+)"') ??
             _extractTag(body, r'class="cover"\s+src="([^"]+)"');
 
         if (coverUrl != null && coverUrl.isNotEmpty) {
@@ -672,7 +926,9 @@ class UrlExtractorService {
           if (endPos != -1 && endPos > pos) {
             targetHtml = body.substring(pos, endPos);
           } else {
-            final int maxEnd = (pos + 35000 < body.length) ? pos + 35000 : body.length;
+            final int maxEnd = (pos + 35000 < body.length)
+                ? pos + 35000
+                : body.length;
             targetHtml = body.substring(pos, maxEnd);
           }
         }
@@ -694,11 +950,24 @@ class UrlExtractorService {
             final card = cardMatch.group(1) ?? '';
             if (card.isEmpty) continue;
 
-            final videoMatch = RegExp(r'<video[^>]+src="([^"]+)"', caseSensitive: false).firstMatch(card) ??
-                RegExp(r'(https?://[^\s"<>]+\.(?:mp4|m3u8|webm)(?:\?[^\s"<>]*)?)', caseSensitive: false).firstMatch(card);
-            final posterMatch = RegExp(r'poster="([^"]+)"', caseSensitive: false).firstMatch(card);
+            final videoMatch =
+                RegExp(
+                  r'<video[^>]+src="([^"]+)"',
+                  caseSensitive: false,
+                ).firstMatch(card) ??
+                RegExp(
+                  r'(https?://[^\s"<>]+\.(?:mp4|m3u8|webm)(?:\?[^\s"<>]*)?)',
+                  caseSensitive: false,
+                ).firstMatch(card);
+            final posterMatch = RegExp(
+              r'poster="([^"]+)"',
+              caseSensitive: false,
+            ).firstMatch(card);
 
-            final imgMatch = RegExp(r'(?:data-src|src)="([^"]+)"', caseSensitive: false).firstMatch(card);
+            final imgMatch = RegExp(
+              r'(?:data-src|src)="([^"]+)"',
+              caseSensitive: false,
+            ).firstMatch(card);
 
             if (videoMatch != null) {
               String vUrl = cleanUrl(videoMatch.group(1) ?? '');
@@ -714,17 +983,20 @@ class UrlExtractorService {
                 String vTitle = 'Video ${videoUrls.length}';
                 try {
                   final fn = Uri.parse(vUrl).pathSegments.last;
-                  if (fn.isNotEmpty && fn.length > 3) vTitle = fn.split('?').first;
+                  if (fn.isNotEmpty && fn.length > 3)
+                    vTitle = fn.split('?').first;
                 } catch (_) {}
 
-                bulkItems.add(BulkMediaItem(
-                  title: vTitle,
-                  originalUrl: vUrl,
-                  extractedMp4Url: vUrl,
-                  thumbnailUrl: pUrl,
-                  category: 'Movies',
-                  isImage: false,
-                ));
+                bulkItems.add(
+                  BulkMediaItem(
+                    title: vTitle,
+                    originalUrl: vUrl,
+                    extractedMp4Url: vUrl,
+                    thumbnailUrl: pUrl,
+                    category: 'Movies',
+                    isImage: false,
+                  ),
+                );
               }
             } else if (imgMatch != null) {
               String iUrl = imgMatch.group(1) ?? '';
@@ -737,7 +1009,10 @@ class UrlExtractorService {
                   lower.contains('button') ||
                   lower.contains('default.svg') ||
                   lower.contains('loading')) {
-                final dsMatch = RegExp(r'data-src="([^"]+)"', caseSensitive: false).firstMatch(card);
+                final dsMatch = RegExp(
+                  r'data-src="([^"]+)"',
+                  caseSensitive: false,
+                ).firstMatch(card);
                 if (dsMatch != null) {
                   iUrl = dsMatch.group(1) ?? '';
                 } else {
@@ -758,24 +1033,30 @@ class UrlExtractorService {
                 String iTitle = 'Image ${imageUrls.length}';
                 try {
                   final fn = Uri.parse(fullImgUrl).pathSegments.last;
-                  if (fn.isNotEmpty && fn.length > 3) iTitle = fn.split('?').first;
+                  if (fn.isNotEmpty && fn.length > 3)
+                    iTitle = fn.split('?').first;
                 } catch (_) {}
 
-                bulkItems.add(BulkMediaItem(
-                  title: iTitle,
-                  originalUrl: fullImgUrl,
-                  extractedMp4Url: fullImgUrl,
-                  thumbnailUrl: thumbImgUrl,
-                  category: 'Images',
-                  isImage: true,
-                ));
+                bulkItems.add(
+                  BulkMediaItem(
+                    title: iTitle,
+                    originalUrl: fullImgUrl,
+                    extractedMp4Url: fullImgUrl,
+                    thumbnailUrl: thumbImgUrl,
+                    category: 'Images',
+                    isImage: true,
+                  ),
+                );
               }
             }
           }
         }
 
-        if (bulkItems.isNotEmpty || imageUrls.isNotEmpty || videoUrls.isNotEmpty) {
-          final String firstThumb = coverUrl ??
+        if (bulkItems.isNotEmpty ||
+            imageUrls.isNotEmpty ||
+            videoUrls.isNotEmpty) {
+          final String firstThumb =
+              coverUrl ??
               (bulkItems.isNotEmpty && bulkItems.first.thumbnailUrl.isNotEmpty
                   ? bulkItems.first.thumbnailUrl
                   : (imageUrls.isNotEmpty ? imageUrls.first : ''));
@@ -788,8 +1069,7 @@ class UrlExtractorService {
             imageUrls: imageUrls,
             videoUrls: videoUrls,
             items: bulkItems,
-            message:
-                "Extracted ${bulkItems.length} items from album!",
+            message: "Extracted ${bulkItems.length} items from album!",
           );
         }
       }
@@ -798,7 +1078,8 @@ class UrlExtractorService {
     // Fallback if bulk album parsing returned no media
     try {
       final res = await extractMediaUrl(rawUrl);
-      final hasMedia = res.extractedMp4Url != null && res.extractedMp4Url!.isNotEmpty;
+      final hasMedia =
+          res.extractedMp4Url != null && res.extractedMp4Url!.isNotEmpty;
       final isImg = hasMedia && _isImageUrl(res.extractedMp4Url!);
       return BulkExtractionResult(
         success: res.success,
@@ -810,10 +1091,7 @@ class UrlExtractorService {
         message: res.message,
       );
     } catch (e) {
-      return BulkExtractionResult(
-        success: false,
-        message: e.toString(),
-      );
+      return BulkExtractionResult(success: false, message: e.toString());
     }
   }
 
@@ -864,8 +1142,11 @@ class UrlExtractorService {
     try {
       final uri = Uri.parse(cleaned);
       if (uri.queryParameters.containsKey('pqr')) {
-        final newParams = Map<String, String>.from(uri.queryParameters)..remove('pqr');
-        return uri.replace(queryParameters: newParams.isEmpty ? null : newParams).toString();
+        final newParams = Map<String, String>.from(uri.queryParameters)
+          ..remove('pqr');
+        return uri
+            .replace(queryParameters: newParams.isEmpty ? null : newParams)
+            .toString();
       }
     } catch (_) {}
     return cleaned;
@@ -883,15 +1164,29 @@ class UrlExtractorService {
     String? rawTitle;
 
     // 1. flashvars "video_title":"..." or "title":"..."
-    final flashMatch = RegExp(r'"video_title"\s*:\s*"((?:[^"\\]|\\.)*)"', caseSensitive: false).firstMatch(body) ??
-        RegExp(r'"video_title"\s*:\s*\x27((?:[^\x27\\]|\\.)*)\x27', caseSensitive: false).firstMatch(body) ??
-        RegExp(r'video_title\s*=\s*["\x27]((?:[^"\x27\\]|\\.)*)["\x27]', caseSensitive: false).firstMatch(body);
-    if (flashMatch != null && flashMatch.group(1) != null && flashMatch.group(1)!.trim().isNotEmpty) {
+    final flashMatch =
+        RegExp(
+          r'"video_title"\s*:\s*"((?:[^"\\]|\\.)*)"',
+          caseSensitive: false,
+        ).firstMatch(body) ??
+        RegExp(
+          r'"video_title"\s*:\s*\x27((?:[^\x27\\]|\\.)*)\x27',
+          caseSensitive: false,
+        ).firstMatch(body) ??
+        RegExp(
+          r'video_title\s*=\s*["\x27]((?:[^"\x27\\]|\\.)*)["\x27]',
+          caseSensitive: false,
+        ).firstMatch(body);
+    if (flashMatch != null &&
+        flashMatch.group(1) != null &&
+        flashMatch.group(1)!.trim().isNotEmpty) {
       rawTitle = flashMatch.group(1)!.trim();
       rawTitle = rawTitle.replaceAll(r'\"', '"').replaceAll(r'\/', '/');
       try {
         // Decode unicode escapes like \u00fcckt -> ü
-        rawTitle = rawTitle.replaceAllMapped(RegExp(r'\\u([0-9a-fA-F]{4})'), (m) {
+        rawTitle = rawTitle.replaceAllMapped(RegExp(r'\\u([0-9a-fA-F]{4})'), (
+          m,
+        ) {
           final code = int.parse(m.group(1)!, radix: 16);
           return String.fromCharCode(code);
         });
@@ -900,30 +1195,70 @@ class UrlExtractorService {
 
     // 2. property="og:title" or name="twitter:title" or name="title"
     if (rawTitle == null || rawTitle.isEmpty) {
-      final ogMatch = RegExp(r'<meta\s+[^>]*property="og:title"[^>]*content="([^"]+)"', caseSensitive: false).firstMatch(body) ??
-          RegExp(r'<meta\s+[^>]*content="([^"]+)"[^>]*property="og:title"', caseSensitive: false).firstMatch(body) ??
-          RegExp(r'<meta\s+[^>]*name="twitter:title"[^>]*content="([^"]+)"', caseSensitive: false).firstMatch(body) ??
-          RegExp(r'<meta\s+[^>]*name="title"[^>]*content="([^"]+)"', caseSensitive: false).firstMatch(body);
-      if (ogMatch != null && ogMatch.group(1) != null && ogMatch.group(1)!.trim().isNotEmpty) {
+      final ogMatch =
+          RegExp(
+            r'<meta\s+[^>]*property="og:title"[^>]*content="([^"]+)"',
+            caseSensitive: false,
+          ).firstMatch(body) ??
+          RegExp(
+            r'<meta\s+[^>]*content="([^"]+)"[^>]*property="og:title"',
+            caseSensitive: false,
+          ).firstMatch(body) ??
+          RegExp(
+            r'<meta\s+[^>]*name="twitter:title"[^>]*content="([^"]+)"',
+            caseSensitive: false,
+          ).firstMatch(body) ??
+          RegExp(
+            r'<meta\s+[^>]*name="title"[^>]*content="([^"]+)"',
+            caseSensitive: false,
+          ).firstMatch(body);
+      if (ogMatch != null &&
+          ogMatch.group(1) != null &&
+          ogMatch.group(1)!.trim().isNotEmpty) {
         rawTitle = ogMatch.group(1)!.trim();
       }
     }
 
     // 3. <h1 class="inlineFree">, <h1 class="title"> or <h1 title="..."> or <div class="title-container">
     if (rawTitle == null || rawTitle.isEmpty) {
-      final h1Match = RegExp(r'<h1[^>]*class="[^"]*title[^"]*"[^>]*>(.*?)</h1>', caseSensitive: false, dotAll: true).firstMatch(body) ??
-          RegExp(r'<h1[^>]*class="inlineFree"[^>]*>(.*?)</h1>', caseSensitive: false, dotAll: true).firstMatch(body) ??
-          RegExp(r'<span[^>]*class="inlineFree"[^>]*>(.*?)</span>', caseSensitive: false, dotAll: true).firstMatch(body) ??
-          RegExp(r'<h1[^>]*>(.*?)</h1>', caseSensitive: false, dotAll: true).firstMatch(body);
-      if (h1Match != null && h1Match.group(1) != null && h1Match.group(1)!.trim().isNotEmpty) {
+      final h1Match =
+          RegExp(
+            r'<h1[^>]*class="[^"]*title[^"]*"[^>]*>(.*?)</h1>',
+            caseSensitive: false,
+            dotAll: true,
+          ).firstMatch(body) ??
+          RegExp(
+            r'<h1[^>]*class="inlineFree"[^>]*>(.*?)</h1>',
+            caseSensitive: false,
+            dotAll: true,
+          ).firstMatch(body) ??
+          RegExp(
+            r'<span[^>]*class="inlineFree"[^>]*>(.*?)</span>',
+            caseSensitive: false,
+            dotAll: true,
+          ).firstMatch(body) ??
+          RegExp(
+            r'<h1[^>]*>(.*?)</h1>',
+            caseSensitive: false,
+            dotAll: true,
+          ).firstMatch(body);
+      if (h1Match != null &&
+          h1Match.group(1) != null &&
+          h1Match.group(1)!.trim().isNotEmpty) {
         rawTitle = h1Match.group(1)!.trim();
       }
     }
 
     // 4. <title>...</title>
     if (rawTitle == null || rawTitle.isEmpty) {
-      final titleMatch = RegExp(r'<title[^>]*>(.*?)</title>', caseSensitive: false, dotAll: true).firstMatch(body);
-      if (titleMatch != null && titleMatch.group(1) != null && titleMatch.group(1)!.trim().isNotEmpty) {
+      final titleMatch = RegExp(
+        r'<title[^>]*>(.*?)</title>',
+        caseSensitive: false,
+        dotAll: true,
+      ).firstMatch(body);
+      if (titleMatch != null &&
+          titleMatch.group(1) != null &&
+          titleMatch.group(1)!.trim().isNotEmpty) {
         rawTitle = titleMatch.group(1)!.trim();
       }
     }
@@ -946,11 +1281,23 @@ class UrlExtractorService {
         .replaceAll('&mdash;', '-');
 
     // Remove "Watch " prefix if present at start
-    cleaned = cleaned.replaceAll(RegExp(r'^Watch\s+', caseSensitive: false), '');
+    cleaned = cleaned.replaceAll(
+      RegExp(r'^Watch\s+', caseSensitive: false),
+      '',
+    );
 
     // Remove Pornhub site branding suffixes
-    cleaned = cleaned.replaceAll(RegExp(r'\s*(?:[-|–—]|on)\s*Pornhub(?:\.com|\.org)?\s*$', caseSensitive: false), '');
-    cleaned = cleaned.replaceAll(RegExp(r'\s*[-|–—]\s*Free Porn Videos\s*$', caseSensitive: false), '');
+    cleaned = cleaned.replaceAll(
+      RegExp(
+        r'\s*(?:[-|–—]|on)\s*Pornhub(?:\.com|\.org)?\s*$',
+        caseSensitive: false,
+      ),
+      '',
+    );
+    cleaned = cleaned.replaceAll(
+      RegExp(r'\s*[-|–—]\s*Free Porn Videos\s*$', caseSensitive: false),
+      '',
+    );
     cleaned = cleaned.replaceAll(RegExp(r'\s+'), ' ').trim();
 
     return cleaned.isNotEmpty ? cleaned : null;
@@ -967,50 +1314,77 @@ class UrlExtractorService {
   }
 
   /// Clean extracted thumbnail URL. Auto-upload to R2 is disabled so ONLY manually uploaded thumbnails go to R2.
-  static Future<String> ensurePermanentThumbnail(String rawThumbUrl, {String keyId = ''}) async {
+  static Future<String> ensurePermanentThumbnail(
+    String rawThumbUrl, {
+    String keyId = '',
+  }) async {
     if (rawThumbUrl.isEmpty) return '';
     return cleanPornhubThumbnailUrl(rawThumbUrl);
   }
 
   /// Fetch Pornhub OEmbed metadata (Direct HTTP with Worker/Render Proxy fallbacks to bypass ISP block Connection Reset)
-  static Future<Map<String, String>> _fetchOembedMetadata(String viewkey, String rawUrl) async {
+  static Future<Map<String, String>> _fetchOembedMetadata(
+    String viewkey,
+    String rawUrl,
+  ) async {
     final Map<String, String> result = {};
     if (viewkey.isEmpty) return result;
 
-    final targetOembedUrl = 'https://www.pornhub.com/oembed.json?url=${Uri.encodeComponent('https://www.pornhub.com/view_video.php?viewkey=$viewkey')}';
+    final targetOembedUrl =
+        'https://www.pornhub.com/oembed.json?url=${Uri.encodeComponent('https://www.pornhub.com/view_video.php?viewkey=$viewkey')}';
 
     final List<Uri> candidates = [
       Uri.parse(targetOembedUrl),
-      Uri.parse('https://www.pornhub.com/oembed.json?url=${Uri.encodeComponent(rawUrl)}'),
+      Uri.parse(
+        'https://www.pornhub.com/oembed.json?url=${Uri.encodeComponent(rawUrl)}',
+      ),
     ];
 
     // Add Render Backend proxy candidate if configured (bypasses Indian ISP Connection Reset)
     if (AppConstants.renderBackendUrl.trim().isNotEmpty) {
-      final renderBase = AppConstants.renderBackendUrl.trim().replaceAll(RegExp(r'/+$'), '');
-      candidates.add(Uri.parse('$renderBase/proxy-image?url=${Uri.encodeComponent(targetOembedUrl)}'));
+      final renderBase = AppConstants.renderBackendUrl.trim().replaceAll(
+        RegExp(r'/+$'),
+        '',
+      );
+      candidates.add(
+        Uri.parse(
+          '$renderBase/proxy-image?url=${Uri.encodeComponent(targetOembedUrl)}',
+        ),
+      );
     }
 
     for (final uri in candidates) {
       try {
-        final res = await http.get(uri, headers: {
-          'User-Agent':
-              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-          'Accept': 'application/json, */*',
-        }).timeout(const Duration(seconds: 5));
+        final res = await http
+            .get(
+              uri,
+              headers: {
+                'User-Agent':
+                    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+                'Accept': 'application/json, */*',
+              },
+            )
+            .timeout(const Duration(seconds: 5));
 
         if (res.statusCode == 200 && res.body.trim().isNotEmpty) {
           final Map<String, dynamic> odata = jsonDecode(res.body);
-          if (odata['title'] != null && odata['title'].toString().trim().isNotEmpty) {
+          if (odata['title'] != null &&
+              odata['title'].toString().trim().isNotEmpty) {
             final cleanT = _extractPornhubTitle(odata['title'].toString());
             if (cleanT != null && cleanT.isNotEmpty) {
               result['title'] = cleanT;
             }
           }
-          if (odata['thumbnail_url'] != null && odata['thumbnail_url'].toString().trim().isNotEmpty) {
-            result['thumbnail'] = _cleanExtractedUrl(odata['thumbnail_url'].toString());
+          if (odata['thumbnail_url'] != null &&
+              odata['thumbnail_url'].toString().trim().isNotEmpty) {
+            result['thumbnail'] = _cleanExtractedUrl(
+              odata['thumbnail_url'].toString(),
+            );
           }
           if (result.containsKey('title')) {
-            debugPrint('✅ OEmbed metadata fetched successfully via: ${uri.host}');
+            debugPrint(
+              '✅ OEmbed metadata fetched successfully via: ${uri.host}',
+            );
             break;
           }
         }
@@ -1023,7 +1397,10 @@ class UrlExtractorService {
   }
 
   /// Dedicated Pornhub extractor — parses flashvars JS variables from page HTML
-  static Future<ExtractionResult> _extractPornhub(String rawUrl, Uri uri) async {
+  static Future<ExtractionResult> _extractPornhub(
+    String rawUrl,
+    Uri uri,
+  ) async {
     // Retry up to 2 times with fresh page fetch (phncdn URLs expire quickly)
     for (int attempt = 0; attempt < 2; attempt++) {
       try {
@@ -1031,7 +1408,8 @@ class UrlExtractorService {
         final headers = {
           'User-Agent':
               'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+          'Accept':
+              'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
           'Accept-Language': 'en-US,en;q=0.9',
           'Referer': 'https://${uri.host}/',
           'Cookie':
@@ -1055,13 +1433,20 @@ class UrlExtractorService {
         final body = response.body;
 
         // --- Extract Thumbnail ---
-        String thumbnail = _extractTag(body, r'"image_url"\s*:\s*"((?:[^"\\]|\\.)*)"') ??
+        String thumbnail =
+            _extractTag(body, r'"image_url"\s*:\s*"((?:[^"\\]|\\.)*)"') ??
             _extractTag(body, r'"poster"\s*:\s*"((?:[^"\\]|\\.)*)"') ??
-            _extractTag(body, r'property="og:image:secure_url" content="([^"]+)"') ??
+            _extractTag(
+              body,
+              r'property="og:image:secure_url" content="([^"]+)"',
+            ) ??
             _extractTag(body, r'property="og:image" content="([^"]+)"') ??
             _extractTag(body, r'name="twitter:image" content="([^"]+)"') ??
             _extractTag(body, r'poster="([^"]+)"') ??
-            _extractTag(body, r'<link[^>]+rel="image_src"[^>]+href="([^"]+)"') ??
+            _extractTag(
+              body,
+              r'<link[^>]+rel="image_src"[^>]+href="([^"]+)"',
+            ) ??
             '';
 
         if (thumbnail.isNotEmpty) {
@@ -1079,7 +1464,9 @@ class UrlExtractorService {
           if (omap['title'] != null && omap['title']!.isNotEmpty) {
             title = omap['title'];
           }
-          if (thumbnail.isEmpty && omap['thumbnail'] != null && omap['thumbnail']!.isNotEmpty) {
+          if (thumbnail.isEmpty &&
+              omap['thumbnail'] != null &&
+              omap['thumbnail']!.isNotEmpty) {
             thumbnail = omap['thumbnail']!;
           }
         }
@@ -1090,26 +1477,43 @@ class UrlExtractorService {
         }
 
         // Strategy 3: Embed page parsing (Embed pages bypass age disclaimers & regional blocks 100%)
-        if ((title == null || title.isEmpty || title.toLowerCase().contains('view video')) && viewkey.isNotEmpty) {
+        if ((title == null ||
+                title.isEmpty ||
+                title.toLowerCase().contains('view video')) &&
+            viewkey.isNotEmpty) {
           final embedUrls = [
             Uri.parse('https://${uri.host}/embed/$viewkey'),
             Uri.parse('https://www.pornhub.com/embed/$viewkey'),
           ];
           for (final embedUri in embedUrls) {
             try {
-              final embedRes = await http.get(embedUri, headers: headers).timeout(const Duration(seconds: 6));
+              final embedRes = await http
+                  .get(embedUri, headers: headers)
+                  .timeout(const Duration(seconds: 6));
               if (embedRes.statusCode == 200) {
                 final eBody = embedRes.body;
-                if (title == null || title.isEmpty || title.toLowerCase().contains('view video')) {
+                if (title == null ||
+                    title.isEmpty ||
+                    title.toLowerCase().contains('view video')) {
                   final eTitle = _extractPornhubTitle(eBody);
                   if (eTitle != null && eTitle.isNotEmpty) {
                     title = eTitle;
                   }
                 }
                 if (thumbnail.isEmpty) {
-                  final eThumb = _extractTag(eBody, r'"image_url"\s*:\s*"((?:[^"\\]|\\.)*)"') ??
-                      _extractTag(eBody, r'"poster"\s*:\s*"((?:[^"\\]|\\.)*)"') ??
-                      _extractTag(eBody, r'property="og:image"\s+content="([^"]+)"') ??
+                  final eThumb =
+                      _extractTag(
+                        eBody,
+                        r'"image_url"\s*:\s*"((?:[^"\\]|\\.)*)"',
+                      ) ??
+                      _extractTag(
+                        eBody,
+                        r'"poster"\s*:\s*"((?:[^"\\]|\\.)*)"',
+                      ) ??
+                      _extractTag(
+                        eBody,
+                        r'property="og:image"\s+content="([^"]+)"',
+                      ) ??
                       _extractTag(eBody, r'poster="([^"]+)"');
                   if (eThumb != null && eThumb.isNotEmpty) {
                     thumbnail = _cleanExtractedUrl(eThumb);
@@ -1165,15 +1569,21 @@ class UrlExtractorService {
             final end = (m.end + 300).clamp(0, body.length);
             final ctx = body.substring(start, end);
 
-            final quality = int.tryParse(qualityRegex.firstMatch(ctx)?.group(1) ?? '0') ?? 0;
-            final format = formatRegex.firstMatch(ctx)?.group(1)?.toLowerCase() ?? '';
+            final quality =
+                int.tryParse(qualityRegex.firstMatch(ctx)?.group(1) ?? '0') ??
+                0;
+            final format =
+                formatRegex.firstMatch(ctx)?.group(1)?.toLowerCase() ?? '';
 
             if (format == 'mp4' || videoUrl.contains('.mp4')) {
               if (quality > bestQuality || bestMp4Url == null) {
                 bestQuality = quality;
                 bestMp4Url = videoUrl;
               }
-            } else if ((format == 'hls' || format == 'hls,vtt' || videoUrl.contains('.m3u8')) && bestHlsUrl == null) {
+            } else if ((format == 'hls' ||
+                    format == 'hls,vtt' ||
+                    videoUrl.contains('.m3u8')) &&
+                bestHlsUrl == null) {
               bestHlsUrl = videoUrl;
             }
           }
@@ -1207,8 +1617,10 @@ class UrlExtractorService {
           for (final m in urlRegex.allMatches(body)) {
             final candidate = (m.group(0) ?? '').replaceAll(r'\/', '/');
             if (candidate.isEmpty || _isAdOrTracker(candidate)) continue;
-            if (candidate.contains('.mp4') && foundMp4 == null) foundMp4 = candidate;
-            if (candidate.contains('.m3u8') && foundHls == null) foundHls = candidate;
+            if (candidate.contains('.mp4') && foundMp4 == null)
+              foundMp4 = candidate;
+            if (candidate.contains('.m3u8') && foundHls == null)
+              foundHls = candidate;
             if (foundMp4 != null && foundHls != null) break;
           }
           bestMp4Url = foundMp4;
@@ -1228,13 +1640,18 @@ class UrlExtractorService {
             for (final embedUrl in embedUrls) {
               if (bestMp4Url != null) break;
               try {
-                final embedResp = await http.get(embedUrl, headers: {
-                  'User-Agent':
-                      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-                  'Referer': 'https://${uri.host}/',
-                  'Cookie':
-                      'platform=pc; ageVerified=1; hasVisited=1; cookiesBannerSeen=1; accessAgeDisclaimerPH=1; RTA=1; age_verified=1; disclaimer=1; IS_MOBILE=0',
-                }).timeout(const Duration(seconds: 8));
+                final embedResp = await http
+                    .get(
+                      embedUrl,
+                      headers: {
+                        'User-Agent':
+                            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+                        'Referer': 'https://${uri.host}/',
+                        'Cookie':
+                            'platform=pc; ageVerified=1; hasVisited=1; cookiesBannerSeen=1; accessAgeDisclaimerPH=1; RTA=1; age_verified=1; disclaimer=1; IS_MOBILE=0',
+                      },
+                    )
+                    .timeout(const Duration(seconds: 8));
 
                 if (embedResp.statusCode == 200) {
                   final embedBody = embedResp.body;
@@ -1248,7 +1665,9 @@ class UrlExtractorService {
                   for (final m in embedMediaDef.allMatches(embedBody)) {
                     final raw = m.group(0) ?? '';
                     final cleanBlock = raw.replaceAll(r'\/', '/');
-                    final urlMatch = RegExp(r'"videoUrl"\s*:\s*"([^"]+)"').firstMatch(cleanBlock);
+                    final urlMatch = RegExp(
+                      r'"videoUrl"\s*:\s*"([^"]+)"',
+                    ).firstMatch(cleanBlock);
                     final videoUrl = urlMatch?.group(1) ?? '';
                     if (videoUrl.isNotEmpty && videoUrl.contains('.mp4')) {
                       bestMp4Url = videoUrl;
@@ -1263,7 +1682,10 @@ class UrlExtractorService {
                     ).allMatches(embedBody);
 
                     for (final m in embedMatches) {
-                      final candidate = (m.group(0) ?? '').replaceAll(r'\/', '/');
+                      final candidate = (m.group(0) ?? '').replaceAll(
+                        r'\/',
+                        '/',
+                      );
                       if (candidate.isNotEmpty && !_isAdOrTracker(candidate)) {
                         if (candidate.contains('.mp4') && bestMp4Url == null) {
                           bestMp4Url = candidate;
@@ -1283,7 +1705,10 @@ class UrlExtractorService {
         // Ensure thumbnail NEVER EXPIRES (Mirror image to Cloudflare R2 + Clean expiring tokens)
         String permanentThumb = thumbnail;
         if (permanentThumb.isNotEmpty) {
-          permanentThumb = await ensurePermanentThumbnail(permanentThumb, keyId: viewkey);
+          permanentThumb = await ensurePermanentThumbnail(
+            permanentThumb,
+            keyId: viewkey,
+          );
         }
 
         // Prefer MP4 (whole file, no segment merging needed). HLS as fallback.
@@ -1336,7 +1761,10 @@ class UrlExtractorService {
     return EpornerExtractor.isMatch(url);
   }
 
-  static Future<ExtractionResult> _extractEporner(String rawUrl, Uri uri) async {
+  static Future<ExtractionResult> _extractEporner(
+    String rawUrl,
+    Uri uri,
+  ) async {
     return EpornerExtractor.extract(rawUrl, uri);
   }
 
@@ -1344,10 +1772,12 @@ class UrlExtractorService {
     return YouPornExtractor.isMatch(url);
   }
 
-  static Future<ExtractionResult> _extractYouPorn(String rawUrl, Uri uri) async {
+  static Future<ExtractionResult> _extractYouPorn(
+    String rawUrl,
+    Uri uri,
+  ) async {
     return YouPornExtractor.extract(rawUrl, uri);
   }
-
 
   /// Detect if URL is a Deviants URL
   static bool _isDeviants(String url) {
@@ -1356,19 +1786,25 @@ class UrlExtractorService {
   }
 
   /// Dedicated Deviants Extractor
-  static Future<ExtractionResult> _extractDeviants(String rawUrl, Uri uri) async {
+  static Future<ExtractionResult> _extractDeviants(
+    String rawUrl,
+    Uri uri,
+  ) async {
     try {
       final headers = {
         'User-Agent':
             'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept':
+            'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         'Accept-Language': 'en-US,en;q=0.9',
         'Cookie': 'age_verified=1; disclaimer=1; IS_MOBILE=0',
       };
 
       http.Response response;
       try {
-        response = await http.get(uri, headers: headers).timeout(const Duration(seconds: 10));
+        response = await http
+            .get(uri, headers: headers)
+            .timeout(const Duration(seconds: 10));
       } catch (_) {
         return ExtractionResult(
           success: false,
@@ -1388,18 +1824,23 @@ class UrlExtractorService {
       final body = response.body;
 
       // Extract Title
-      String? title = _extractTag(body, r'property="og:title"\s+content="([^"]+)"') ??
+      String? title =
+          _extractTag(body, r'property="og:title"\s+content="([^"]+)"') ??
           _extractTag(body, r'<title[^>]*>(.*?)</title>');
       if (title != null) {
         title = _cleanHtmlText(title)
-            .replaceAll(RegExp(r'\s*[-|–]\s*Deviants.*$', caseSensitive: false), '')
+            .replaceAll(
+              RegExp(r'\s*[-|–]\s*Deviants.*$', caseSensitive: false),
+              '',
+            )
             .trim();
       } else {
         title = _generateTitleFromUrl(uri);
       }
 
       // Extract Thumbnail
-      String? thumbnail = _extractTag(body, r'property="og:image"\s+content="([^"]+)"') ??
+      String? thumbnail =
+          _extractTag(body, r'property="og:image"\s+content="([^"]+)"') ??
           _extractTag(body, r'poster="([^"]+)"') ??
           _extractTag(body, r'"image"\s*:\s*"([^"]+)"');
 
@@ -1407,14 +1848,20 @@ class UrlExtractorService {
       String? mp4Url;
 
       // Strategy A: <source src="..." type="video/mp4"> or <video src="...">
-      final sourceMatch = RegExp(r'<source[^>]+src="([^"]+)"', caseSensitive: false).firstMatch(body);
+      final sourceMatch = RegExp(
+        r'<source[^>]+src="([^"]+)"',
+        caseSensitive: false,
+      ).firstMatch(body);
       if (sourceMatch != null) {
         mp4Url = sourceMatch.group(1);
       }
 
       // Strategy B: "videoUrl" or "video_url" or "file" in JS
       if (mp4Url == null || mp4Url.isEmpty) {
-        final jsVideoMatch = RegExp(r'"(?:video_?url|file|contentUrl)"\s*:\s*"([^"]+)"', caseSensitive: false).firstMatch(body);
+        final jsVideoMatch = RegExp(
+          r'"(?:video_?url|file|contentUrl)"\s*:\s*"([^"]+)"',
+          caseSensitive: false,
+        ).firstMatch(body);
         if (jsVideoMatch != null) {
           mp4Url = jsVideoMatch.group(1)?.replaceAll(r'\/', '/');
         }
@@ -1466,14 +1913,17 @@ class UrlExtractorService {
       final headers = {
         'User-Agent':
             'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept':
+            'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         'Accept-Language': 'en-US,en;q=0.9',
         'Cookie': 'age_verified=1; disclaimer=1; IS_MOBILE=0',
       };
 
       http.Response response;
       try {
-        response = await http.get(uri, headers: headers).timeout(const Duration(seconds: 10));
+        response = await http
+            .get(uri, headers: headers)
+            .timeout(const Duration(seconds: 10));
       } catch (_) {
         return ExtractionResult(
           success: false,
@@ -1493,18 +1943,23 @@ class UrlExtractorService {
       final body = response.body;
 
       // Extract Title
-      String? title = _extractTag(body, r'property="og:title"\s+content="([^"]+)"') ??
+      String? title =
+          _extractTag(body, r'property="og:title"\s+content="([^"]+)"') ??
           _extractTag(body, r'<title[^>]*>(.*?)</title>');
       if (title != null) {
         title = _cleanHtmlText(title)
-            .replaceAll(RegExp(r'\s*[-|–]\s*Avexxx.*$', caseSensitive: false), '')
+            .replaceAll(
+              RegExp(r'\s*[-|–]\s*Avexxx.*$', caseSensitive: false),
+              '',
+            )
             .trim();
       } else {
         title = _generateTitleFromUrl(uri);
       }
 
       // Extract Thumbnail
-      String? thumbnail = _extractTag(body, r'property="og:image"\s+content="([^"]+)"') ??
+      String? thumbnail =
+          _extractTag(body, r'property="og:image"\s+content="([^"]+)"') ??
           _extractTag(body, r'poster="([^"]+)"') ??
           _extractTag(body, r'"image"\s*:\s*"([^"]+)"');
 
@@ -1512,14 +1967,20 @@ class UrlExtractorService {
       String? mp4Url;
 
       // Strategy A: <source src="..." type="video/mp4"> or <video src="...">
-      final sourceMatch = RegExp(r'<source[^>]+src="([^"]+)"', caseSensitive: false).firstMatch(body);
+      final sourceMatch = RegExp(
+        r'<source[^>]+src="([^"]+)"',
+        caseSensitive: false,
+      ).firstMatch(body);
       if (sourceMatch != null) {
         mp4Url = sourceMatch.group(1);
       }
 
       // Strategy B: "videoUrl" or "video_url" or "file" in JS
       if (mp4Url == null || mp4Url.isEmpty) {
-        final jsVideoMatch = RegExp(r'"(?:video_?url|file|contentUrl)"\s*:\s*"([^"]+)"', caseSensitive: false).firstMatch(body);
+        final jsVideoMatch = RegExp(
+          r'"(?:video_?url|file|contentUrl)"\s*:\s*"([^"]+)"',
+          caseSensitive: false,
+        ).firstMatch(body);
         if (jsVideoMatch != null) {
           mp4Url = jsVideoMatch.group(1)?.replaceAll(r'\/', '/');
         }
@@ -1562,16 +2023,22 @@ class UrlExtractorService {
   /// Detect if URL is a KamaBaba / CleanTube player video link
   static bool _isKamababa(String url) {
     final lower = url.toLowerCase();
-    return lower.contains('kamababa') || lower.contains('cleantube') || lower.contains('clean-tube');
+    return lower.contains('kamababa') ||
+        lower.contains('cleantube') ||
+        lower.contains('clean-tube');
   }
 
   /// Dedicated KamaBaba & CleanTube Player Extractor
-  static Future<ExtractionResult> _extractKamababa(String rawUrl, Uri uri) async {
+  static Future<ExtractionResult> _extractKamababa(
+    String rawUrl,
+    Uri uri,
+  ) async {
     try {
       final headers = {
         'User-Agent':
             'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+        'Accept':
+            'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
         'Accept-Language': 'en-US,en;q=0.9',
         'Referer': '${uri.scheme}://${uri.host}/',
         'Cookie': 'has_visited=1; age_verified=1; disclaimer=1',
@@ -1581,19 +2048,30 @@ class UrlExtractorService {
 
       // Add Worker and Render proxies for Indian ISP bypass
       if (AppConstants.cloudflareWorkerUrl.isNotEmpty) {
-        candidateUris.add(Uri.parse(
-            '${AppConstants.cloudflareWorkerUrl}/proxy?url=${Uri.encodeComponent(rawUrl)}'));
+        candidateUris.add(
+          Uri.parse(
+            '${AppConstants.cloudflareWorkerUrl}/proxy?url=${Uri.encodeComponent(rawUrl)}',
+          ),
+        );
       }
       if (AppConstants.renderBackendUrl.trim().isNotEmpty) {
-        final renderBase = AppConstants.renderBackendUrl.trim().replaceAll(RegExp(r'/+$'), '');
-        candidateUris.add(Uri.parse(
-            '$renderBase/proxy-image?url=${Uri.encodeComponent(rawUrl)}'));
+        final renderBase = AppConstants.renderBackendUrl.trim().replaceAll(
+          RegExp(r'/+$'),
+          '',
+        );
+        candidateUris.add(
+          Uri.parse(
+            '$renderBase/proxy-image?url=${Uri.encodeComponent(rawUrl)}',
+          ),
+        );
       }
 
       String body = '';
       for (final candidate in candidateUris) {
         try {
-          final res = await http.get(candidate, headers: headers).timeout(const Duration(seconds: 8));
+          final res = await http
+              .get(candidate, headers: headers)
+              .timeout(const Duration(seconds: 8));
           if (res.statusCode == 200 && res.body.trim().isNotEmpty) {
             body = res.body;
             break;
@@ -1610,14 +2088,24 @@ class UrlExtractorService {
       }
 
       // ── Extract Title ──
-      String? title = _extractTag(body, 'property="og:title" content="([^"]+)"') ??
+      String? title =
+          _extractTag(body, 'property="og:title" content="([^"]+)"') ??
           _extractTag(body, '<title[^>]*>(.*?)</title>') ??
           _generateTitleFromUrl(uri);
-      title = _cleanHtmlText(title).replaceAll(RegExp(r'\s*[-|]\s*kamababa.*$', caseSensitive: false), '').trim();
+      title = _cleanHtmlText(title)
+          .replaceAll(
+            RegExp(r'\s*[-|]\s*kamababa.*$', caseSensitive: false),
+            '',
+          )
+          .trim();
 
       // ── Extract Thumbnail / Poster ──
-      String? thumbnail = _extractTag(body, 'property="og:image" content="([^"]+)"') ??
-          _extractTag(body, 'property="og:image:secure_url" content="([^"]+)"') ??
+      String? thumbnail =
+          _extractTag(body, 'property="og:image" content="([^"]+)"') ??
+          _extractTag(
+            body,
+            'property="og:image:secure_url" content="([^"]+)"',
+          ) ??
           _extractTag(body, 'poster="([^"]+)"') ??
           '';
 
@@ -1625,16 +2113,25 @@ class UrlExtractorService {
       String? mp4Url;
 
       // Check 1: player-x.php?q= base64 payload
-      final qMatch = RegExp(r'player-x\.php\?q=([A-Za-z0-9+/=]+)', caseSensitive: false).firstMatch(body);
+      final qMatch = RegExp(
+        r'player-x\.php\?q=([A-Za-z0-9+/=]+)',
+        caseSensitive: false,
+      ).firstMatch(body);
       if (qMatch != null) {
         try {
           final b64 = qMatch.group(1)!;
           final decoded = utf8.decode(base64.decode(b64));
-          final srcMatch = RegExp(r'src="([^"]+\.mp4[^"]*)"', caseSensitive: false).firstMatch(decoded);
+          final srcMatch = RegExp(
+            r'src="([^"]+\.mp4[^"]*)"',
+            caseSensitive: false,
+          ).firstMatch(decoded);
           if (srcMatch != null) {
             mp4Url = srcMatch.group(1);
           }
-          final posterMatch = RegExp(r'poster="([^"]+)"', caseSensitive: false).firstMatch(decoded);
+          final posterMatch = RegExp(
+            r'poster="([^"]+)"',
+            caseSensitive: false,
+          ).firstMatch(decoded);
           if (posterMatch != null && thumbnail.isEmpty) {
             thumbnail = posterMatch.group(1)!;
           }
@@ -1643,7 +2140,10 @@ class UrlExtractorService {
 
       // Check 1b: Check iframe src embedded player pages
       if (mp4Url == null || mp4Url.isEmpty) {
-        final iframeMatch = RegExp(r'<iframe[^>]+src="([^"]+)"', caseSensitive: false).firstMatch(body);
+        final iframeMatch = RegExp(
+          r'<iframe[^>]+src="([^"]+)"',
+          caseSensitive: false,
+        ).firstMatch(body);
         if (iframeMatch != null) {
           String iframeSrc = iframeMatch.group(1)!;
           if (iframeSrc.startsWith('/')) {
@@ -1651,20 +2151,35 @@ class UrlExtractorService {
           }
           if (iframeSrc.startsWith('http')) {
             try {
-              final iframeRes = await http.get(Uri.parse(iframeSrc), headers: headers).timeout(const Duration(seconds: 5));
+              final iframeRes = await http
+                  .get(Uri.parse(iframeSrc), headers: headers)
+                  .timeout(const Duration(seconds: 5));
               if (iframeRes.statusCode == 200) {
                 final iframeBody = iframeRes.body;
-                final iframeQMatch = RegExp(r'player-x\.php\?q=([A-Za-z0-9+/=]+)', caseSensitive: false).firstMatch(iframeBody);
+                final iframeQMatch = RegExp(
+                  r'player-x\.php\?q=([A-Za-z0-9+/=]+)',
+                  caseSensitive: false,
+                ).firstMatch(iframeBody);
                 if (iframeQMatch != null) {
                   try {
                     final b64 = iframeQMatch.group(1)!;
                     final decoded = utf8.decode(base64.decode(b64));
-                    final srcMatch = RegExp(r'src="([^"]+\.mp4[^"]*)"', caseSensitive: false).firstMatch(decoded);
+                    final srcMatch = RegExp(
+                      r'src="([^"]+\.mp4[^"]*)"',
+                      caseSensitive: false,
+                    ).firstMatch(decoded);
                     if (srcMatch != null) mp4Url = srcMatch.group(1);
                   } catch (_) {}
                 }
-                mp4Url ??= _extractTag(iframeBody, '<source[^>]+src="([^"]+\\.mp4[^"]*)"') ??
-                    _extractTag(iframeBody, '<video[^>]+src="([^"]+\\.mp4[^"]*)"');
+                mp4Url ??=
+                    _extractTag(
+                      iframeBody,
+                      '<source[^>]+src="([^"]+\\.mp4[^"]*)"',
+                    ) ??
+                    _extractTag(
+                      iframeBody,
+                      '<video[^>]+src="([^"]+\\.mp4[^"]*)"',
+                    );
               }
             } catch (_) {}
           }
@@ -1672,18 +2187,21 @@ class UrlExtractorService {
       }
 
       // Check 2: Direct source / video tag in page body
-      mp4Url ??= _extractTag(body, '<source[^>]+src="([^"]+\\.mp4[^"]*)"') ??
+      mp4Url ??=
+          _extractTag(body, '<source[^>]+src="([^"]+\\.mp4[^"]*)"') ??
           _extractTag(body, '<video[^>]+src="([^"]+\\.mp4[^"]*)"');
 
       // Check 3: Direct cdn URL regex pattern
-      mp4Url ??= RegExp(r"""(https?://cdn\d*\.kamababa[^\s"'<>]+\.(?:mp4|m3u8)[^\s"'<>]*)""", caseSensitive: false)
-          .firstMatch(body)
-          ?.group(1);
+      mp4Url ??= RegExp(
+        r"""(https?://cdn\d*\.kamababa[^\s"'<>]+\.(?:mp4|m3u8)[^\s"'<>]*)""",
+        caseSensitive: false,
+      ).firstMatch(body)?.group(1);
 
       // Check 4: General MP4 match
-      mp4Url ??= RegExp(r"""(https?://[^\s"'<>]+\.(?:mp4|m3u8)[^\s"'<>]*)""", caseSensitive: false)
-          .firstMatch(body)
-          ?.group(1);
+      mp4Url ??= RegExp(
+        r"""(https?://[^\s"'<>]+\.(?:mp4|m3u8)[^\s"'<>]*)""",
+        caseSensitive: false,
+      ).firstMatch(body)?.group(1);
 
       if (mp4Url != null && mp4Url.isNotEmpty) {
         mp4Url = _cleanExtractedUrl(mp4Url);
@@ -1718,17 +2236,23 @@ class UrlExtractorService {
   }
 
   /// Dedicated XVideos / XNXX Extractor
-  static Future<ExtractionResult> _extractXvideos(String rawUrl, Uri uri) async {
+  static Future<ExtractionResult> _extractXvideos(
+    String rawUrl,
+    Uri uri,
+  ) async {
     try {
       final headers = {
         'User-Agent':
             'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept':
+            'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         'Accept-Language': 'en-US,en;q=0.9',
         'Cookie': 'has_visited=1; age_verified=1',
       };
 
-      final response = await http.get(uri, headers: headers).timeout(const Duration(seconds: 12));
+      final response = await http
+          .get(uri, headers: headers)
+          .timeout(const Duration(seconds: 12));
       if (response.statusCode != 200) {
         return ExtractionResult(
           success: false,
@@ -1740,18 +2264,35 @@ class UrlExtractorService {
       final body = response.body;
 
       // Extract Title
-      String? title = _extractTag(body, r'property="og:title"\s+content="([^"]+)"') ??
+      String? title =
+          _extractTag(body, r'property="og:title"\s+content="([^"]+)"') ??
           _extractTag(body, r'<title[^>]*>(.*?)</title>');
-      title = title != null ? _cleanHtmlText(title) : _generateTitleFromUrl(uri);
+      title = title != null
+          ? _cleanHtmlText(title)
+          : _generateTitleFromUrl(uri);
 
       // Extract Thumbnail
-      String? thumbnail = _extractTag(body, r'property="og:image"\s+content="([^"]+)"') ??
-          _extractTag(body, r'html5player\.setThumbUrl0\s*\(\s*[\x27"]([^\x27"]+)[\x27"]\s*\)');
+      String? thumbnail =
+          _extractTag(body, r'property="og:image"\s+content="([^"]+)"') ??
+          _extractTag(
+            body,
+            r'html5player\.setThumbUrl0\s*\(\s*[\x27"]([^\x27"]+)[\x27"]\s*\)',
+          );
 
       // Extract Video Stream (High Quality MP4 -> HLS -> Low Quality MP4)
-      String? mp4Url = _extractTag(body, r'html5player\.setVideoUrlHigh\s*\(\s*[\x27"]([^\x27"]+)[\x27"]\s*\)') ??
-          _extractTag(body, r'html5player\.setVideoHLS\s*\(\s*[\x27"]([^\x27"]+)[\x27"]\s*\)') ??
-          _extractTag(body, r'html5player\.setVideoUrlLow\s*\(\s*[\x27"]([^\x27"]+)[\x27"]\s*\)');
+      String? mp4Url =
+          _extractTag(
+            body,
+            r'html5player\.setVideoUrlHigh\s*\(\s*[\x27"]([^\x27"]+)[\x27"]\s*\)',
+          ) ??
+          _extractTag(
+            body,
+            r'html5player\.setVideoHLS\s*\(\s*[\x27"]([^\x27"]+)[\x27"]\s*\)',
+          ) ??
+          _extractTag(
+            body,
+            r'html5player\.setVideoUrlLow\s*\(\s*[\x27"]([^\x27"]+)[\x27"]\s*\)',
+          );
 
       if (mp4Url == null || mp4Url.isEmpty) {
         final rawMatch = RegExp(
@@ -1798,7 +2339,8 @@ class UrlExtractorService {
     int radix = int.tryParse(match.group(2)!) ?? 10;
     List<String> keywords = match.group(4)!.split('|');
 
-    const chars = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const chars =
+        '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
     return payload.replaceAllMapped(RegExp(r'\b\w+\b'), (m) {
       String word = m.group(0)!;
@@ -1838,12 +2380,16 @@ class UrlExtractorService {
   }
 
   /// Dedicated PussySpace Extractor with Worker proxy fallback for ISP bypass & KVS embed parsing
-  static Future<ExtractionResult> _extractPussyspace(String rawUrl, Uri uri) async {
+  static Future<ExtractionResult> _extractPussyspace(
+    String rawUrl,
+    Uri uri,
+  ) async {
     try {
       final headers = {
         'User-Agent':
             'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept':
+            'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         'Accept-Language': 'en-US,en;q=0.9',
         'Referer': 'https://www.pussyspace.com/',
         'Cookie': 'has_visited=1; age_verified=1; RTA=1',
@@ -1852,7 +2398,9 @@ class UrlExtractorService {
       String body = '';
       // 1. Try direct HTTP GET
       try {
-        final response = await http.get(uri, headers: headers).timeout(const Duration(seconds: 8));
+        final response = await http
+            .get(uri, headers: headers)
+            .timeout(const Duration(seconds: 8));
         if (response.statusCode == 200 && response.body.length > 200) {
           body = response.body;
         }
@@ -1863,8 +2411,12 @@ class UrlExtractorService {
       // 2. Try Cloudflare Worker proxy if direct fetch failed (bypasses Indian ISP Connection Reset)
       if (body.isEmpty) {
         try {
-          final workerUri = Uri.parse('${AppConstants.cloudflareWorkerUrl}/proxy?url=${Uri.encodeComponent(rawUrl)}');
-          final workerRes = await http.get(workerUri).timeout(const Duration(seconds: 12));
+          final workerUri = Uri.parse(
+            '${AppConstants.cloudflareWorkerUrl}/proxy?url=${Uri.encodeComponent(rawUrl)}',
+          );
+          final workerRes = await http
+              .get(workerUri)
+              .timeout(const Duration(seconds: 12));
           if (workerRes.statusCode == 200 && workerRes.body.length > 200) {
             body = workerRes.body;
           }
@@ -1874,29 +2426,52 @@ class UrlExtractorService {
       }
 
       // Extract Video ID (e.g. vid-6126562 -> 6126562)
-      final vidMatch = RegExp(r'vid-?(\d+)|/(\d+)-|video_id[=:]\s*["\x27]?(\d+)').firstMatch(rawUrl);
-      final videoId = vidMatch?.group(1) ?? vidMatch?.group(2) ?? vidMatch?.group(3) ?? '';
+      final vidMatch = RegExp(
+        r'vid-?(\d+)|/(\d+)-|video_id[=:]\s*["\x27]?(\d+)',
+      ).firstMatch(rawUrl);
+      final videoId =
+          vidMatch?.group(1) ?? vidMatch?.group(2) ?? vidMatch?.group(3) ?? '';
 
       // Extract Title
       String? title;
       if (body.isNotEmpty) {
-        title = _extractTag(body, r'property="og:title"\s+content="([^"]+)"') ??
+        title =
+            _extractTag(body, r'property="og:title"\s+content="([^"]+)"') ??
             _extractTag(body, r'<title[^>]*>(.*?)</title>') ??
             _extractTag(body, r'<h1[^>]*>(.*?)</h1>');
       }
 
       if (title != null && title.isNotEmpty) {
         title = _cleanHtmlText(
-          title.replaceAll('&#124;', '|').replaceAll(RegExp(r'\s*\|\s*PussySpace\s*$', caseSensitive: false), '')
+          title
+              .replaceAll('&#124;', '|')
+              .replaceAll(
+                RegExp(r'\s*\|\s*PussySpace\s*$', caseSensitive: false),
+                '',
+              ),
         ).trim();
       }
 
       // Fallback Title from URL if page title was generic or missing
-      if (title == null || title.isEmpty || title.toLowerCase() == 'pussyspace') {
-        final pathSlug = uri.pathSegments.lastWhere((s) => s.isNotEmpty, orElse: () => '');
-        String cleanSlug = pathSlug.replaceAll(RegExp(r'^vid-\d+-?'), '').replaceAll('-', ' ');
+      if (title == null ||
+          title.isEmpty ||
+          title.toLowerCase() == 'pussyspace') {
+        final pathSlug = uri.pathSegments.lastWhere(
+          (s) => s.isNotEmpty,
+          orElse: () => '',
+        );
+        String cleanSlug = pathSlug
+            .replaceAll(RegExp(r'^vid-\d+-?'), '')
+            .replaceAll('-', ' ');
         if (cleanSlug.isNotEmpty) {
-          title = cleanSlug.split(' ').map((w) => w.isNotEmpty ? '${w[0].toUpperCase()}${w.substring(1)}' : '').join(' ');
+          title = cleanSlug
+              .split(' ')
+              .map(
+                (w) => w.isNotEmpty
+                    ? '${w[0].toUpperCase()}${w.substring(1)}'
+                    : '',
+              )
+              .join(' ');
         } else {
           title = _generateTitleFromUrl(uri);
         }
@@ -1905,7 +2480,8 @@ class UrlExtractorService {
       // Extract Thumbnail
       String? thumbnail;
       if (body.isNotEmpty) {
-        thumbnail = _extractTag(body, r'property="og:image"\s+content="([^"]+)"') ??
+        thumbnail =
+            _extractTag(body, r'property="og:image"\s+content="([^"]+)"') ??
             _extractTag(body, r'poster="([^"]+)"') ??
             _extractTag(body, r'preview_url\s*:\s*["\x27]([^"\x27]+)["\x27]');
       }
@@ -1932,10 +2508,14 @@ class UrlExtractorService {
           playerId = directMatch.group(1);
           playerType = directMatch.group(2);
         } else {
-          final scriptBlocks = RegExp(r'<script[\s\S]*?</script>', caseSensitive: false).allMatches(body);
+          final scriptBlocks = RegExp(
+            r'<script[\s\S]*?</script>',
+            caseSensitive: false,
+          ).allMatches(body);
           for (final sb in scriptBlocks) {
             final sContent = sb.group(0)!;
-            if (sContent.contains('multiShowPlayer') || sContent.contains('eval(')) {
+            if (sContent.contains('multiShowPlayer') ||
+                sContent.contains('eval(')) {
               final unpacked = _unpackDeanEdwards(sContent);
               final mMatch = multiRegex.firstMatch(unpacked);
               if (mMatch != null) {
@@ -1947,8 +2527,13 @@ class UrlExtractorService {
           }
         }
 
-        if (playerId != null && playerType != null && playerId.isNotEmpty && playerType.isNotEmpty) {
-          final postUrl = Uri.parse('https://www.pussyspace.com/get/player/$playerType/');
+        if (playerId != null &&
+            playerType != null &&
+            playerId.isNotEmpty &&
+            playerType.isNotEmpty) {
+          final postUrl = Uri.parse(
+            'https://www.pussyspace.com/get/player/$playerType/',
+          );
           final postHeaders = {
             'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
             'User-Agent': headers['User-Agent']!,
@@ -1960,24 +2545,36 @@ class UrlExtractorService {
           String postBody = '';
           try {
             final postRes = await http
-                .post(postUrl, headers: postHeaders, body: 'id=${Uri.encodeQueryComponent(playerId)}')
+                .post(
+                  postUrl,
+                  headers: postHeaders,
+                  body: 'id=${Uri.encodeQueryComponent(playerId)}',
+                )
                 .timeout(const Duration(seconds: 6));
-            if (postRes.statusCode == 200 && postRes.body.length > 50) postBody = postRes.body;
+            if (postRes.statusCode == 200 && postRes.body.length > 50)
+              postBody = postRes.body;
           } catch (_) {}
 
           if (postBody.isEmpty) {
             try {
-              final wPostUrl = Uri.parse('${AppConstants.cloudflareWorkerUrl}/proxy?url=${Uri.encodeComponent(postUrl.toString())}');
+              final wPostUrl = Uri.parse(
+                '${AppConstants.cloudflareWorkerUrl}/proxy?url=${Uri.encodeComponent(postUrl.toString())}',
+              );
               final wPostRes = await http
-                  .post(wPostUrl, headers: postHeaders, body: 'id=${Uri.encodeQueryComponent(playerId)}')
+                  .post(
+                    wPostUrl,
+                    headers: postHeaders,
+                    body: 'id=${Uri.encodeQueryComponent(playerId)}',
+                  )
                   .timeout(const Duration(seconds: 8));
-              if (wPostRes.statusCode == 200 && wPostRes.body.length > 50) postBody = wPostRes.body;
+              if (wPostRes.statusCode == 200 && wPostRes.body.length > 50)
+                postBody = wPostRes.body;
             } catch (_) {}
           }
 
           if (postBody.isNotEmpty) {
             final candidateMatches = RegExp(
-              "https?://[^\\s\"'<>]+(?:reversebuffer\\?[^\\s\"'<>]+|\\.(?:mp4|m3u8)[^\\s\"'<>]*)"
+              "https?://[^\\s\"'<>]+(?:reversebuffer\\?[^\\s\"'<>]+|\\.(?:mp4|m3u8)[^\\s\"'<>]*)",
             ).allMatches(postBody);
 
             for (final cm in candidateMatches) {
@@ -1987,22 +2584,28 @@ class UrlExtractorService {
 
               if (cleanCandidate.contains('reversebuffer')) {
                 try {
-                  final proxyRevUrl = '${AppConstants.cloudflareWorkerUrl}/proxy?url=${Uri.encodeComponent(cleanCandidate)}';
+                  final proxyRevUrl =
+                      '${AppConstants.cloudflareWorkerUrl}/proxy?url=${Uri.encodeComponent(cleanCandidate)}';
                   final req = http.Request('GET', Uri.parse(proxyRevUrl))
                     ..followRedirects = false
                     ..headers.addAll(headers);
-                  final streamedRes = await req.send().timeout(const Duration(seconds: 5));
+                  final streamedRes = await req.send().timeout(
+                    const Duration(seconds: 5),
+                  );
                   final loc = streamedRes.headers['location'];
                   if (loc != null && loc.isNotEmpty) resolvedUrl = loc;
                 } catch (_) {}
               }
 
-              if (cleanCandidate.contains('hls.m3u8') || resolvedUrl.contains('.m3u8')) {
+              if (cleanCandidate.contains('hls.m3u8') ||
+                  resolvedUrl.contains('.m3u8')) {
                 qualities['HLS (Auto)'] = resolvedUrl;
                 primaryUrl ??= resolvedUrl;
-              } else if (cleanCandidate.contains('file.mp4') || resolvedUrl.contains('.mp4')) {
+              } else if (cleanCandidate.contains('file.mp4') ||
+                  resolvedUrl.contains('.mp4')) {
                 qualities['MP4'] = resolvedUrl;
-                if (primaryUrl == null || primaryUrl.contains('reversebuffer')) {
+                if (primaryUrl == null ||
+                    primaryUrl.contains('reversebuffer')) {
                   primaryUrl = resolvedUrl;
                 }
               }
@@ -2020,7 +2623,10 @@ class UrlExtractorService {
           );
           for (final m in videoUrlRegex.allMatches(body)) {
             final raw = cleanUrl(m.group(1) ?? '');
-            if (raw.isNotEmpty && (raw.contains('.mp4') || raw.contains('.m3u8') || raw.contains('get_file'))) {
+            if (raw.isNotEmpty &&
+                (raw.contains('.mp4') ||
+                    raw.contains('.m3u8') ||
+                    raw.contains('get_file'))) {
               primaryUrl = raw.startsWith('//') ? 'https:$raw' : raw;
               break;
             }
@@ -2040,21 +2646,36 @@ class UrlExtractorService {
 
           String eBody = '';
           try {
-            final eRes = await http.get(Uri.parse(eUrl), headers: headers).timeout(const Duration(seconds: 6));
-            if (eRes.statusCode == 200 && eRes.body.length > 200) eBody = eRes.body;
+            final eRes = await http
+                .get(Uri.parse(eUrl), headers: headers)
+                .timeout(const Duration(seconds: 6));
+            if (eRes.statusCode == 200 && eRes.body.length > 200)
+              eBody = eRes.body;
           } catch (_) {}
 
           if (eBody.isEmpty) {
             try {
-              final wUri = Uri.parse('${AppConstants.cloudflareWorkerUrl}/proxy?url=${Uri.encodeComponent(eUrl)}');
-              final wRes = await http.get(wUri).timeout(const Duration(seconds: 8));
-              if (wRes.statusCode == 200 && wRes.body.length > 200) eBody = wRes.body;
+              final wUri = Uri.parse(
+                '${AppConstants.cloudflareWorkerUrl}/proxy?url=${Uri.encodeComponent(eUrl)}',
+              );
+              final wRes = await http
+                  .get(wUri)
+                  .timeout(const Duration(seconds: 8));
+              if (wRes.statusCode == 200 && wRes.body.length > 200)
+                eBody = wRes.body;
             } catch (_) {}
           }
 
           if (eBody.isNotEmpty) {
-            final eMatch = RegExp(r'https?://[^\s"<>]+\.(?:mp4|m3u8)(?:\?[^\s"<>]*)?', caseSensitive: false).firstMatch(eBody) ??
-                RegExp(r'(?:video_url|file)\s*:\s*["\x27]([^"\x27]+)["\x27]', caseSensitive: false).firstMatch(eBody);
+            final eMatch =
+                RegExp(
+                  r'https?://[^\s"<>]+\.(?:mp4|m3u8)(?:\?[^\s"<>]*)?',
+                  caseSensitive: false,
+                ).firstMatch(eBody) ??
+                RegExp(
+                  r'(?:video_url|file)\s*:\s*["\x27]([^"\x27]+)["\x27]',
+                  caseSensitive: false,
+                ).firstMatch(eBody);
             final rawE = eMatch?.group(1) ?? eMatch?.group(0);
             if (rawE != null && rawE.isNotEmpty) {
               primaryUrl = cleanUrl(rawE);
@@ -2067,14 +2688,21 @@ class UrlExtractorService {
       // ── Strategy D: Generic CDN Media Scan across entire body & unpacked JS ──
       if (primaryUrl == null || primaryUrl.isEmpty) {
         if (body.isNotEmpty) {
-          final cdnMatch = RegExp(r'https?://[^\s"<>]+\.(?:mp4|m3u8)(?:\?[^\s"<>]*)?', caseSensitive: false).firstMatch(body);
+          final cdnMatch = RegExp(
+            r'https?://[^\s"<>]+\.(?:mp4|m3u8)(?:\?[^\s"<>]*)?',
+            caseSensitive: false,
+          ).firstMatch(body);
           if (cdnMatch != null) {
             primaryUrl = cleanUrl(cdnMatch.group(0) ?? '');
           }
 
-          if ((primaryUrl == null || primaryUrl.isEmpty) && body.contains('eval(')) {
+          if ((primaryUrl == null || primaryUrl.isEmpty) &&
+              body.contains('eval(')) {
             final unpacked = unpackJs(body);
-            final uMatch = RegExp(r'https?://[^\s"<>]+\.(?:mp4|m3u8)(?:\?[^\s"<>]*)?', caseSensitive: false).firstMatch(unpacked);
+            final uMatch = RegExp(
+              r'https?://[^\s"<>]+\.(?:mp4|m3u8)(?:\?[^\s"<>]*)?',
+              caseSensitive: false,
+            ).firstMatch(unpacked);
             if (uMatch != null) {
               primaryUrl = cleanUrl(uMatch.group(0) ?? '');
             }
@@ -2084,7 +2712,8 @@ class UrlExtractorService {
 
       if (primaryUrl != null && primaryUrl.isNotEmpty) {
         String finalPlayUrl = primaryUrl;
-        if (!primaryUrl.contains('workers.dev') && AppConstants.cloudflareWorkerUrl.isNotEmpty) {
+        if (!primaryUrl.contains('workers.dev') &&
+            AppConstants.cloudflareWorkerUrl.isNotEmpty) {
           finalPlayUrl =
               '${AppConstants.cloudflareWorkerUrl}/proxy?url=${Uri.encodeComponent(primaryUrl)}&referer=${Uri.encodeComponent('https://www.pussyspace.com/')}';
         }
@@ -2100,9 +2729,15 @@ class UrlExtractorService {
         );
       }
 
-      return ExtractionResult(success: false, message: "Could not extract PussySpace stream URL");
+      return ExtractionResult(
+        success: false,
+        message: "Could not extract PussySpace stream URL",
+      );
     } catch (e) {
-      return ExtractionResult(success: false, message: "PussySpace extraction error: $e");
+      return ExtractionResult(
+        success: false,
+        message: "PussySpace extraction error: $e",
+      );
     }
   }
 
@@ -2116,44 +2751,63 @@ class UrlExtractorService {
       final headers = {
         'User-Agent':
             'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept':
+            'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         'Referer': 'https://www.yupptv.com/',
       };
 
       String body = '';
       try {
-        final res = await http.get(uri, headers: headers).timeout(const Duration(seconds: 7));
+        final res = await http
+            .get(uri, headers: headers)
+            .timeout(const Duration(seconds: 7));
         if (res.statusCode == 200) body = res.body;
       } catch (_) {}
 
       if (body.isEmpty) {
         try {
-          final wUri = Uri.parse('${AppConstants.cloudflareWorkerUrl}/proxy?url=${Uri.encodeComponent(rawUrl)}');
+          final wUri = Uri.parse(
+            '${AppConstants.cloudflareWorkerUrl}/proxy?url=${Uri.encodeComponent(rawUrl)}',
+          );
           final wRes = await http.get(wUri).timeout(const Duration(seconds: 8));
           if (wRes.statusCode == 200) body = wRes.body;
         } catch (_) {}
       }
 
       // 1. Channel Title
-      String? title = _extractTag(body, r'property="og:title"\s+content="([^"]+)"') ??
+      String? title =
+          _extractTag(body, r'property="og:title"\s+content="([^"]+)"') ??
           _extractTag(body, r'<title[^>]*>(.*?)</title>');
 
       if (title != null && title.isNotEmpty) {
-        title = _cleanHtmlText(title.replaceAll(RegExp(r'\s*\|\s*YuppTV.*$', caseSensitive: false), '')).trim();
+        title = _cleanHtmlText(
+          title.replaceAll(
+            RegExp(r'\s*\|\s*YuppTV.*$', caseSensitive: false),
+            '',
+          ),
+        ).trim();
       }
 
       if (title == null || title.isEmpty || title.toLowerCase() == 'yupptv') {
         final slugMatch = RegExp(r'/channels/([^/]+)').firstMatch(uri.path);
         if (slugMatch != null) {
           final cleanSlug = slugMatch.group(1)!.replaceAll('-', ' ');
-          title = cleanSlug.split(' ').map((w) => w.isNotEmpty ? '${w[0].toUpperCase()}${w.substring(1)}' : '').join(' ');
+          title = cleanSlug
+              .split(' ')
+              .map(
+                (w) => w.isNotEmpty
+                    ? '${w[0].toUpperCase()}${w.substring(1)}'
+                    : '',
+              )
+              .join(' ');
         } else {
           title = _generateTitleFromUrl(uri);
         }
       }
 
       // 2. Poster / Logo URL
-      String? thumbnail = _extractTag(body, r'property="og:image"\s+content="([^"]+)"') ??
+      String? thumbnail =
+          _extractTag(body, r'property="og:image"\s+content="([^"]+)"') ??
           _extractTag(body, r'<img[^>]+src="([^"]+yupptv[^"]+)"');
 
       if (thumbnail != null && thumbnail.isNotEmpty) {
@@ -2164,13 +2818,15 @@ class UrlExtractorService {
       // 3. M3U8 Stream URL
       String? streamUrl;
       if (body.isNotEmpty) {
-        final m3u8Match = RegExp(
-          "https?://[^\\s\"'<>]+yuppcdn[^\\s\"'<>]+\\.(?:m3u8|mp4)[^\\s\"'<>]*",
-          caseSensitive: false,
-        ).firstMatch(body) ?? RegExp(
-          "https?://[^\\s\"'<>]+\\.(?:m3u8|mp4)[^\\s\"'<>]*",
-          caseSensitive: false,
-        ).firstMatch(body);
+        final m3u8Match =
+            RegExp(
+              "https?://[^\\s\"'<>]+yuppcdn[^\\s\"'<>]+\\.(?:m3u8|mp4)[^\\s\"'<>]*",
+              caseSensitive: false,
+            ).firstMatch(body) ??
+            RegExp(
+              "https?://[^\\s\"'<>]+\\.(?:m3u8|mp4)[^\\s\"'<>]*",
+              caseSensitive: false,
+            ).firstMatch(body);
 
         if (m3u8Match != null) {
           streamUrl = cleanUrl(m3u8Match.group(0)!);
@@ -2204,7 +2860,10 @@ class UrlExtractorService {
   }
 
   /// Dedicated Instagram extractor with 5-tier multi-strategy resilient pipeline
-  static Future<ExtractionResult> _extractInstagram(String rawUrl, Uri uri) async {
+  static Future<ExtractionResult> _extractInstagram(
+    String rawUrl,
+    Uri uri,
+  ) async {
     try {
       // 1. Extract shortcode from URL (supports /reel/code, /p/code, /reels/code, /share/reel/code, etc.)
       final shortcodeRegExp = RegExp(
@@ -2217,7 +2876,14 @@ class UrlExtractorService {
       // Fallback shortcode extraction if path has direct code
       if (shortcode == null || shortcode.isEmpty) {
         final segments = uri.pathSegments
-            .where((s) => s.isNotEmpty && s != 'reel' && s != 'reels' && s != 'p' && s != 'share')
+            .where(
+              (s) =>
+                  s.isNotEmpty &&
+                  s != 'reel' &&
+                  s != 'reels' &&
+                  s != 'p' &&
+                  s != 'share',
+            )
             .toList();
         if (segments.isNotEmpty) {
           shortcode = segments.first;
@@ -2239,37 +2905,59 @@ class UrlExtractorService {
 
       // --- STRATEGY 1: Public High-Speed Extractor APIs (SaveIg / SnapInsta / FastDL) ---
       try {
-        final saveIgRes = await http.post(
-          Uri.parse('https://saveig.app/api/ajaxSearch'),
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-            'User-Agent':
-                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-            'X-Requested-With': 'XMLHttpRequest',
-            'Referer': 'https://saveig.app/',
-          },
-          body: 'q=${Uri.encodeComponent(canonicalUrl)}&t=media&lang=en',
-        ).timeout(const Duration(seconds: 4));
+        final saveIgRes = await http
+            .post(
+              Uri.parse('https://saveig.app/api/ajaxSearch'),
+              headers: {
+                'Content-Type':
+                    'application/x-www-form-urlencoded; charset=UTF-8',
+                'User-Agent':
+                    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+                'X-Requested-With': 'XMLHttpRequest',
+                'Referer': 'https://saveig.app/',
+              },
+              body: 'q=${Uri.encodeComponent(canonicalUrl)}&t=media&lang=en',
+            )
+            .timeout(const Duration(seconds: 4));
 
         if (saveIgRes.statusCode == 200) {
           final Map<String, dynamic> json = jsonDecode(saveIgRes.body);
           if (json['data'] != null) {
             final htmlData = json['data'].toString();
-            final mp4Match = RegExp(r'href="(https?:\\?\\?\/\\?\/[^\s"]+\.mp4[^\s"]*)"', caseSensitive: false)
-                    .firstMatch(htmlData) ??
-                RegExp(r'(https?://[^\s"<>]+\.mp4[^\s"<>]*)', caseSensitive: false).firstMatch(htmlData) ??
-                RegExp(r'href="([^"]+)"[^>]*download', caseSensitive: false).firstMatch(htmlData);
+            final mp4Match =
+                RegExp(
+                  r'href="(https?:\\?\\?\/\\?\/[^\s"]+\.mp4[^\s"]*)"',
+                  caseSensitive: false,
+                ).firstMatch(htmlData) ??
+                RegExp(
+                  r'(https?://[^\s"<>]+\.mp4[^\s"<>]*)',
+                  caseSensitive: false,
+                ).firstMatch(htmlData) ??
+                RegExp(
+                  r'href="([^"]+)"[^>]*download',
+                  caseSensitive: false,
+                ).firstMatch(htmlData);
             if (mp4Match != null) {
-              mp4Url = mp4Match.group(1)?.replaceAll(r'\/', '/').replaceAll(r'\', '');
+              mp4Url = mp4Match
+                  .group(1)
+                  ?.replaceAll(r'\/', '/')
+                  .replaceAll(r'\', '');
             }
 
-            final thumbMatch = RegExp(r'src="(https?:\\?\\?\/\\?\/[^\s"]+\.(?:jpg|jpeg|webp)[^\s"]*)"',
-                    caseSensitive: false)
-                .firstMatch(htmlData) ??
-                RegExp(r'(https?://[^\s"<>]+\.(?:jpg|jpeg|webp)[^\s"<>]*)', caseSensitive: false)
-                    .firstMatch(htmlData);
+            final thumbMatch =
+                RegExp(
+                  r'src="(https?:\\?\\?\/\\?\/[^\s"]+\.(?:jpg|jpeg|webp)[^\s"]*)"',
+                  caseSensitive: false,
+                ).firstMatch(htmlData) ??
+                RegExp(
+                  r'(https?://[^\s"<>]+\.(?:jpg|jpeg|webp)[^\s"<>]*)',
+                  caseSensitive: false,
+                ).firstMatch(htmlData);
             if (thumbMatch != null) {
-              thumbnail = thumbMatch.group(1)?.replaceAll(r'\/', '/').replaceAll(r'\', '');
+              thumbnail = thumbMatch
+                  .group(1)
+                  ?.replaceAll(r'\/', '/')
+                  .replaceAll(r'\', '');
             }
           }
         }
@@ -2278,33 +2966,63 @@ class UrlExtractorService {
       // --- STRATEGY 2: Bot User-Agent HTML Meta Scraper (facebookexternalhit & Googlebot) ---
       if (mp4Url == null || mp4Url.isEmpty) {
         try {
-          final botRes = await http.get(
-            Uri.parse(canonicalUrl),
-            headers: {
-              'User-Agent': 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
-              'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-              'Accept-Language': 'en-US,en;q=0.9',
-            },
-          ).timeout(const Duration(seconds: 4));
+          final botRes = await http
+              .get(
+                Uri.parse(canonicalUrl),
+                headers: {
+                  'User-Agent':
+                      'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+                  'Accept':
+                      'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                  'Accept-Language': 'en-US,en;q=0.9',
+                },
+              )
+              .timeout(const Duration(seconds: 4));
 
           if (botRes.statusCode == 200) {
             final body = botRes.body;
-            final decodedBody = body.replaceAll(r'\u0026', '&').replaceAll(r'\u002F', '/').replaceAll(r'\/', '/');
+            final decodedBody = body
+                .replaceAll(r'\u0026', '&')
+                .replaceAll(r'\u002F', '/')
+                .replaceAll(r'\/', '/');
 
             // Search og:video
-            mp4Url ??= _extractTag(decodedBody, r'property="og:video" content="([^"]+)"') ??
-                _extractTag(decodedBody, r'property="og:video:secure_url" content="([^"]+)"') ??
-                _extractTag(decodedBody, r'content="([^"]+)"[^>]+property="og:video"');
+            mp4Url ??=
+                _extractTag(
+                  decodedBody,
+                  r'property="og:video" content="([^"]+)"',
+                ) ??
+                _extractTag(
+                  decodedBody,
+                  r'property="og:video:secure_url" content="([^"]+)"',
+                ) ??
+                _extractTag(
+                  decodedBody,
+                  r'content="([^"]+)"[^>]+property="og:video"',
+                );
 
             // Search og:image & title
-            thumbnail ??= _extractTag(decodedBody, r'property="og:image" content="([^"]+)"') ??
-                _extractTag(decodedBody, r'content="([^"]+)"[^>]+property="og:image"');
+            thumbnail ??=
+                _extractTag(
+                  decodedBody,
+                  r'property="og:image" content="([^"]+)"',
+                ) ??
+                _extractTag(
+                  decodedBody,
+                  r'content="([^"]+)"[^>]+property="og:image"',
+                );
 
-            final extractedTitle = _extractTag(decodedBody, r'property="og:title" content="([^"]+)"') ??
+            final extractedTitle =
+                _extractTag(
+                  decodedBody,
+                  r'property="og:title" content="([^"]+)"',
+                ) ??
                 _extractTag(decodedBody, r'<title[^>]*>(.*?)</title>');
             if (extractedTitle != null && extractedTitle.isNotEmpty) {
-              title = _cleanHtmlText(extractedTitle)
-                  .replaceAll(RegExp(r'^Instagram\s*:\s*', caseSensitive: false), '');
+              title = _cleanHtmlText(extractedTitle).replaceAll(
+                RegExp(r'^Instagram\s*:\s*', caseSensitive: false),
+                '',
+              );
             }
           }
         } catch (_) {}
@@ -2314,21 +3032,31 @@ class UrlExtractorService {
       if (mp4Url == null || mp4Url.isEmpty) {
         try {
           final proxyUrl = Uri.parse("https://instafix.app/reel/$shortcode/");
-          final proxyRes = await http.get(
-            proxyUrl,
-            headers: {
-              'User-Agent': 'facebookexternalhit/1.1',
-              'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-            },
-          ).timeout(const Duration(seconds: 4));
+          final proxyRes = await http
+              .get(
+                proxyUrl,
+                headers: {
+                  'User-Agent': 'facebookexternalhit/1.1',
+                  'Accept':
+                      'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                },
+              )
+              .timeout(const Duration(seconds: 4));
 
           if (proxyRes.statusCode == 200) {
             final body = proxyRes.body;
-            mp4Url ??= _extractTag(body, r'property="og:video" content="([^"]+)"') ??
-                _extractTag(body, r'property="og:video:secure_url" content="([^"]+)"') ??
+            mp4Url ??=
+                _extractTag(body, r'property="og:video" content="([^"]+)"') ??
+                _extractTag(
+                  body,
+                  r'property="og:video:secure_url" content="([^"]+)"',
+                ) ??
                 _extractTag(body, r'content="([^"]+)"[^>]+property="og:video"');
 
-            thumbnail ??= _extractTag(body, r'property="og:image" content="([^"]+)"');
+            thumbnail ??= _extractTag(
+              body,
+              r'property="og:image" content="([^"]+)"',
+            );
           }
         } catch (_) {}
       }
@@ -2336,24 +3064,36 @@ class UrlExtractorService {
       // --- STRATEGY 4: Embed HTML Decode & Regex CDN Finder ---
       if (mp4Url == null || mp4Url.isEmpty) {
         try {
-          final embedRes = await http.get(
-            Uri.parse("https://www.instagram.com/p/$shortcode/embed/captioned/"),
-            headers: {
-              'User-Agent':
-                  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-              'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-            },
-          ).timeout(const Duration(seconds: 4));
+          final embedRes = await http
+              .get(
+                Uri.parse(
+                  "https://www.instagram.com/p/$shortcode/embed/captioned/",
+                ),
+                headers: {
+                  'User-Agent':
+                      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+                  'Accept':
+                      'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                },
+              )
+              .timeout(const Duration(seconds: 4));
 
           if (embedRes.statusCode == 200) {
             final body = embedRes.body;
-            final decoded = body.replaceAll(r'\/', '/').replaceAll(r'\u0026', '&').replaceAll('&amp;', '&');
+            final decoded = body
+                .replaceAll(r'\/', '/')
+                .replaceAll(r'\u0026', '&')
+                .replaceAll('&amp;', '&');
 
-            mp4Url ??= _extractTag(decoded, r'"video_url"\s*:\s*"([^"]+)"') ??
+            mp4Url ??=
+                _extractTag(decoded, r'"video_url"\s*:\s*"([^"]+)"') ??
                 _extractTag(decoded, r'<video[^>]+src="([^"]+)"');
 
             if (mp4Url == null || mp4Url.isEmpty) {
-              final cdnRegex = RegExp(r'https?://[^\s"<>]+\.mp4(?:\?[^\s"<>]*)?', caseSensitive: false);
+              final cdnRegex = RegExp(
+                r'https?://[^\s"<>]+\.mp4(?:\?[^\s"<>]*)?',
+                caseSensitive: false,
+              );
               for (final m in cdnRegex.allMatches(decoded)) {
                 final cand = m.group(0);
                 if (cand != null && !cand.contains('bytestart')) {
@@ -2363,7 +3103,11 @@ class UrlExtractorService {
               }
             }
 
-            thumbnail ??= _extractTag(decoded, r'property="og:image" content="([^"]+)"') ??
+            thumbnail ??=
+                _extractTag(
+                  decoded,
+                  r'property="og:image" content="([^"]+)"',
+                ) ??
                 _extractTag(decoded, r'"display_url"\s*:\s*"([^"]+)"');
           }
         } catch (_) {}
@@ -2371,10 +3115,16 @@ class UrlExtractorService {
 
       // Clean escape characters
       if (mp4Url != null && mp4Url.isNotEmpty) {
-        mp4Url = mp4Url.replaceAll(r'\/', '/').replaceAll(r'\u0026', '&').replaceAll('&amp;', '&');
+        mp4Url = mp4Url
+            .replaceAll(r'\/', '/')
+            .replaceAll(r'\u0026', '&')
+            .replaceAll('&amp;', '&');
       }
       if (thumbnail != null && thumbnail.isNotEmpty) {
-        thumbnail = thumbnail.replaceAll(r'\/', '/').replaceAll(r'\u0026', '&').replaceAll('&amp;', '&');
+        thumbnail = thumbnail
+            .replaceAll(r'\/', '/')
+            .replaceAll(r'\u0026', '&')
+            .replaceAll('&amp;', '&');
       }
 
       // --- STRATEGY 5: Direct Stream or Embed Fallback ---
@@ -2417,12 +3167,16 @@ class UrlExtractorService {
   }
 
   /// Dedicated HubDrive & HubCloud Extractor
-  static Future<ExtractionResult> _extractHubDrive(String rawUrl, Uri uri) async {
+  static Future<ExtractionResult> _extractHubDrive(
+    String rawUrl,
+    Uri uri,
+  ) async {
     try {
       final headers = {
         'User-Agent':
             'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept':
+            'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         'Accept-Language': 'en-US,en;q=0.9',
         'Referer': rawUrl,
       };
@@ -2432,10 +3186,13 @@ class UrlExtractorService {
       String? pageTitle;
 
       // 1. Initial Page Fetch (HubDrive or HubCloud)
-      final res1 = await http.get(Uri.parse(currentUrl), headers: headers).timeout(const Duration(seconds: 12));
+      final res1 = await http
+          .get(Uri.parse(currentUrl), headers: headers)
+          .timeout(const Duration(seconds: 12));
       if (res1.statusCode == 200) {
         body = res1.body;
-        pageTitle = _extractTag(body, r'<h6[^>]*>(.*?)</h6>') ??
+        pageTitle =
+            _extractTag(body, r'<h6[^>]*>(.*?)</h6>') ??
             _extractTag(body, r'<title[^>]*>(.*?)</title>');
       }
 
@@ -2448,10 +3205,16 @@ class UrlExtractorService {
 
         if (hubCloudMatch != null) {
           currentUrl = hubCloudMatch.group(0)!;
-          final res2 = await http.get(Uri.parse(currentUrl), headers: headers).timeout(const Duration(seconds: 12));
+          final res2 = await http
+              .get(Uri.parse(currentUrl), headers: headers)
+              .timeout(const Duration(seconds: 12));
           if (res2.statusCode == 200) {
             body = res2.body;
-            pageTitle ??= _extractTag(body, r'<div class="card-header[^"]*">\s*(.*?)\s*</div>') ??
+            pageTitle ??=
+                _extractTag(
+                  body,
+                  r'<div class="card-header[^"]*">\s*(.*?)\s*</div>',
+                ) ??
                 _extractTag(body, r'<title[^>]*>(.*?)</title>');
           }
         }
@@ -2466,10 +3229,16 @@ class UrlExtractorService {
 
         if (genMatch != null) {
           final genUrl = genMatch.group(0)!.replaceAll('&amp;', '&');
-          final res3 = await http.get(Uri.parse(genUrl), headers: headers).timeout(const Duration(seconds: 12));
+          final res3 = await http
+              .get(Uri.parse(genUrl), headers: headers)
+              .timeout(const Duration(seconds: 12));
           if (res3.statusCode == 200) {
             body = res3.body;
-            pageTitle ??= _extractTag(body, r'<div class="card-header[^"]*">\s*(.*?)\s*</div>') ??
+            pageTitle ??=
+                _extractTag(
+                  body,
+                  r'<div class="card-header[^"]*">\s*(.*?)\s*</div>',
+                ) ??
                 _extractTag(body, r'<title[^>]*>(.*?)</title>');
           }
         }
@@ -2541,7 +3310,8 @@ class UrlExtractorService {
       return ExtractionResult(
         success: false,
         title: pageTitle,
-        message: "Could not resolve direct video link from HubDrive server chain.",
+        message:
+            "Could not resolve direct video link from HubDrive server chain.",
       );
     } catch (e) {
       return ExtractionResult(
@@ -2558,7 +3328,12 @@ class UrlExtractorService {
   }
 
   /// Helper to decrypt HubStream AES-128-CBC encrypted API response
-  static String? _decryptHubStreamData(String hexText, String streamId, String host, String protocol) {
+  static String? _decryptHubStreamData(
+    String hexText,
+    String streamId,
+    String host,
+    String protocol,
+  ) {
     try {
       final keyStr = "kiemtienmua911ca";
       final hashVal = "#$streamId";
@@ -2584,7 +3359,9 @@ class UrlExtractorService {
 
       final key = encrypt.Key.fromUtf8(keyStr);
       final iv = encrypt.IV.fromUtf8(ivStr);
-      final encrypter = encrypt.Encrypter(encrypt.AES(key, mode: encrypt.AESMode.cbc, padding: 'PKCS7'));
+      final encrypter = encrypt.Encrypter(
+        encrypt.AES(key, mode: encrypt.AESMode.cbc, padding: 'PKCS7'),
+      );
 
       final encrypted = encrypt.Encrypted.fromBase16(hexText);
       return encrypter.decrypt(encrypted, iv: iv);
@@ -2594,12 +3371,16 @@ class UrlExtractorService {
   }
 
   /// Dedicated HubStream Extractor
-  static Future<ExtractionResult> _extractHubStream(String rawUrl, Uri uri) async {
+  static Future<ExtractionResult> _extractHubStream(
+    String rawUrl,
+    Uri uri,
+  ) async {
     try {
       final headers = {
         'User-Agent':
             'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept':
+            'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         'Referer': rawUrl,
       };
 
@@ -2613,12 +3394,16 @@ class UrlExtractorService {
         streamId = uri.pathSegments.last;
       }
 
-      final pageRes = await http.get(uri, headers: headers).timeout(const Duration(seconds: 10));
+      final pageRes = await http
+          .get(uri, headers: headers)
+          .timeout(const Duration(seconds: 10));
       final body = pageRes.body;
 
       String? pageTitle = _extractTag(body, r'<title[^>]*>(.*?)</title>');
       if (pageTitle != null) {
-        pageTitle = _cleanHtmlText(pageTitle).replaceAll('Loading...', '').trim();
+        pageTitle = _cleanHtmlText(
+          pageTitle,
+        ).replaceAll('Loading...', '').trim();
       }
       if (pageTitle == null || pageTitle.isEmpty) {
         pageTitle = "HubStream Video ($streamId)";
@@ -2630,16 +3415,32 @@ class UrlExtractorService {
       if (streamId.isNotEmpty) {
         // Try direct HubStream encrypted video API endpoint
         try {
-          final apiUri = Uri.parse('https://${uri.host}/api/v1/video?id=$streamId');
-          final apiRes = await http.get(apiUri, headers: headers).timeout(const Duration(seconds: 8));
+          final apiUri = Uri.parse(
+            'https://${uri.host}/api/v1/video?id=$streamId',
+          );
+          final apiRes = await http
+              .get(apiUri, headers: headers)
+              .timeout(const Duration(seconds: 8));
           if (apiRes.statusCode == 200) {
             final hexText = apiRes.body.trim();
             final schemeStr = uri.scheme.isEmpty ? 'https:' : '${uri.scheme}:';
-            final decryptedStr = _decryptHubStreamData(hexText, streamId, uri.host, schemeStr);
+            final decryptedStr = _decryptHubStreamData(
+              hexText,
+              streamId,
+              uri.host,
+              schemeStr,
+            );
             if (decryptedStr != null) {
               final Map<String, dynamic> data = jsonDecode(decryptedStr);
-              String? videoSource = data['cfNative'] ?? data['hlsVideoTiktok'] ?? data['source'] ?? data['cf'];
-              if (videoSource != null && RegExp(r'https?://\d+\.\d+\.\d+\.\d+').hasMatch(videoSource)) {
+              String? videoSource =
+                  data['cfNative'] ??
+                  data['hlsVideoTiktok'] ??
+                  data['source'] ??
+                  data['cf'];
+              if (videoSource != null &&
+                  RegExp(
+                    r'https?://\d+\.\d+\.\d+\.\d+',
+                  ).hasMatch(videoSource)) {
                 if (data['cfNative'] != null) {
                   videoSource = data['cfNative'];
                 } else if (data['hlsVideoTiktok'] != null) {
@@ -2687,7 +3488,8 @@ class UrlExtractorService {
       return ExtractionResult(
         success: false,
         title: pageTitle,
-        message: "HubStream page loaded. If video does not auto-start, open link directly.",
+        message:
+            "HubStream page loaded. If video does not auto-start, open link directly.",
       );
     } catch (e) {
       return ExtractionResult(
@@ -2700,15 +3502,20 @@ class UrlExtractorService {
   /// Detect if URL is a FreePornVideo / KVS Engine Video URL
   static bool _isFreePornVideo(String url) {
     final lower = url.toLowerCase();
-    return lower.contains('freepornvideo.sex') || lower.contains('freepornvideo.');
+    return lower.contains('freepornvideo.sex') ||
+        lower.contains('freepornvideo.');
   }
 
   /// Dedicated FreePornVideo & KVS Engine Extractor
-  static Future<ExtractionResult> _extractFreePornVideo(String rawUrl, Uri uri) async {
+  static Future<ExtractionResult> _extractFreePornVideo(
+    String rawUrl,
+    Uri uri,
+  ) async {
     final headers = {
       'User-Agent':
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      'Accept':
+          'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
       'Accept-Language': 'en-US,en;q=0.9',
       'Referer': 'https://${uri.host}/',
     };
@@ -2721,7 +3528,9 @@ class UrlExtractorService {
       // ── Priority 1: Extract Video ID from URL path or pqr param ───────────
       final pqrParam = uri.queryParameters['pqr'];
       String? videoId;
-      final pathMatch = RegExp(r'/(?:xxx|videos?|embed)/(\d+)').firstMatch(uri.path);
+      final pathMatch = RegExp(
+        r'/(?:xxx|videos?|embed)/(\d+)',
+      ).firstMatch(uri.path);
       if (pathMatch != null) {
         videoId = pathMatch.group(1);
       }
@@ -2744,22 +3553,46 @@ class UrlExtractorService {
             final embedBody = embedResponse.body;
 
             // Parse video_url from KVS data object: video_url: 'https://...'
-            mp4Url = _extractTag(embedBody, r"video_url\s*:\s*'((?:[^'\\]|\\.)+)'") ??
+            mp4Url =
+                _extractTag(
+                  embedBody,
+                  r"video_url\s*:\s*'((?:[^'\\]|\\.)+)'",
+                ) ??
                 _extractTag(embedBody, r'video_url\s*:\s*"((?:[^"\\]|\\.)+)"');
 
             // Parse preview_url (thumbnail)
-            thumbnail = _extractTag(embedBody, r"preview_url\s*:\s*'((?:[^'\\]|\\.)+)'") ??
-                _extractTag(embedBody, r'preview_url\s*:\s*"((?:[^"\\]|\\.)+)"');
+            thumbnail =
+                _extractTag(
+                  embedBody,
+                  r"preview_url\s*:\s*'((?:[^'\\]|\\.)+)'",
+                ) ??
+                _extractTag(
+                  embedBody,
+                  r'preview_url\s*:\s*"((?:[^"\\]|\\.)+)"',
+                );
 
             // Parse video_title — handle escaped apostrophes (Karolaysexy\'s)
-            title = _extractTag(embedBody, r"video_title\s*:\s*'((?:[^'\\]|\\.)+)'") ??
-                _extractTag(embedBody, r'video_title\s*:\s*"((?:[^"\\]|\\.)+)"');
+            title =
+                _extractTag(
+                  embedBody,
+                  r"video_title\s*:\s*'((?:[^'\\]|\\.)+)'",
+                ) ??
+                _extractTag(
+                  embedBody,
+                  r'video_title\s*:\s*"((?:[^"\\]|\\.)+)"',
+                );
             if (title != null) {
-              title = title.replaceAll(r"\'", "'").replaceAll(r'\"', '"').replaceAll(r'\\', '');
+              title = title
+                  .replaceAll(r"\'", "'")
+                  .replaceAll(r'\"', '"')
+                  .replaceAll(r'\\', '');
               title = _cleanHtmlText(title).trim();
             }
 
-            thumbnail ??= _extractTag(embedBody, r'property="og:image"\s+content="([^"]+)"');
+            thumbnail ??= _extractTag(
+              embedBody,
+              r'property="og:image"\s+content="([^"]+)"',
+            );
           }
         } catch (_) {}
       }
@@ -2778,8 +3611,12 @@ class UrlExtractorService {
           if (mainResponse.statusCode == 200) {
             final mainBody = mainResponse.body;
 
-            title ??= _extractTag(mainBody, r'<title[^>]*>(.*?)</title>') ??
-                _extractTag(mainBody, r'property="og:title"\s+content="([^"]+)"');
+            title ??=
+                _extractTag(mainBody, r'<title[^>]*>(.*?)</title>') ??
+                _extractTag(
+                  mainBody,
+                  r'property="og:title"\s+content="([^"]+)"',
+                );
             if (title != null) title = _cleanHtmlText(title).trim();
 
             final licenseMatch = RegExp(
@@ -2795,16 +3632,28 @@ class UrlExtractorService {
               final vid = videoIdMatch.group(1)!;
               final vidIdNum = int.tryParse(vid) ?? 0;
               final group = ((vidIdNum ~/ 1000) * 1000).toString();
-              mp4Url = 'https://${uri.host}/get_file/1/$hash/$group/$vid/$vid.mp4/';
+              mp4Url =
+                  'https://${uri.host}/get_file/1/$hash/$group/$vid/$vid.mp4/';
             }
 
-            mp4Url ??= _extractTag(mainBody, r"video_url\s*:\s*'([^']+)'") ??
+            mp4Url ??=
+                _extractTag(mainBody, r"video_url\s*:\s*'([^']+)'") ??
                 _extractTag(mainBody, r'video_url\s*:\s*"([^"]+)"') ??
-                _extractTag(mainBody, r'property="og:video:secure_url"\s+content="([^"]+)"') ??
-                _extractTag(mainBody, r'property="og:video"\s+content="([^"]+)"');
+                _extractTag(
+                  mainBody,
+                  r'property="og:video:secure_url"\s+content="([^"]+)"',
+                ) ??
+                _extractTag(
+                  mainBody,
+                  r'property="og:video"\s+content="([^"]+)"',
+                );
 
-            thumbnail ??= _extractTag(mainBody, r"preview_url\s*:\s*'([^']+)'") ??
-                _extractTag(mainBody, r'property="og:image"\s+content="([^"]+)"');
+            thumbnail ??=
+                _extractTag(mainBody, r"preview_url\s*:\s*'([^']+)'") ??
+                _extractTag(
+                  mainBody,
+                  r'property="og:image"\s+content="([^"]+)"',
+                );
           }
         } catch (_) {}
       }
@@ -2819,7 +3668,8 @@ class UrlExtractorService {
           if (hash.isNotEmpty && vid.isNotEmpty) {
             final vidIdNum = int.tryParse(vid) ?? 0;
             final group = ((vidIdNum ~/ 1000) * 1000).toString();
-            mp4Url = 'https://${uri.host}/get_file/$fileType/$hash/$group/$vid/$vid.mp4/';
+            mp4Url =
+                'https://${uri.host}/get_file/$fileType/$hash/$group/$vid/$vid.mp4/';
           }
         }
       }
@@ -2852,13 +3702,17 @@ class UrlExtractorService {
         try {
           final redirectUri = Uri.parse(mp4Url);
           final headResp = await http
-              .head(redirectUri, headers: {
-                'User-Agent': headers['User-Agent']!,
-                'Referer': 'https://${uri.host}/',
-              })
+              .head(
+                redirectUri,
+                headers: {
+                  'User-Agent': headers['User-Agent']!,
+                  'Referer': 'https://${uri.host}/',
+                },
+              )
               .timeout(const Duration(seconds: 6));
           // http package follows redirects by default — get the final URL
-          final locationHeader = headResp.headers['location'] ?? headResp.headers['Location'];
+          final locationHeader =
+              headResp.headers['location'] ?? headResp.headers['Location'];
           if (locationHeader != null && locationHeader.isNotEmpty) {
             mp4Url = locationHeader.startsWith('http')
                 ? locationHeader
@@ -2882,7 +3736,6 @@ class UrlExtractorService {
         );
       }
 
-
       return ExtractionResult(
         success: false,
         title: title,
@@ -2905,18 +3758,25 @@ class UrlExtractorService {
   }
 
   /// Dedicated HDStream4u video extractor
-  static Future<ExtractionResult> _extractHdStream4u(String rawUrl, Uri uri) async {
+  static Future<ExtractionResult> _extractHdStream4u(
+    String rawUrl,
+    Uri uri,
+  ) async {
     final headers = {
       'User-Agent':
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+      'Accept':
+          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
       'Accept-Language': 'en-US,en;q=0.9',
       'Referer': 'https://${uri.host}/',
     };
 
     final List<Uri> urlsToTry = [uri];
     final String path = uri.path;
-    final List<String> segments = path.split('/').where((s) => s.isNotEmpty).toList();
+    final List<String> segments = path
+        .split('/')
+        .where((s) => s.isNotEmpty)
+        .toList();
     final String fileCode = segments.isNotEmpty ? segments.last : '';
 
     if (fileCode.isNotEmpty) {
@@ -2935,42 +3795,69 @@ class UrlExtractorService {
 
     for (final targetUri in urlsToTry) {
       try {
-        final response = await http.get(targetUri, headers: headers).timeout(const Duration(seconds: 12));
+        final response = await http
+            .get(targetUri, headers: headers)
+            .timeout(const Duration(seconds: 12));
         if (response.statusCode != 200) continue;
 
         final body = response.body;
 
         // 1. Title
-        videoTitle ??= _extractTag(body, 'property="og:title" content="([^"]+)"') ??
+        videoTitle ??=
+            _extractTag(body, 'property="og:title" content="([^"]+)"') ??
             _extractTag(body, 'name="twitter:title" content="([^"]+)"') ??
             _extractTag(body, '<title[^>]*>(.*?)</title>') ??
             _extractTag(body, '<h1[^>]*>(.*?)</h1>');
 
         if (videoTitle != null) {
           videoTitle = _cleanHtmlText(videoTitle)
-              .replaceAll(RegExp(r'\s*[-|–—]\s*HDStream4u.*$', caseSensitive: false), '')
-              .replaceAll(RegExp(r'\s*[-|–—]\s*HDStream.*$', caseSensitive: false), '')
+              .replaceAll(
+                RegExp(r'\s*[-|–—]\s*HDStream4u.*$', caseSensitive: false),
+                '',
+              )
+              .replaceAll(
+                RegExp(r'\s*[-|–—]\s*HDStream.*$', caseSensitive: false),
+                '',
+              )
               .replaceAll(RegExp(r'^Watch\s+', caseSensitive: false), '')
               .trim();
         }
 
         // 2. Thumbnail
-        thumbnailUrl ??= _extractTag(body, 'property="og:image" content="([^"]+)"') ??
+        thumbnailUrl ??=
+            _extractTag(body, 'property="og:image" content="([^"]+)"') ??
             _extractTag(body, r'poster\s*:\s*["\x27]([^"\x27]+)["\x27]') ??
             _extractTag(body, r'poster="([^"]+)"') ??
             _extractTag(body, r'image\s*:\s*["\x27]([^"\x27]+)["\x27]');
 
         if (thumbnailUrl != null && thumbnailUrl.isNotEmpty) {
           thumbnailUrl = cleanUrl(thumbnailUrl);
-          if (thumbnailUrl.startsWith('//')) thumbnailUrl = 'https:$thumbnailUrl';
+          if (thumbnailUrl.startsWith('//'))
+            thumbnailUrl = 'https:$thumbnailUrl';
         }
 
         // 3. Direct Video Source
-        final sourceMatch = RegExp(r'sources\s*:\s*\[\s*\{[^}]*file\s*:\s*["\x27]([^"\x27]+)["\x27]', caseSensitive: false).firstMatch(body) ??
-            RegExp(r'file\s*:\s*["\x27]([^"\x27]+\.(?:mp4|m3u8)[^"\x27]*)["\x27]', caseSensitive: false).firstMatch(body) ??
-            RegExp(r'src\s*:\s*["\x27]([^"\x27]+\.(?:mp4|m3u8)[^"\x27]*)["\x27]', caseSensitive: false).firstMatch(body) ??
-            RegExp(r'<source[^>]+src="([^"]+)"', caseSensitive: false).firstMatch(body) ??
-            RegExp(r'<video[^>]+src="([^"]+)"', caseSensitive: false).firstMatch(body);
+        final sourceMatch =
+            RegExp(
+              r'sources\s*:\s*\[\s*\{[^}]*file\s*:\s*["\x27]([^"\x27]+)["\x27]',
+              caseSensitive: false,
+            ).firstMatch(body) ??
+            RegExp(
+              r'file\s*:\s*["\x27]([^"\x27]+\.(?:mp4|m3u8)[^"\x27]*)["\x27]',
+              caseSensitive: false,
+            ).firstMatch(body) ??
+            RegExp(
+              r'src\s*:\s*["\x27]([^"\x27]+\.(?:mp4|m3u8)[^"\x27]*)["\x27]',
+              caseSensitive: false,
+            ).firstMatch(body) ??
+            RegExp(
+              r'<source[^>]+src="([^"]+)"',
+              caseSensitive: false,
+            ).firstMatch(body) ??
+            RegExp(
+              r'<video[^>]+src="([^"]+)"',
+              caseSensitive: false,
+            ).firstMatch(body);
 
         if (sourceMatch != null && sourceMatch.group(1) != null) {
           extractedVideoUrl = cleanUrl(sourceMatch.group(1)!);
@@ -2978,7 +3865,10 @@ class UrlExtractorService {
 
         // Regex scan for direct media
         if (extractedVideoUrl == null || extractedVideoUrl.isEmpty) {
-          final mediaRegex = RegExp(r'https?://[^\s"<>]+\.(?:mp4|m3u8)(?:\?[^\s"<>]*)?', caseSensitive: false);
+          final mediaRegex = RegExp(
+            r'https?://[^\s"<>]+\.(?:mp4|m3u8)(?:\?[^\s"<>]*)?',
+            caseSensitive: false,
+          );
           for (final m in mediaRegex.allMatches(body)) {
             final candidate = cleanUrl(m.group(0) ?? '');
             if (candidate.isNotEmpty && !_isAdOrTracker(candidate)) {
@@ -2989,13 +3879,22 @@ class UrlExtractorService {
         }
 
         // Packed JS unpacking fallback
-        if ((extractedVideoUrl == null || extractedVideoUrl.isEmpty) && body.contains('eval(function(')) {
+        if ((extractedVideoUrl == null || extractedVideoUrl.isEmpty) &&
+            body.contains('eval(function(')) {
           final unpackedString = unpackJs(body);
           if (unpackedString.isNotEmpty) {
-            final unpackedMedia = RegExp(r'https?://[^\s"<>]+\.(?:mp4|m3u8)(?:\?[^\s"<>]*)?', caseSensitive: false).firstMatch(unpackedString) ??
-                RegExp(r'file\s*:\s*["\x27]([^"\x27]+)["\x27]', caseSensitive: false).firstMatch(unpackedString);
+            final unpackedMedia =
+                RegExp(
+                  r'https?://[^\s"<>]+\.(?:mp4|m3u8)(?:\?[^\s"<>]*)?',
+                  caseSensitive: false,
+                ).firstMatch(unpackedString) ??
+                RegExp(
+                  r'file\s*:\s*["\x27]([^"\x27]+)["\x27]',
+                  caseSensitive: false,
+                ).firstMatch(unpackedString);
 
-            final rawMedia = (unpackedMedia != null && unpackedMedia.groupCount > 0)
+            final rawMedia =
+                (unpackedMedia != null && unpackedMedia.groupCount > 0)
                 ? (unpackedMedia.group(1) ?? unpackedMedia.group(0))
                 : unpackedMedia?.group(0);
             if (rawMedia != null && rawMedia.isNotEmpty) {
@@ -3005,7 +3904,8 @@ class UrlExtractorService {
         }
 
         if (extractedVideoUrl != null && extractedVideoUrl.isNotEmpty) {
-          if (extractedVideoUrl.startsWith('//')) extractedVideoUrl = 'https:$extractedVideoUrl';
+          if (extractedVideoUrl.startsWith('//'))
+            extractedVideoUrl = 'https:$extractedVideoUrl';
           break;
         }
       } catch (_) {}
@@ -3036,7 +3936,9 @@ class UrlExtractorService {
   /// Detect if URL is an HDM2 / hdm2.ink / hdmovie2 embed link
   static bool _isHdm2(String url) {
     final lower = url.toLowerCase();
-    return lower.contains('hdm2.ink') || lower.contains('hdm2') || lower.contains('hdmovie2');
+    return lower.contains('hdm2.ink') ||
+        lower.contains('hdm2') ||
+        lower.contains('hdmovie2');
   }
 
   /// Dedicated HDM2 / hdm2.ink video stream extractor
@@ -3054,13 +3956,17 @@ class UrlExtractorService {
         final headers = {
           'User-Agent':
               'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Accept':
+              'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
           'Accept-Language': 'en-US,en;q=0.9',
           ...extraHeader,
         };
 
-        final response = await http.get(uri, headers: headers).timeout(const Duration(seconds: 12));
-        if (response.statusCode == 200 && !response.body.contains('Access Denied')) {
+        final response = await http
+            .get(uri, headers: headers)
+            .timeout(const Duration(seconds: 12));
+        if (response.statusCode == 200 &&
+            !response.body.contains('Access Denied')) {
           body = response.body;
           break;
         }
@@ -3068,11 +3974,15 @@ class UrlExtractorService {
     }
 
     if (body.isEmpty) {
-      return ExtractionResult(success: false, message: "Could not fetch HDM2 stream page.");
+      return ExtractionResult(
+        success: false,
+        message: "Could not fetch HDM2 stream page.",
+      );
     }
 
     // 1. Extract Stream URL from data-stream-url
-    String? streamPath = _extractTag(body, r'data-stream-url="([^"]+)"') ??
+    String? streamPath =
+        _extractTag(body, r'data-stream-url="([^"]+)"') ??
         _extractTag(body, r"data-stream-url='([^']+)'");
 
     String? streamUrl;
@@ -3084,7 +3994,8 @@ class UrlExtractorService {
     }
 
     // 2. Extract Title from data-player-title
-    String? title = _extractTag(body, r'data-player-title="([^"]+)"') ??
+    String? title =
+        _extractTag(body, r'data-player-title="([^"]+)"') ??
         _extractTag(body, r"data-player-title='([^']+)'") ??
         _extractTag(body, '<title[^>]*>(.*?)</title>');
 
@@ -3099,7 +4010,8 @@ class UrlExtractorService {
     }
 
     // 3. Extract Poster/Thumbnail from data-poster-url
-    String? posterPath = _extractTag(body, r'data-poster-url="([^"]+)"') ??
+    String? posterPath =
+        _extractTag(body, r'data-poster-url="([^"]+)"') ??
         _extractTag(body, r"data-poster-url='([^']+)'");
 
     String? posterUrl;
@@ -3173,37 +4085,69 @@ class UrlExtractorService {
         lower.contains('allmovieland.com');
   }
 
-  static Future<ExtractionResult> _extractHdMoviesChannel(String cleanUrl, Uri uri) async {
+  static Future<ExtractionResult> _extractHdMoviesChannel(
+    String cleanUrl,
+    Uri uri,
+  ) async {
     try {
-      final response = await http.get(
-        uri,
-        headers: {
-          'User-Agent':
-              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-          'Referer': 'https://hdmovieschannel.com/',
-        },
-      ).timeout(const Duration(seconds: 5));
+      final response = await http
+          .get(
+            uri,
+            headers: {
+              'User-Agent':
+                  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+              'Accept':
+                  'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+              'Referer': 'https://hdmovieschannel.com/',
+            },
+          )
+          .timeout(const Duration(seconds: 5));
 
       if (response.statusCode == 200) {
         final body = response.body;
 
         // 1. Extract Title
         String title = _generateTitleFromUrl(uri);
-        final titleMatch = RegExp(r'<title>(.*?)</title>', caseSensitive: false).firstMatch(body) ??
-            RegExp(r'property="og:title" content="([^"]+)"', caseSensitive: false).firstMatch(body);
+        final titleMatch =
+            RegExp(
+              r'<title>(.*?)</title>',
+              caseSensitive: false,
+            ).firstMatch(body) ??
+            RegExp(
+              r'property="og:title" content="([^"]+)"',
+              caseSensitive: false,
+            ).firstMatch(body);
         if (titleMatch != null) {
           title = _cleanHtmlText(titleMatch.group(1)!)
-              .replaceAll(RegExp(r'\s*-\s*HD\s*Movies\s*Channel.*$', caseSensitive: false), '')
-              .replaceAll(RegExp(r'\s*watch\s*online.*$', caseSensitive: false), '')
-              .replaceAll(RegExp(r'\s*\|\s*Allmovieland.*$', caseSensitive: false), '')
+              .replaceAll(
+                RegExp(
+                  r'\s*-\s*HD\s*Movies\s*Channel.*$',
+                  caseSensitive: false,
+                ),
+                '',
+              )
+              .replaceAll(
+                RegExp(r'\s*watch\s*online.*$', caseSensitive: false),
+                '',
+              )
+              .replaceAll(
+                RegExp(r'\s*\|\s*Allmovieland.*$', caseSensitive: false),
+                '',
+              )
               .trim();
         }
 
         // 2. Extract Thumbnail
         String thumbnail = '';
-        final thumbMatch = RegExp(r'property="og:image" content="([^"]+)"', caseSensitive: false).firstMatch(body) ??
-            RegExp(r'<img[^>]+src="([^"]+)"', caseSensitive: false).firstMatch(body);
+        final thumbMatch =
+            RegExp(
+              r'property="og:image" content="([^"]+)"',
+              caseSensitive: false,
+            ).firstMatch(body) ??
+            RegExp(
+              r'<img[^>]+src="([^"]+)"',
+              caseSensitive: false,
+            ).firstMatch(body);
         if (thumbMatch != null) {
           thumbnail = thumbMatch.group(1)!;
           if (thumbnail.startsWith('/')) {
@@ -3213,14 +4157,20 @@ class UrlExtractorService {
 
         // 3. Extract Direct .m3u8 or .mp4 video stream from page
         String? directStream;
-        final m3u8Regex = RegExp(r'https?://[^\s"<>]+\.m3u8[^\s"<>]*', caseSensitive: false);
+        final m3u8Regex = RegExp(
+          r'https?://[^\s"<>]+\.m3u8[^\s"<>]*',
+          caseSensitive: false,
+        );
         final m3u8Match = m3u8Regex.firstMatch(body);
         if (m3u8Match != null) {
           directStream = m3u8Match.group(0);
         }
 
         if (directStream == null || directStream.isEmpty) {
-          final mp4Regex = RegExp(r'https?://[^\s"<>]+\.mp4[^\s"<>]*', caseSensitive: false);
+          final mp4Regex = RegExp(
+            r'https?://[^\s"<>]+\.mp4[^\s"<>]*',
+            caseSensitive: false,
+          );
           final mp4Match = mp4Regex.firstMatch(body);
           if (mp4Match != null) {
             directStream = mp4Match.group(0);
@@ -3229,7 +4179,10 @@ class UrlExtractorService {
 
         // 4. Extract IMDB ID or TMDB ID for VidSrc/Embed Servers if direct stream is not embedded directly in HTML
         if (directStream == null || directStream.isEmpty) {
-          final imdbMatch = RegExp(r'tt\d{6,8}', caseSensitive: false).firstMatch(body);
+          final imdbMatch = RegExp(
+            r'tt\d{6,8}',
+            caseSensitive: false,
+          ).firstMatch(body);
           final imdbId = imdbMatch?.group(0);
 
           final urlIdMatch = RegExp(r'/(\d+)-').firstMatch(cleanUrl);
@@ -3262,7 +4215,6 @@ class UrlExtractorService {
     );
   }
 
-
   /// Main method to extract direct video (MP4/M3U8) URL, title, and thumbnail from any web link
   static Future<ExtractionResult> extractMediaUrl(String rawUrl) async {
     final result = await _extractMediaUrlInternal(rawUrl);
@@ -3279,7 +4231,10 @@ class UrlExtractorService {
           result.category == '18+ / Adult') {
         final vkMatch = RegExp(r'viewkey=([a-zA-Z0-9]+)').firstMatch(rawUrl);
         final vk = vkMatch?.group(1) ?? '';
-        final permanentThumb = await ensurePermanentThumbnail(result.thumbnailUrl!, keyId: vk);
+        final permanentThumb = await ensurePermanentThumbnail(
+          result.thumbnailUrl!,
+          keyId: vk,
+        );
         return ExtractionResult(
           success: result.success,
           extractedMp4Url: result.extractedMp4Url,
@@ -3295,7 +4250,9 @@ class UrlExtractorService {
     return result;
   }
 
-  static Future<ExtractionResult> _extractMediaUrlInternal(String rawUrl) async {
+  static Future<ExtractionResult> _extractMediaUrlInternal(
+    String rawUrl,
+  ) async {
     String cleanUrl = rawUrl.trim();
     if (cleanUrl.isEmpty) {
       return ExtractionResult(success: false, message: "URL is empty");
@@ -3307,11 +4264,15 @@ class UrlExtractorService {
     if (urlMatch != null) {
       cleanUrl = urlMatch.group(0)!;
     }
-    cleanUrl = sanitizeWebPageUrl(cleanUrl.replaceAll(RegExp(r':+$'), '').trim());
+    cleanUrl = sanitizeWebPageUrl(
+      cleanUrl.replaceAll(RegExp(r':+$'), '').trim(),
+    );
 
     Uri? uri;
     try {
-      uri = Uri.parse(cleanUrl.startsWith('http') ? cleanUrl : 'https://$cleanUrl');
+      uri = Uri.parse(
+        cleanUrl.startsWith('http') ? cleanUrl : 'https://$cleanUrl',
+      );
     } catch (e) {
       return ExtractionResult(success: false, message: "Invalid URL format");
     }
@@ -3385,7 +4346,8 @@ class UrlExtractorService {
     if (AppConstants.renderBackendUrl.trim().isNotEmpty) {
       try {
         final renderUrl = Uri.parse(
-            '${AppConstants.renderBackendUrl}/extract?url=${Uri.encodeComponent(cleanUrl)}');
+          '${AppConstants.renderBackendUrl}/extract?url=${Uri.encodeComponent(cleanUrl)}',
+        );
         final renderRes = await http
             .get(renderUrl)
             .timeout(const Duration(milliseconds: 4500));
@@ -3394,8 +4356,9 @@ class UrlExtractorService {
           if (data['success'] == true && data['extractedMp4Url'] != null) {
             Map<String, String>? parsedQualities;
             if (data['qualities'] is Map) {
-              parsedQualities = (data['qualities'] as Map)
-                  .map((k, v) => MapEntry(k.toString(), v.toString()));
+              parsedQualities = (data['qualities'] as Map).map(
+                (k, v) => MapEntry(k.toString(), v.toString()),
+              );
             }
             return ExtractionResult(
               success: true,
@@ -3410,8 +4373,6 @@ class UrlExtractorService {
         }
       } catch (_) {}
     }
-
-
 
     // 1. Direct Video File Check (.mp4, .m3u8, .webm, .mov)
     final path = uri.path.toLowerCase();
@@ -3447,8 +4408,6 @@ class UrlExtractorService {
     if (_isAvexxx(cleanUrl)) {
       return _extractAvexxx(cleanUrl, uri);
     }
-
-
 
     // 3. XVideos / XNXX dedicated extractor
     if (_isXvideos(cleanUrl)) {
@@ -3495,7 +4454,6 @@ class UrlExtractorService {
       return _extractHdMovies(cleanUrl, uri);
     }
 
-
     // 3. Scraping Web Page for embedded MP4/Media sources, Title & Thumbnail
     try {
       final response = await http
@@ -3517,7 +4475,11 @@ class UrlExtractorService {
       final String pageTitle = _extractUniversalTitle(body, uri);
 
       // ── 2. Evergreen Thumbnail Extraction (Never Expires) ──
-      final String pageThumbnail = _extractEvergreenThumbnail(body, uri, defaultThumb: youtubeThumbnail);
+      final String pageThumbnail = _extractEvergreenThumbnail(
+        body,
+        uri,
+        defaultThumb: youtubeThumbnail,
+      );
 
       // ── 3. Universal Category Extraction ──
       final String? pageCategory = _extractRealCategory(body, uri, cleanUrl);
@@ -3534,21 +4496,21 @@ class UrlExtractorService {
           title: pageTitle,
           thumbnailUrl: pageThumbnail,
           category: pageCategory,
-          message: "Universal video stream, title & thumbnail extracted successfully!",
+          message:
+              "Universal video stream, title & thumbnail extracted successfully!",
         );
       }
 
       // ── 5. Dynamic Link Candidate Sniffer ──
-      final urlRegex = RegExp(
-        r'https?://[^\s"<>]+',
-        caseSensitive: false,
-      );
+      final urlRegex = RegExp(r'https?://[^\s"<>]+', caseSensitive: false);
       final matches = urlRegex.allMatches(body);
       final Set<String> candidates = {};
       for (final m in matches) {
         final matchUrl = m.group(0);
         if (matchUrl == null) continue;
-        final cleanCandidate = matchUrl.replaceAll(r'\/', '/').replaceAll('&amp;', '&');
+        final cleanCandidate = matchUrl
+            .replaceAll(r'\/', '/')
+            .replaceAll('&amp;', '&');
         if (_isAdOrTracker(cleanCandidate)) continue;
         try {
           final parsed = Uri.parse(cleanCandidate);
@@ -3562,17 +4524,31 @@ class UrlExtractorService {
       sortedCandidates.sort((a, b) {
         final aLower = a.toLowerCase();
         final bLower = b.toLowerCase();
-        
-        bool aIsMedia = aLower.contains('.mp4') || aLower.contains('.m3u8') || aLower.contains('.mpd');
-        bool bIsMedia = bLower.contains('.mp4') || bLower.contains('.m3u8') || bLower.contains('.mpd');
+
+        bool aIsMedia =
+            aLower.contains('.mp4') ||
+            aLower.contains('.m3u8') ||
+            aLower.contains('.mpd');
+        bool bIsMedia =
+            bLower.contains('.mp4') ||
+            bLower.contains('.m3u8') ||
+            bLower.contains('.mpd');
         if (aIsMedia && !bIsMedia) return -1;
         if (!aIsMedia && bIsMedia) return 1;
-        
-        bool aHasKeyword = aLower.contains('video') || aLower.contains('stream') || aLower.contains('play') || aLower.contains('chunk');
-        bool bHasKeyword = bLower.contains('video') || bLower.contains('stream') || bLower.contains('play') || bLower.contains('chunk');
+
+        bool aHasKeyword =
+            aLower.contains('video') ||
+            aLower.contains('stream') ||
+            aLower.contains('play') ||
+            aLower.contains('chunk');
+        bool bHasKeyword =
+            bLower.contains('video') ||
+            bLower.contains('stream') ||
+            bLower.contains('play') ||
+            bLower.contains('chunk');
         if (aHasKeyword && !bHasKeyword) return -1;
         if (!aHasKeyword && bHasKeyword) return 1;
-        
+
         return 0;
       });
 
@@ -3595,10 +4571,13 @@ class UrlExtractorService {
         try {
           final request = http.Request('HEAD', Uri.parse(candidate));
           request.headers.addAll(_headers);
-          
-          final streamedResponse = await request.send().timeout(const Duration(seconds: 2));
-          final contentType = streamedResponse.headers['content-type']?.toLowerCase() ?? '';
-          
+
+          final streamedResponse = await request.send().timeout(
+            const Duration(seconds: 2),
+          );
+          final contentType =
+              streamedResponse.headers['content-type']?.toLowerCase() ?? '';
+
           if (contentType.startsWith('video/') ||
               contentType.contains('mpegurl') ||
               contentType.contains('mpeg-url') ||
@@ -3636,12 +4615,17 @@ class UrlExtractorService {
   }
 
   /// 🌟 Universal Evergreen Thumbnail Extractor (Never Expires)
-  static String _extractEvergreenThumbnail(String body, Uri uri, {String? defaultThumb}) {
+  static String _extractEvergreenThumbnail(
+    String body,
+    Uri uri, {
+    String? defaultThumb,
+  }) {
     if (defaultThumb != null && defaultThumb.trim().isNotEmpty) {
       return defaultThumb.trim();
     }
 
-    String? thumb = _extractTag(body, 'property="og:image:secure_url" content="([^"]+)"') ??
+    String? thumb =
+        _extractTag(body, 'property="og:image:secure_url" content="([^"]+)"') ??
         _extractTag(body, 'property="og:image" content="([^"]+)"') ??
         _extractTag(body, 'name="twitter:image:src" content="([^"]+)"') ??
         _extractTag(body, 'name="twitter:image" content="([^"]+)"') ??
@@ -3652,15 +4636,24 @@ class UrlExtractorService {
         _extractTag(body, 'poster="([^"]+)"') ??
         _extractTag(body, 'data-poster="([^"]+)"') ??
         _extractTag(body, '<link[^>]+rel="image_src"[^>]+href="([^"]+)"') ??
-        _extractTag(body, '<link[^>]+rel="apple-touch-icon"[^>]+href="([^"]+)"');
+        _extractTag(
+          body,
+          '<link[^>]+rel="apple-touch-icon"[^>]+href="([^"]+)"',
+        );
 
     // Check base64 player payloads if none found
     if (thumb == null || thumb.isEmpty) {
-      final qMatch = RegExp(r'player-x\.php\?q=([A-Za-z0-9+/=]+)', caseSensitive: false).firstMatch(body);
+      final qMatch = RegExp(
+        r'player-x\.php\?q=([A-Za-z0-9+/=]+)',
+        caseSensitive: false,
+      ).firstMatch(body);
       if (qMatch != null) {
         try {
           final decoded = utf8.decode(base64.decode(qMatch.group(1)!));
-          final pMatch = RegExp(r'poster="([^"]+)"', caseSensitive: false).firstMatch(decoded);
+          final pMatch = RegExp(
+            r'poster="([^"]+)"',
+            caseSensitive: false,
+          ).firstMatch(decoded);
           if (pMatch != null) thumb = pMatch.group(1);
         } catch (_) {}
       }
@@ -3668,7 +4661,10 @@ class UrlExtractorService {
 
     if (thumb == null || thumb.isEmpty) return '';
 
-    String thumbStr = thumb.replaceAll(r'\/', '/').replaceAll('&amp;', '&').trim();
+    String thumbStr = thumb
+        .replaceAll(r'\/', '/')
+        .replaceAll('&amp;', '&')
+        .trim();
     if (thumbStr.startsWith('//')) {
       thumbStr = 'https:$thumbStr';
     } else if (!thumbStr.startsWith('http')) {
@@ -3682,7 +4678,8 @@ class UrlExtractorService {
 
   /// 🌟 Universal Clean Title Extractor (Spam-Free)
   static String _extractUniversalTitle(String body, Uri uri) {
-    String? title = _extractTag(body, '"headline"\\s*:\\s*"([^"]+)"') ??
+    String? title =
+        _extractTag(body, '"headline"\\s*:\\s*"([^"]+)"') ??
         _extractTag(body, '"name"\\s*:\\s*"([^"]+)"') ??
         _extractTag(body, 'property="og:title" content="([^"]+)"') ??
         _extractTag(body, 'name="twitter:title" content="([^"]+)"') ??
@@ -3691,11 +4688,23 @@ class UrlExtractorService {
         _generateTitleFromUrl(uri);
 
     title = _cleanHtmlText(title);
-    
+
     // Strip common spam and domain suffixes
     title = title
-        .replaceAll(RegExp(r'\s*[-|]\s*(?:Watch\s+Free|Online\s+Free|Full\s+HD|1080p|720p|Pornhub|Eporner|XVideos|XNXX|xHamster|KamaBaba|DesiLeak|YouTube|Dailymotion|Vimeo).*$', caseSensitive: false), '')
-        .replaceAll(RegExp(r'\s*[-|]\s*[^| -]+\.(?:com|org|net|in|to|su|ink|xyz|tv|cc)$', caseSensitive: false), '')
+        .replaceAll(
+          RegExp(
+            r'\s*[-|]\s*(?:Watch\s+Free|Online\s+Free|Full\s+HD|1080p|720p|Pornhub|Eporner|XVideos|XNXX|xHamster|KamaBaba|DesiLeak|YouTube|Dailymotion|Vimeo).*$',
+            caseSensitive: false,
+          ),
+          '',
+        )
+        .replaceAll(
+          RegExp(
+            r'\s*[-|]\s*[^| -]+\.(?:com|org|net|in|to|su|ink|xyz|tv|cc)$',
+            caseSensitive: false,
+          ),
+          '',
+        )
         .trim();
 
     if (title.isEmpty) {
@@ -3705,21 +4714,37 @@ class UrlExtractorService {
   }
 
   /// 🌟 Universal Deep Media Stream Sniffer (Recursive Iframes + JWPlayer + Base64 + Packed JS)
-  static Future<String?> _extractUniversalMediaStream(String body, Uri uri) async {
+  static Future<String?> _extractUniversalMediaStream(
+    String body,
+    Uri uri,
+  ) async {
     // 1. Direct HTML5 Video & Source tags
-    String? streamUrl = _extractTag(body, '<video[^>]+src="([^"]+\\.(?:mp4|m3u8|webm|mov|mkv)[^"]*)"') ??
-        _extractTag(body, '<source[^>]+src="([^"]+\\.(?:mp4|m3u8|webm|mov|mkv)[^"]*)"') ??
+    String? streamUrl =
+        _extractTag(
+          body,
+          '<video[^>]+src="([^"]+\\.(?:mp4|m3u8|webm|mov|mkv)[^"]*)"',
+        ) ??
+        _extractTag(
+          body,
+          '<source[^>]+src="([^"]+\\.(?:mp4|m3u8|webm|mov|mkv)[^"]*)"',
+        ) ??
         _extractTag(body, 'property="og:video:secure_url" content="([^"]+)"') ??
         _extractTag(body, 'property="og:video" content="([^"]+)"') ??
         _extractTag(body, 'name="twitter:player:stream" content="([^"]+)"');
 
     // 2. Base64 payload extraction (e.g. CleanTube / Player-X / custom atob streams)
     if (streamUrl == null || streamUrl.isEmpty) {
-      final qMatch = RegExp(r'player-x\.php\?q=([A-Za-z0-9+/=]+)', caseSensitive: false).firstMatch(body);
+      final qMatch = RegExp(
+        r'player-x\.php\?q=([A-Za-z0-9+/=]+)',
+        caseSensitive: false,
+      ).firstMatch(body);
       if (qMatch != null) {
         try {
           final decoded = utf8.decode(base64.decode(qMatch.group(1)!));
-          final srcMatch = RegExp(r'src="([^"]+\.(?:mp4|m3u8|webm)[^"]*)"', caseSensitive: false).firstMatch(decoded);
+          final srcMatch = RegExp(
+            r'src="([^"]+\.(?:mp4|m3u8|webm)[^"]*)"',
+            caseSensitive: false,
+          ).firstMatch(decoded);
           if (srcMatch != null) streamUrl = srcMatch.group(1);
         } catch (_) {}
       }
@@ -3727,30 +4752,69 @@ class UrlExtractorService {
 
     // 3. JSON & JS Player Configurations (JWPlayer, VideoJS, DPlayer, Plyr, Clappr, HLS.js)
     if (streamUrl == null || streamUrl.isEmpty) {
-      streamUrl = _extractTag(body, '"contentUrl"\\s*:\\s*"([^"]+\\.(?:mp4|m3u8|mkv|webm|mov|flv)[^"]*)"') ??
-          _extractTag(body, '"file"\\s*:\\s*"([^"]+\\.(?:mp4|m3u8|mkv|webm|mov|flv)[^"]*)"') ??
-          _extractTag(body, '"src"\\s*:\\s*"([^"]+\\.(?:mp4|m3u8|mkv|webm|mov|flv)[^"]*)"') ??
-          _extractTag(body, '"videoUrl"\\s*:\\s*"([^"]+\\.(?:mp4|m3u8|mkv|webm|mov|flv)[^"]*)"') ??
-          _extractTag(body, '"streamUrl"\\s*:\\s*"([^"]+\\.(?:mp4|m3u8|mkv|webm|mov|flv)[^"]*)"') ??
+      streamUrl =
+          _extractTag(
+            body,
+            '"contentUrl"\\s*:\\s*"([^"]+\\.(?:mp4|m3u8|mkv|webm|mov|flv)[^"]*)"',
+          ) ??
+          _extractTag(
+            body,
+            '"file"\\s*:\\s*"([^"]+\\.(?:mp4|m3u8|mkv|webm|mov|flv)[^"]*)"',
+          ) ??
+          _extractTag(
+            body,
+            '"src"\\s*:\\s*"([^"]+\\.(?:mp4|m3u8|mkv|webm|mov|flv)[^"]*)"',
+          ) ??
+          _extractTag(
+            body,
+            '"videoUrl"\\s*:\\s*"([^"]+\\.(?:mp4|m3u8|mkv|webm|mov|flv)[^"]*)"',
+          ) ??
+          _extractTag(
+            body,
+            '"streamUrl"\\s*:\\s*"([^"]+\\.(?:mp4|m3u8|mkv|webm|mov|flv)[^"]*)"',
+          ) ??
           _extractTag(body, '"hls"\\s*:\\s*"([^"]+\\.m3u8[^"]*)"') ??
-          _extractTag(body, 'sources\\s*:\\s*\\[\\s*\\{[^}]*file\\s*:\\s*"([^"]+)"') ??
-          _extractTag(body, '(https?://[^\\s"<>]+\\.(?:mp4|m3u8|mkv|webm|mov|flv)(?:\\?[^\\s"<>]*)?)');
+          _extractTag(
+            body,
+            'sources\\s*:\\s*\\[\\s*\\{[^}]*file\\s*:\\s*"([^"]+)"',
+          ) ??
+          _extractTag(
+            body,
+            '(https?://[^\\s"<>]+\\.(?:mp4|m3u8|mkv|webm|mov|flv)(?:\\?[^\\s"<>]*)?)',
+          );
     }
 
     // 4. Dean Edwards Packed JS Unpacker
-    if ((streamUrl == null || streamUrl.isEmpty) && body.contains('eval(function(')) {
+    if ((streamUrl == null || streamUrl.isEmpty) &&
+        body.contains('eval(function(')) {
       final unpackedStr = unpackJs(body);
       if (unpackedStr.isNotEmpty) {
-        streamUrl = _extractTag(unpackedStr, '"file"\\s*:\\s*"([^"]+\\.(?:mp4|m3u8|mkv|webm|mov|flv)[^"]*)"') ??
-            _extractTag(unpackedStr, '"src"\\s*:\\s*"([^"]+\\.(?:mp4|m3u8|mkv|webm|mov|flv)[^"]*)"') ??
-            _extractTag(unpackedStr, '"videoUrl"\\s*:\\s*"([^"]+\\.(?:mp4|m3u8|mkv|webm|mov|flv)[^"]*)"') ??
-            _extractTag(unpackedStr, '(https?://[^\\s"<>]+\\.(?:mp4|m3u8|mkv|webm|mov|flv)(?:\\?[^\\s"<>]*)?)');
+        streamUrl =
+            _extractTag(
+              unpackedStr,
+              '"file"\\s*:\\s*"([^"]+\\.(?:mp4|m3u8|mkv|webm|mov|flv)[^"]*)"',
+            ) ??
+            _extractTag(
+              unpackedStr,
+              '"src"\\s*:\\s*"([^"]+\\.(?:mp4|m3u8|mkv|webm|mov|flv)[^"]*)"',
+            ) ??
+            _extractTag(
+              unpackedStr,
+              '"videoUrl"\\s*:\\s*"([^"]+\\.(?:mp4|m3u8|mkv|webm|mov|flv)[^"]*)"',
+            ) ??
+            _extractTag(
+              unpackedStr,
+              '(https?://[^\\s"<>]+\\.(?:mp4|m3u8|mkv|webm|mov|flv)(?:\\?[^\\s"<>]*)?)',
+            );
       }
     }
 
     // 5. Recursive Embedded Iframe Crawler (for video embed hosts: streamtape, filemoon, doodstream, vidsrc, etc.)
     if (streamUrl == null || streamUrl.isEmpty) {
-      final iframeMatches = RegExp(r'<iframe[^>]+src="([^"]+)"', caseSensitive: false).allMatches(body);
+      final iframeMatches = RegExp(
+        r'<iframe[^>]+src="([^"]+)"',
+        caseSensitive: false,
+      ).allMatches(body);
       for (final im in iframeMatches) {
         final rawIframeSrc = im.group(1);
         if (rawIframeSrc == null || rawIframeSrc.isEmpty) continue;
@@ -3772,17 +4836,36 @@ class UrlExtractorService {
             lowerIframe.contains('stream') ||
             lowerIframe.contains('vidsrc')) {
           try {
-            final iframeRes = await http.get(Uri.parse(iframeUrl), headers: {
-              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-              'Referer': uri.toString(),
-            }).timeout(const Duration(seconds: 4));
+            final iframeRes = await http
+                .get(
+                  Uri.parse(iframeUrl),
+                  headers: {
+                    'User-Agent':
+                        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+                    'Referer': uri.toString(),
+                  },
+                )
+                .timeout(const Duration(seconds: 4));
 
             if (iframeRes.statusCode == 200 && iframeRes.body.isNotEmpty) {
               final iframeBody = iframeRes.body;
-              final childStream = _extractTag(iframeBody, '<video[^>]+src="([^"]+\\.(?:mp4|m3u8|webm)[^"]*)"') ??
-                  _extractTag(iframeBody, '<source[^>]+src="([^"]+\\.(?:mp4|m3u8|webm)[^"]*)"') ??
-                  _extractTag(iframeBody, '"file"\\s*:\\s*"([^"]+\\.(?:mp4|m3u8|webm)[^"]*)"') ??
-                  _extractTag(iframeBody, '(https?://[^\\s"<>]+\\.(?:mp4|m3u8|webm)(?:\\?[^\\s"<>]*)?)');
+              final childStream =
+                  _extractTag(
+                    iframeBody,
+                    '<video[^>]+src="([^"]+\\.(?:mp4|m3u8|webm)[^"]*)"',
+                  ) ??
+                  _extractTag(
+                    iframeBody,
+                    '<source[^>]+src="([^"]+\\.(?:mp4|m3u8|webm)[^"]*)"',
+                  ) ??
+                  _extractTag(
+                    iframeBody,
+                    '"file"\\s*:\\s*"([^"]+\\.(?:mp4|m3u8|webm)[^"]*)"',
+                  ) ??
+                  _extractTag(
+                    iframeBody,
+                    '(https?://[^\\s"<>]+\\.(?:mp4|m3u8|webm)(?:\\?[^\\s"<>]*)?)',
+                  );
 
               if (childStream != null && childStream.isNotEmpty) {
                 streamUrl = childStream;
@@ -3795,7 +4878,10 @@ class UrlExtractorService {
     }
 
     if (streamUrl != null && streamUrl.isNotEmpty) {
-      streamUrl = streamUrl.replaceAll(r'\/', '/').replaceAll('&amp;', '&').trim();
+      streamUrl = streamUrl
+          .replaceAll(r'\/', '/')
+          .replaceAll('&amp;', '&')
+          .trim();
       if (streamUrl.startsWith('//')) {
         streamUrl = 'https:$streamUrl';
       } else if (!streamUrl.startsWith('http')) {
@@ -3813,7 +4899,8 @@ class UrlExtractorService {
     if (trimmed.isEmpty) return null;
 
     // Ignore thumbnail image domains so img.youtube.com URLs aren't re-parsed as video IDs
-    if (trimmed.contains('img.youtube.com') || trimmed.contains('i.ytimg.com')) {
+    if (trimmed.contains('img.youtube.com') ||
+        trimmed.contains('i.ytimg.com')) {
       return null;
     }
 
@@ -3848,7 +4935,13 @@ class UrlExtractorService {
     // ── 0. ADULT SITES — hard override, checked before everything else ──────
     // These domains ALWAYS get 18+ / Adult regardless of page metadata.
     const List<String> adultDomains = [
-      'pornhub', 'xvideos', 'xnxx', 'xhamster', 'pussyspace', 'redtube', 'youporn',
+      'pornhub',
+      'xvideos',
+      'xnxx',
+      'xhamster',
+      'pussyspace',
+      'redtube',
+      'youporn',
       'tube8', 'xtube', 'spankbang', 'xfantasy', 'xmovies', 'pornone',
       'eporner', 'beeg', 'tnaflix', 'drtuber', 'txxx', 'hclips',
       'faphouse', 'onlyfans', 'fansly', 'naughtyamerica', 'brazzers',
@@ -3890,7 +4983,6 @@ class UrlExtractorService {
       if (genre != null) return _normaliseCategory(genre, url, body);
     }
 
-
     // ── 2. Schema.org / JSON-LD "genre" or "genre" array ──────────────────
     final schemaGenre =
         _extractTag(body, r'"genre"\s*:\s*\[?\s*"([^"]+)"') ??
@@ -3900,13 +4992,17 @@ class UrlExtractorService {
     }
 
     // ── 3. OpenGraph og:video:tag ──────────────────────────────────────────
-    final ogTag = _extractTag(body, 'property="og:video:tag" content="([^"]+)"');
+    final ogTag = _extractTag(
+      body,
+      'property="og:video:tag" content="([^"]+)"',
+    );
     if (ogTag != null && ogTag.isNotEmpty) {
       return _normaliseCategory(ogTag, url, body);
     }
 
     // ── 4. itemprop="genre" ────────────────────────────────────────────────
-    final itemGenre = _extractTag(body, 'itemprop="genre" content="([^"]+)"') ??
+    final itemGenre =
+        _extractTag(body, 'itemprop="genre" content="([^"]+)"') ??
         _extractTag(body, r'itemprop="genre">([^<]+)<');
     if (itemGenre != null && itemGenre.isNotEmpty) {
       return _normaliseCategory(itemGenre, url, body);
@@ -3921,8 +5017,10 @@ class UrlExtractorService {
     }
 
     // ── 6. application-name for known video platforms ──────────────────────
-    final appName =
-        _extractTag(body, 'name="application-name" content="([^"]+)"');
+    final appName = _extractTag(
+      body,
+      'name="application-name" content="([^"]+)"',
+    );
     if (appName != null) {
       final cat = _categoryFromPlatformName(appName.toLowerCase(), host);
       if (cat != null) return cat;
@@ -4159,7 +5257,9 @@ class UrlExtractorService {
     if (name.contains('news')) return 'News';
     if (name.contains('game') || name.contains('gaming')) return 'Gaming';
     if (name.contains('tv') || name.contains('series')) return 'TV Series';
-    if (name.contains('learn') || name.contains('course') || name.contains('edu')) {
+    if (name.contains('learn') ||
+        name.contains('course') ||
+        name.contains('edu')) {
       return 'Educational';
     }
     return null;
@@ -4167,11 +5267,14 @@ class UrlExtractorService {
 
   static String _toTitleCase(String text) {
     if (text.isEmpty) return text;
-    return text.split(RegExp(r'\s+')).map((word) {
-      if (word.isEmpty) return word;
-      if (word.length == 1) return word.toUpperCase();
-      return word[0].toUpperCase() + word.substring(1).toLowerCase();
-    }).join(' ');
+    return text
+        .split(RegExp(r'\s+'))
+        .map((word) {
+          if (word.isEmpty) return word;
+          if (word.length == 1) return word.toUpperCase();
+          return word[0].toUpperCase() + word.substring(1).toLowerCase();
+        })
+        .join(' ');
   }
 
   static bool _isXHamster(String url) {
@@ -4180,7 +5283,10 @@ class UrlExtractorService {
         lower.contains('xhopen') ||
         lower.contains('xhcdn') ||
         lower.contains('xhvid') ||
-        RegExp(r'xh[0-9a-z-]*\.(?:com|one|net|org|im|cc|to|me|link)', caseSensitive: false).hasMatch(lower);
+        RegExp(
+          r'xh[0-9a-z-]*\.(?:com|one|net|org|im|cc|to|me|link)',
+          caseSensitive: false,
+        ).hasMatch(lower);
   }
 
   static String _generateTitleFromUrl(Uri uri) {
@@ -4188,11 +5294,16 @@ class UrlExtractorService {
 
     // 1. xHamster / xhopen / xh Mirror URL Slug Parser
     if (_isXHamster(fullUrl) || fullUrl.contains('/videos/')) {
-      final match = RegExp(r'/videos/([a-zA-Z0-9-]+?)(?:-xh[a-zA-Z0-9]+|-[a-zA-Z0-9]{5,12})?(?:[/?#]|$)', caseSensitive: false)
-          .firstMatch(fullUrl);
+      final match = RegExp(
+        r'/videos/([a-zA-Z0-9-]+?)(?:-xh[a-zA-Z0-9]+|-[a-zA-Z0-9]{5,12})?(?:[/?#]|$)',
+        caseSensitive: false,
+      ).firstMatch(fullUrl);
       if (match != null && match.group(1) != null) {
         String slug = match.group(1)!;
-        slug = slug.replaceAll(RegExp(r'-xh[a-zA-Z0-9]+$', caseSensitive: false), '');
+        slug = slug.replaceAll(
+          RegExp(r'-xh[a-zA-Z0-9]+$', caseSensitive: false),
+          '',
+        );
         final clean = slug.replaceAll('-', ' ').replaceAll('_', ' ').trim();
         if (clean.isNotEmpty && clean.length > 2) {
           return _toTitleCase(clean);
@@ -4211,14 +5322,20 @@ class UrlExtractorService {
     if (segments.isNotEmpty) {
       String rawSegment = segments.last;
       final lastLower = rawSegment.toLowerCase();
-      if ((lastLower == 'view_video.php' || lastLower.contains('embed') || lastLower == 'index.html' || lastLower == 'play.php') &&
+      if ((lastLower == 'view_video.php' ||
+              lastLower.contains('embed') ||
+              lastLower == 'index.html' ||
+              lastLower == 'play.php') &&
           segments.length > 1) {
         rawSegment = segments[segments.length - 2];
       }
 
       String name = Uri.decodeComponent(rawSegment);
       name = name.replaceAll(RegExp(r'\.[a-zA-Z0-9]+$'), '');
-      name = name.replaceAll(RegExp(r'-xh[a-zA-Z0-9]+$', caseSensitive: false), '');
+      name = name.replaceAll(
+        RegExp(r'-xh[a-zA-Z0-9]+$', caseSensitive: false),
+        '',
+      );
       name = name.replaceAll(RegExp(r'-[a-zA-Z0-9]{7,12}$'), '');
       final clean = name.replaceAll('-', ' ').replaceAll('_', ' ').trim();
 
@@ -4253,12 +5370,41 @@ class UrlExtractorService {
   }
 
   static final List<String> _adPatterns = [
-    'ads.', 'adsystem', 'doubleclick', 'google-analytics', 'googlesyndication',
-    'analytics.', 'popads', 'exoclick', 'juicyads', 'aweber', 'mgid', 'taboola',
-    'outbrain', 'adnxs', 'rubiconproject', 'pubmatic', 'openx', 'adcolony',
-    'applovin', 'unity3d', 'ironscr', 'chartboost', 'vungle', 'admob',
-    'facebook.com/tr', 'fbcdn.net', 'amplitude', 'mixpanel', 'hotjar',
-    'statcounter', 'histats', 'yandex.ru', 'clicky', 'crazyegg', 'optimizely'
+    'ads.',
+    'adsystem',
+    'doubleclick',
+    'google-analytics',
+    'googlesyndication',
+    'analytics.',
+    'popads',
+    'exoclick',
+    'juicyads',
+    'aweber',
+    'mgid',
+    'taboola',
+    'outbrain',
+    'adnxs',
+    'rubiconproject',
+    'pubmatic',
+    'openx',
+    'adcolony',
+    'applovin',
+    'unity3d',
+    'ironscr',
+    'chartboost',
+    'vungle',
+    'admob',
+    'facebook.com/tr',
+    'fbcdn.net',
+    'amplitude',
+    'mixpanel',
+    'hotjar',
+    'statcounter',
+    'histats',
+    'yandex.ru',
+    'clicky',
+    'crazyegg',
+    'optimizely',
   ];
 
   static bool _isAdOrTracker(String url) {
@@ -4293,7 +5439,8 @@ class UrlExtractorService {
     if (trimmed.isEmpty) return '';
 
     // If it's already a YouTube thumbnail image URL, return it as-is
-    if (trimmed.contains('img.youtube.com') || trimmed.contains('i.ytimg.com')) {
+    if (trimmed.contains('img.youtube.com') ||
+        trimmed.contains('i.ytimg.com')) {
       return trimmed;
     }
 
@@ -4344,19 +5491,25 @@ class UrlExtractorService {
     return IndianSexStoriesExtractor.isMatch(url);
   }
 
-  static Future<ExtractionResult> _extractIndianSexStories(String rawUrl, Uri uri) async {
+  static Future<ExtractionResult> _extractIndianSexStories(
+    String rawUrl,
+    Uri uri,
+  ) async {
     return IndianSexStoriesExtractor.extract(rawUrl, uri);
   }
-
 
   /// xHamster / xhopen dedicated extractor
 
   /// xHamster embeds HLS m3u8 URL directly in <link rel="preload" as="fetch"> tag
-  static Future<ExtractionResult> _extractXHamster(String rawUrl, Uri uri) async {
+  static Future<ExtractionResult> _extractXHamster(
+    String rawUrl,
+    Uri uri,
+  ) async {
     final headers = {
       'User-Agent':
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      'Accept':
+          'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
       'Accept-Language': 'en-US,en;q=0.9',
       'Referer': 'https://xhamster.com/',
       'Cookie': 'platform=pc; ageVerified=1; IS_MOBILE=0',
@@ -4364,17 +5517,28 @@ class UrlExtractorService {
 
     final List<Uri> candidateUris = [uri];
     if (AppConstants.cloudflareWorkerUrl.isNotEmpty) {
-      candidateUris.add(Uri.parse('${AppConstants.cloudflareWorkerUrl}/proxy?url=${Uri.encodeComponent(rawUrl)}'));
+      candidateUris.add(
+        Uri.parse(
+          '${AppConstants.cloudflareWorkerUrl}/proxy?url=${Uri.encodeComponent(rawUrl)}',
+        ),
+      );
     }
     if (AppConstants.renderBackendUrl.trim().isNotEmpty) {
-      final renderBase = AppConstants.renderBackendUrl.trim().replaceAll(RegExp(r'/+$'), '');
-      candidateUris.add(Uri.parse('$renderBase/proxy-image?url=${Uri.encodeComponent(rawUrl)}'));
+      final renderBase = AppConstants.renderBackendUrl.trim().replaceAll(
+        RegExp(r'/+$'),
+        '',
+      );
+      candidateUris.add(
+        Uri.parse('$renderBase/proxy-image?url=${Uri.encodeComponent(rawUrl)}'),
+      );
     }
 
     String body = '';
     for (final candidate in candidateUris) {
       try {
-        final response = await http.get(candidate, headers: headers).timeout(const Duration(seconds: 8));
+        final response = await http
+            .get(candidate, headers: headers)
+            .timeout(const Duration(seconds: 8));
         if (response.statusCode == 200 && response.body.trim().isNotEmpty) {
           body = response.body;
           break;
@@ -4385,33 +5549,73 @@ class UrlExtractorService {
     // Title from og:title (clean trailing site name)
     String? title;
     if (body.isNotEmpty) {
-      title = _extractTag(body, r'property="og:title"\s+content="([^"]+)"') ??
+      title =
+          _extractTag(body, r'property="og:title"\s+content="([^"]+)"') ??
           _extractTag(body, r'content="([^"]+)"\s+property="og:title"') ??
           _extractTag(body, r'<title[^>]*>(.*?)</title>');
       if (title != null && title.isNotEmpty) {
         title = _cleanHtmlText(title)
-            .replaceAll(RegExp(r'\s*[-|–—]\s*(?:xHamster|xhopen|xh).*$', caseSensitive: false), '')
-            .replaceAll(RegExp(r'\s*[-|–—]\s*Free Porn Videos.*$', caseSensitive: false), '')
+            .replaceAll(
+              RegExp(
+                r'\s*[-|–—]\s*(?:xHamster|xhopen|xh).*$',
+                caseSensitive: false,
+              ),
+              '',
+            )
+            .replaceAll(
+              RegExp(r'\s*[-|–—]\s*Free Porn Videos.*$', caseSensitive: false),
+              '',
+            )
             .replaceAll(RegExp(r'^Watch\s+', caseSensitive: false), '')
             .trim();
       }
     }
-    if (title == null || title.isEmpty || title.toLowerCase() == 'xhamster video') {
+    if (title == null ||
+        title.isEmpty ||
+        title.toLowerCase() == 'xhamster video') {
       title = _generateTitleFromUrl(uri);
     }
 
     // Thumbnail extraction pipeline
     String thumbnail = '';
     if (body.isNotEmpty) {
-      final thumbMatch = RegExp(r'property="og:image"\s+content="([^"]+)"', caseSensitive: false).firstMatch(body) ??
-          RegExp(r'content="([^"]+)"\s+property="og:image"', caseSensitive: false).firstMatch(body) ??
-          RegExp(r'name="twitter:image"\s+content="([^"]+)"', caseSensitive: false).firstMatch(body) ??
-          RegExp(r'"previewImageUrl"\s*:\s*"(https?:[^"]+)"', caseSensitive: false).firstMatch(body) ??
-          RegExp(r'"buttonBackgroundUrl"\s*:\s*"(https?:[^"]+)"', caseSensitive: false).firstMatch(body) ??
-          RegExp(r'"poster"\s*:\s*"(https?:[^"]+)"', caseSensitive: false).firstMatch(body) ??
-          RegExp(r'"thumbUrl"\s*:\s*"(https?:[^"]+)"', caseSensitive: false).firstMatch(body) ??
-          RegExp(r'href="(https?://[^"]+xhcdn\.com[^"]+\.(?:jpg|jpeg|webp|png)[^"]*)"', caseSensitive: false).firstMatch(body) ??
-          RegExp(r'src="(https?://[^"]+xhcdn\.com[^"]+\.(?:jpg|jpeg|webp|png)[^"]*)"', caseSensitive: false).firstMatch(body);
+      final thumbMatch =
+          RegExp(
+            r'property="og:image"\s+content="([^"]+)"',
+            caseSensitive: false,
+          ).firstMatch(body) ??
+          RegExp(
+            r'content="([^"]+)"\s+property="og:image"',
+            caseSensitive: false,
+          ).firstMatch(body) ??
+          RegExp(
+            r'name="twitter:image"\s+content="([^"]+)"',
+            caseSensitive: false,
+          ).firstMatch(body) ??
+          RegExp(
+            r'"previewImageUrl"\s*:\s*"(https?:[^"]+)"',
+            caseSensitive: false,
+          ).firstMatch(body) ??
+          RegExp(
+            r'"buttonBackgroundUrl"\s*:\s*"(https?:[^"]+)"',
+            caseSensitive: false,
+          ).firstMatch(body) ??
+          RegExp(
+            r'"poster"\s*:\s*"(https?:[^"]+)"',
+            caseSensitive: false,
+          ).firstMatch(body) ??
+          RegExp(
+            r'"thumbUrl"\s*:\s*"(https?:[^"]+)"',
+            caseSensitive: false,
+          ).firstMatch(body) ??
+          RegExp(
+            r'href="(https?://[^"]+xhcdn\.com[^"]+\.(?:jpg|jpeg|webp|png)[^"]*)"',
+            caseSensitive: false,
+          ).firstMatch(body) ??
+          RegExp(
+            r'src="(https?://[^"]+xhcdn\.com[^"]+\.(?:jpg|jpeg|webp|png)[^"]*)"',
+            caseSensitive: false,
+          ).firstMatch(body);
 
       if (thumbMatch != null && thumbMatch.groupCount >= 1) {
         thumbnail = (thumbMatch.group(1) ?? '')
@@ -4423,8 +5627,15 @@ class UrlExtractorService {
 
     // Embed Fallback if thumbnail is still empty
     if (thumbnail.isEmpty) {
-      final videoIdMatch = RegExp(r'-xh([a-zA-Z0-9]+)(?:[/?#]|$)', caseSensitive: false).firstMatch(rawUrl) ??
-          RegExp(r'/videos/[^/]+-([a-zA-Z0-9]{5,12})(?:[/?#]|$)', caseSensitive: false).firstMatch(rawUrl);
+      final videoIdMatch =
+          RegExp(
+            r'-xh([a-zA-Z0-9]+)(?:[/?#]|$)',
+            caseSensitive: false,
+          ).firstMatch(rawUrl) ??
+          RegExp(
+            r'/videos/[^/]+-([a-zA-Z0-9]{5,12})(?:[/?#]|$)',
+            caseSensitive: false,
+          ).firstMatch(rawUrl);
       final id = videoIdMatch?.group(1);
       if (id != null && id.isNotEmpty) {
         final embedUris = [
@@ -4433,14 +5644,27 @@ class UrlExtractorService {
         ];
         for (final embedUri in embedUris) {
           try {
-            final embedRes = await http.get(embedUri, headers: headers).timeout(const Duration(seconds: 5));
+            final embedRes = await http
+                .get(embedUri, headers: headers)
+                .timeout(const Duration(seconds: 5));
             if (embedRes.statusCode == 200 && embedRes.body.isNotEmpty) {
               final embedBody = embedRes.body;
-              final embedThumbMatch = RegExp(r'"previewImageUrl"\s*:\s*"(https?:[^"]+)"', caseSensitive: false).firstMatch(embedBody) ??
-                  RegExp(r'"buttonBackgroundUrl"\s*:\s*"(https?:[^"]+)"', caseSensitive: false).firstMatch(embedBody) ??
-                  RegExp(r'property="og:image"\s+content="([^"]+)"', caseSensitive: false).firstMatch(embedBody);
+              final embedThumbMatch =
+                  RegExp(
+                    r'"previewImageUrl"\s*:\s*"(https?:[^"]+)"',
+                    caseSensitive: false,
+                  ).firstMatch(embedBody) ??
+                  RegExp(
+                    r'"buttonBackgroundUrl"\s*:\s*"(https?:[^"]+)"',
+                    caseSensitive: false,
+                  ).firstMatch(embedBody) ??
+                  RegExp(
+                    r'property="og:image"\s+content="([^"]+)"',
+                    caseSensitive: false,
+                  ).firstMatch(embedBody);
               if (embedThumbMatch != null && embedThumbMatch.group(1) != null) {
-                thumbnail = embedThumbMatch.group(1)!
+                thumbnail = embedThumbMatch
+                    .group(1)!
                     .replaceAll(r'\/', '/')
                     .replaceAll(r'\', '')
                     .trim();
@@ -4455,10 +5679,20 @@ class UrlExtractorService {
     // HLS stream: <link rel="preload" href="...m3u8" as="fetch">
     String? streamUrl;
     if (body.isNotEmpty) {
-      streamUrl = _extractTag(body, r'rel="preload"\s+href="(https?://[^"]+\.m3u8[^"]*)"\s+as="fetch"') ??
+      streamUrl =
+          _extractTag(
+            body,
+            r'rel="preload"\s+href="(https?://[^"]+\.m3u8[^"]*)"\s+as="fetch"',
+          ) ??
           _extractTag(body, r'href="(https?://video-[^"]+\.m3u8[^"]*)"') ??
-          _extractTag(body, r'href="(https?://[^"]+xhcdn\.com[^"]+\.m3u8[^"]*)"') ??
-          _extractTag(body, r'"url"\s*:\s*"(https?://[^"]+xhcdn\.com[^"]+\.mp4[^"]*)"') ??
+          _extractTag(
+            body,
+            r'href="(https?://[^"]+xhcdn\.com[^"]+\.m3u8[^"]*)"',
+          ) ??
+          _extractTag(
+            body,
+            r'"url"\s*:\s*"(https?://[^"]+xhcdn\.com[^"]+\.mp4[^"]*)"',
+          ) ??
           _extractTag(body, r'"videoUrl"\s*:\s*"(https?://[^"]+\.mp4[^"]*)"');
     }
 
@@ -4489,16 +5723,26 @@ class UrlExtractorService {
 
   static Future<ExtractionResult> _extractImdb(String rawUrl, Uri uri) async {
     try {
-      final ttMatch = RegExp(r'(tt\d+)', caseSensitive: false).firstMatch(rawUrl);
+      final ttMatch = RegExp(
+        r'(tt\d+)',
+        caseSensitive: false,
+      ).firstMatch(rawUrl);
       final ttId = ttMatch?.group(1);
 
       if (ttId != null && ttId.isNotEmpty) {
-        final suggestUrl = Uri.parse('https://v3.sg.media-imdb.com/suggestion/t/$ttId.json');
-        final response = await http.get(suggestUrl, headers: {
-          'User-Agent':
-              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-          'Accept': 'application/json',
-        }).timeout(const Duration(seconds: 8));
+        final suggestUrl = Uri.parse(
+          'https://v3.sg.media-imdb.com/suggestion/t/$ttId.json',
+        );
+        final response = await http
+            .get(
+              suggestUrl,
+              headers: {
+                'User-Agent':
+                    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+                'Accept': 'application/json',
+              },
+            )
+            .timeout(const Duration(seconds: 8));
 
         if (response.statusCode == 200) {
           final Map<String, dynamic> data = json.decode(response.body);
@@ -4507,7 +5751,9 @@ class UrlExtractorService {
             final item = d.first;
             final String rawTitle = item['l'] ?? '';
             final int? year = item['y'];
-            final String title = (year != null && year > 0) ? "$rawTitle ($year)" : rawTitle;
+            final String title = (year != null && year > 0)
+                ? "$rawTitle ($year)"
+                : rawTitle;
 
             final Map<String, dynamic>? img = item['i'];
             String thumbnailUrl = img != null ? (img['imageUrl'] ?? '') : '';
@@ -4521,7 +5767,8 @@ class UrlExtractorService {
               title: title.isNotEmpty ? title : "IMDb $ttId",
               thumbnailUrl: thumbnailUrl,
               category: "Movies",
-              message: "IMDb title and poster thumbnail extracted successfully!",
+              message:
+                  "IMDb title and poster thumbnail extracted successfully!",
             );
           }
         }
@@ -4543,28 +5790,42 @@ class UrlExtractorService {
         lower.contains('hdmovie2');
   }
 
-  static Future<ExtractionResult> _extractHdMovies(String rawUrl, Uri uri) async {
+  static Future<ExtractionResult> _extractHdMovies(
+    String rawUrl,
+    Uri uri,
+  ) async {
     try {
-      final response = await http.get(uri, headers: {
-        'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      }).timeout(const Duration(seconds: 10));
+      final response = await http
+          .get(
+            uri,
+            headers: {
+              'User-Agent':
+                  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+              'Accept':
+                  'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         final body = response.body;
 
         // Title
-        String? title = _extractTag(body, 'property="og:title" content="([^"]+)"') ??
+        String? title =
+            _extractTag(body, 'property="og:title" content="([^"]+)"') ??
             _extractTag(body, '<title[^>]*>(.*?)</title>');
         title = title != null
             ? _cleanHtmlText(title)
-                .replaceAll(' watch online in good quality | Allmovieland', '')
-                .trim()
+                  .replaceAll(
+                    ' watch online in good quality | Allmovieland',
+                    '',
+                  )
+                  .trim()
             : _generateTitleFromUrl(uri);
 
         // Thumbnail
-        String? thumbnail = _extractTag(body, 'property="og:image" content="([^"]+)"') ??
+        String? thumbnail =
+            _extractTag(body, 'property="og:image" content="([^"]+)"') ??
             _extractTag(body, r'class="cover"\s+src="([^"]+)"') ??
             _extractTag(body, r'<img[^>]+src="([^"]+/uploads/posts/[^"]+)"');
 

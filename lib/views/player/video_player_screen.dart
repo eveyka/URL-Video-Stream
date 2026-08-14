@@ -2620,9 +2620,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
   Widget _buildActionButton({
     required IconData icon,
     required String label,
-    required Color color,
+    Color? color,
     required VoidCallback onTap,
   }) {
+    final themeColor = color ?? AppColors.primaryLight;
     return Expanded(
       child: Tooltip(
         message: label,
@@ -2630,28 +2631,21 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
           color: Colors.transparent,
           child: InkWell(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(16),
-            splashColor: color.withValues(alpha: 0.3),
-            highlightColor: color.withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(12),
+            splashColor: themeColor.withValues(alpha: 0.2),
+            highlightColor: themeColor.withValues(alpha: 0.1),
             child: Container(
-              height: 48,
+              height: 40,
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(16),
+                color: themeColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: color.withValues(alpha: 0.3),
-                  width: 1.2,
+                  color: themeColor.withValues(alpha: 0.3),
+                  width: 1,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: color.withValues(alpha: 0.15),
-                    blurRadius: 8,
-                    spreadRadius: 1,
-                  ),
-                ],
               ),
               child: Center(
-                child: Icon(icon, color: color, size: 22),
+                child: Icon(icon, color: themeColor, size: 19),
               ),
             ),
           ),
@@ -2659,6 +2653,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       ),
     );
   }
+
 
 
 
@@ -4416,16 +4411,16 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
 
           // 3. Structured Quick Action Bar Grid (Download, Audio Lang, HD Quality, Edit, Save Private)
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(color: AppColors.glassBorder, width: 1.2),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.35),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
+                  color: Colors.black.withValues(alpha: 0.25),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
                 ),
               ],
             ),
@@ -4435,7 +4430,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                 _buildActionButton(
                   icon: Icons.file_download_rounded,
                   label: "Download Video",
-                  color: AppColors.success,
+                  color: AppColors.primaryLight,
                   onTap: _downloadVideo,
                 ),
                 const SizedBox(width: 8),
@@ -4444,7 +4439,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                 _buildActionButton(
                   icon: Icons.translate_rounded,
                   label: "Audio Language",
-                  color: Colors.purpleAccent,
+                  color: AppColors.primaryLight,
                   onTap: () => _showAudioLanguageSelector(context),
                 ),
                 const SizedBox(width: 8),
@@ -4463,19 +4458,20 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                   _buildActionButton(
                     icon: Icons.edit_note_rounded,
                     label: "Edit Link",
-                    color: AppColors.warningYellow,
+                    color: AppColors.primaryLight,
                     onTap: () => showEditLinkDialog(context, _currentLink),
                   )
                 else if (showSavePrivateOption)
                   _buildActionButton(
                     icon: Icons.lock_outline_rounded,
                     label: "Save Private",
-                    color: AppColors.secondary,
+                    color: AppColors.primaryLight,
                     onTap: _saveCurrentLinkToPrivateLibrary,
                   ),
               ],
             ),
           ),
+
 
           const SizedBox(height: 16),
 
