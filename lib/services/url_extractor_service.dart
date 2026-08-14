@@ -15,7 +15,13 @@ import 'extractors/site_extractors/youporn_extractor.dart';
 import 'extractors/site_extractors/xvideos_extractor.dart';
 import 'extractors/site_extractors/kamababa_extractor.dart';
 import 'extractors/site_extractors/yupptv_extractor.dart';
+import 'extractors/site_extractors/spankbang_extractor.dart';
+import 'extractors/site_extractors/redtube_extractor.dart';
+import 'extractors/site_extractors/dailymotion_extractor.dart';
+import 'extractors/site_extractors/vimeo_extractor.dart';
+import 'extractors/site_extractors/terabox_extractor.dart';
 import 'extractors/site_extractors/universal_extractor.dart';
+
 
 export 'extractors/models/bulk_media_item.dart';
 export 'extractors/models/bulk_extraction_result.dart';
@@ -4398,6 +4404,32 @@ class UrlExtractorService {
     if (_isYouPorn(cleanUrl)) {
       return _extractYouPorn(cleanUrl, uri);
     }
+
+    // Spankbang dedicated extractor
+    if (SpankbangExtractor.isMatch(cleanUrl)) {
+      return SpankbangExtractor.extract(cleanUrl, uri);
+    }
+
+    // Redtube dedicated extractor
+    if (RedtubeExtractor.isMatch(cleanUrl)) {
+      return RedtubeExtractor.extract(cleanUrl, uri);
+    }
+
+    // Dailymotion dedicated extractor
+    if (DailymotionExtractor.isMatch(cleanUrl)) {
+      return DailymotionExtractor.extract(cleanUrl, uri);
+    }
+
+    // Vimeo dedicated extractor
+    if (VimeoExtractor.isMatch(cleanUrl)) {
+      return VimeoExtractor.extract(cleanUrl, uri);
+    }
+
+    // Terabox dedicated extractor
+    if (TeraboxExtractor.isMatch(cleanUrl)) {
+      return TeraboxExtractor.extract(cleanUrl, uri);
+    }
+
 
     // 2.2 Deviants dedicated extractor
     if (_isDeviants(cleanUrl)) {
