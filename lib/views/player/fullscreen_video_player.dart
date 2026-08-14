@@ -107,8 +107,15 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
   void initState() {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarDividerColor: Colors.transparent,
+    ));
 
     final isPortraitVideo = widget.isPortrait ||
+
         (widget.controller.value.size.height > widget.controller.value.size.width);
 
     if (isPortraitVideo) {
@@ -395,7 +402,7 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
             Center(
               child: SizedBox.expand(
                 child: InteractiveViewer(
-                  clipBehavior: Clip.hardEdge,
+                  clipBehavior: Clip.none,
                   minScale: 1.0,
                   maxScale: 4.0,
                   panEnabled: !_isLocked && _videoFit == BoxFit.contain,
@@ -410,7 +417,7 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
                   child: SizedBox.expand(
                     child: FittedBox(
                       fit: _videoFit,
-                      clipBehavior: Clip.hardEdge,
+                      clipBehavior: Clip.none,
                       child: SizedBox(
                         width: widget.controller.value.size.width,
                         height: widget.controller.value.size.height,
@@ -419,6 +426,7 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
                     ),
                   ),
                 ),
+
               ),
             ),
 
