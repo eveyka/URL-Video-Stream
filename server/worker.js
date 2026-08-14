@@ -108,6 +108,10 @@ export default {
         else if (lowerUrl.includes('avexxx.com')) {
           extractionResult = await extractAvexxx(cleanUrl);
         }
+        // 19b. IndianSexStories
+        else if (lowerUrl.includes('indiansexstories3.com') || lowerUrl.includes('indiansexstories')) {
+          extractionResult = await extractIndianSexStories(cleanUrl);
+        }
         // 20. VidCloud / StudyStark Batch & Topics
         else if (lowerUrl.includes('vidcloud')) {
           extractionResult = await extractVidCloud(cleanUrl, env);
@@ -1503,7 +1507,52 @@ async function extractVidCloud(targetUrl, env) {
 }
 
 // 21. Ultimate Universal Extractor Engine
+async function extractIndianSexStories(targetUrl) {
+  const html = await fetchHtml(targetUrl);
+  if (html) {
+    const ogTitle = html.match(/property="og:title"\s+content="([^"]+)"/i) || html.match(/<title>(.*?)<\/title>/i);
+    const ogImage = html.match(/property="og:image"\s+content="([^"]+)"/i) || html.match(/poster="([^"]+)"/i);
+
+    let title = ogTitle ? ogTitle[1].replace(/\s*[-|–]\s*IndianSexStories.*$/i, '').trim() : 'IndianSexStories Video';
+    let thumb = ogImage ? ogImage[1] : '';
+
+    let streamUrl = null;
+    const videoUrlMatch = html.match(/video_url\s*:\s*['"]([^'"]+)['"]/i);
+    if (videoUrlMatch) streamUrl = videoUrlMatch[1];
+
+    if (!streamUrl) {
+      const contentUrl = html.match(/"contentUrl"\s*:\s*"([^"]+)"/i);
+      if (contentUrl) streamUrl = contentUrl[1];
+    }
+
+    if (!streamUrl) {
+      const sourceMatch = html.match(/<source[^>]+src=["'](https?:\/\/[^"']+)["']/i);
+      if (sourceMatch) streamUrl = sourceMatch[1];
+    }
+
+    if (!streamUrl) {
+      const cdnMatch = html.match(/https?:\/\/[^\s"<>]+\.(?:mp4|m3u8)(?:\?[^\s"<>]*)?/i);
+      if (cdnMatch) streamUrl = cdnMatch[0];
+    }
+
+    if (streamUrl) {
+      streamUrl = streamUrl.replace(/\\/g, '').replace(/&amp;/g, '&');
+      return {
+        success: true,
+        extractedMp4Url: streamUrl,
+        thumbnailUrl: thumb,
+        title: title,
+        category: '18+ / Adult',
+        message: 'IndianSexStories video stream extracted',
+      };
+    }
+  }
+
+  return { success: false };
+}
+
 async function extractUniversal(targetUrl) {
+
   const html = await fetchHtml(targetUrl);
   if (!html) return { success: false };
 

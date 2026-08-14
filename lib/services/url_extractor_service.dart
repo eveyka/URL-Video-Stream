@@ -3838,6 +3838,11 @@ class UrlExtractorService {
       return _extractKamababa(cleanUrl, uri);
     }
 
+    // 0i. Dedicated IndianSexStories extractor
+    if (_isIndianSexStories(cleanUrl)) {
+      return _extractIndianSexStories(cleanUrl, uri);
+    }
+
     // Try Render Backend Serverless Extractor (<500ms)
     if (AppConstants.renderBackendUrl.trim().isNotEmpty) {
       try {
@@ -4797,7 +4802,70 @@ class UrlExtractorService {
     return false;
   }
 
+  static bool _isIndianSexStories(String url) {
+    final lower = url.toLowerCase();
+    return lower.contains('indiansexstories3.com') || lower.contains('indiansexstories');
+  }
+
+  static Future<ExtractionResult> _extractIndianSexStories(String rawUrl, Uri uri) async {
+    try {
+      final response = await http.get(uri, headers: {
+        'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9',
+      }).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        final body = response.body;
+
+        // Title
+        String? title = _extractTag(body, 'property="og:title" content="([^"]+)"') ??
+            _extractTag(body, '<title[^>]*>(.*?)</title>');
+        title = title != null
+            ? _cleanHtmlText(title).replaceAll(RegExp(r'\s*[-|–]\s*IndianSexStories.*$', caseSensitive: false), '').trim()
+            : _generateTitleFromUrl(uri);
+
+        // Thumbnail
+        String? thumbnail = _extractTag(body, 'property="og:image" content="([^"]+)"') ??
+            _extractTag(body, 'poster="([^"]+)"');
+        if (thumbnail != null && thumbnail.isNotEmpty) {
+          thumbnail = cleanUrl(thumbnail);
+        }
+
+        // Stream URL from video_url JS var or contentUrl or source src
+        String? streamUrl = _extractTag(body, r"video_url\s*:\s*['\"]([^'\"]+)['\"]") ??
+            _extractTag(body, r'"contentUrl"\s*:\s*"([^"]+)"') ??
+            _extractTag(body, r'<source[^>]+src=["\'](https?://[^"\']+)["\']');
+
+        if (streamUrl == null || streamUrl.isEmpty) {
+          final cdnMatch = RegExp(r'https?://[^\s"<>]+\.(?:mp4|m3u8)(?:\?[^\s"<>]*)?', caseSensitive: false).firstMatch(body);
+          if (cdnMatch != null) streamUrl = cdnMatch.group(0);
+        }
+
+        if (streamUrl != null && streamUrl.isNotEmpty) {
+          streamUrl = cleanUrl(streamUrl.replaceAll(r'\/', '/').replaceAll('&amp;', '&'));
+          return ExtractionResult(
+            success: true,
+            extractedMp4Url: streamUrl,
+            title: title,
+            thumbnailUrl: thumbnail ?? '',
+            category: '18+ / Adult',
+            message: 'IndianSexStories video stream extracted successfully!',
+          );
+        }
+      }
+    } catch (_) {}
+
+    return ExtractionResult(
+      success: false,
+      title: _generateTitleFromUrl(uri),
+      message: 'Could not extract IndianSexStories content.',
+    );
+  }
+
   /// xHamster / xhopen dedicated extractor
+
   /// xHamster embeds HLS m3u8 URL directly in <link rel="preload" as="fetch"> tag
   static Future<ExtractionResult> _extractXHamster(String rawUrl, Uri uri) async {
     final headers = {
