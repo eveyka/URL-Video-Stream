@@ -567,6 +567,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
     _pipActionUnsubscribe?.call();
     _isDisposed = true;
 
+    // Reset window brightness back to system default normal brightness on closing player
+    try {
+      _nativeChannel.invokeMethod('resetBrightness');
+    } catch (_) {}
+
     // Only disable PipService and stop controllers if they weren't transferred to mini player
     if (_videoPlayerController != null || _youtubeController != null) {
       _videoPlayerController?.removeListener(_onVideoUpdate);
@@ -576,6 +581,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
     }
     super.dispose();
   }
+
 
   void _disposeControllers() {
     _videoPlayerController?.removeListener(_onVideoUpdate);

@@ -161,12 +161,15 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
     _lockOverlayTimer?.cancel();
     _toastHUDTimer?.cancel();
 
+    _platformChannel.invokeMethod('resetBrightness');
+
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
     ]);
     super.dispose();
   }
+
 
   void _togglePlay() {
     if (_isLocked) return;

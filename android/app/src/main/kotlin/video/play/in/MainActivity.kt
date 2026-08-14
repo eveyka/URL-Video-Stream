@@ -173,17 +173,32 @@ class MainActivity : FlutterActivity() {
                         result.error("PERMISSION_ERROR", e.message, null)
                     }
                 }
-                "setBrightness" -> {
-                    val brightness = call.argument<Double>("brightness")?.toFloat() ?: 0.5f
+                "resetBrightness" -> {
                     try {
                         val lp = window.attributes
-                        lp.screenBrightness = brightness.coerceIn(0.01f, 1.0f)
+                        lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
                         window.attributes = lp
                         result.success(true)
                     } catch (e: Exception) {
                         result.error("BRIGHTNESS_ERROR", e.message, null)
                     }
                 }
+                "setBrightness" -> {
+                    val brightness = call.argument<Double>("brightness")?.toFloat()
+                    try {
+                        val lp = window.attributes
+                        if (brightness == null || brightness < 0f) {
+                            lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                        } else {
+                            lp.screenBrightness = brightness.coerceIn(0.01f, 1.0f)
+                        }
+                        window.attributes = lp
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.error("BRIGHTNESS_ERROR", e.message, null)
+                    }
+                }
+
                 "getBrightness" -> {
                     try {
                         val lp = window.attributes
