@@ -1,0 +1,18 @@
+{
+  "name": "link-saver-hls-r2-server",
+  "version": "1.0.0",
+  "description": "High-Speed Node.js Server for VidCloud HLS to Cloudflare R2 500MB Video Uploader",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.600.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "node-fetch": "^3.3.2"
+  }
+}

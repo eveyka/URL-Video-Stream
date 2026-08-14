@@ -1,0 +1,23 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "api/channels.js",
+      "use": "@vercel/node"
+    },
+    {
+      "src": "api/proxy.js",
+      "use": "@vercel/node"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/api/proxy",
+      "dest": "api/proxy.js"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "api/channels.js"
+    }
+  ]
+}

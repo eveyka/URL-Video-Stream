@@ -1,0 +1,13 @@
+{
+  "name": "iptv-verifier-server",
+  "version": "1.0.0",
+  "description": "Vercel Serverless API to verify live TV channels and filter offline streams",
+  "main": "api/channels.js",
+  "scripts": {
+    "start": "node api/channels.js"
+  },
+  "dependencies": {
+    "axios": "^1.6.8",
+    "cors": "^2.8.5"
+  }
+}

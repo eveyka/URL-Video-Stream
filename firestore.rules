@@ -1,0 +1,78 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Helper Functions ───────────────────────────────────────────────────
+    
+    // Check if user is logged in
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if logged-in user is Admin (by Email or Role)
+    function isAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.email.lower() == 'jupiterbania009@gmail.com' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    // ── Collection Rules ───────────────────────────────────────────────────
+
+    // 1. App Settings & Force Update Config (Strict Admin Write)
+    match /settings/{docId} {
+      allow read: if true;               // Public read for App Update checks
+      allow write: if isAdmin();         // ONLY Admin can change app settings & URLs
+    }
+
+    // 2. Live TV Channels (Strict Admin Write)
+    match /channels/{channelId} {
+      allow read: if true;               // Public read for Live TV
+      allow write: if isAdmin();         // ONLY Admin can add/edit/delete channels
+    }
+
+    // 3. User Broken Link Reports
+    match /reports/{reportId} {
+      allow create: if true;             // Anyone can report a broken video link
+      allow read, update, delete: if isAdmin(); // ONLY Admin can view & manage reports
+    }
+
+    // 4. Device Quotas (For Ad Limits by IP)
+    match /device_quotas/{ipAddress} {
+      allow read, write: if true;
+    }
+
+    // 5. User Promotions (Sub4Sub & Coin Campaigns)
+    match /promoted_campaigns/{docId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
+    // 6. User Saved Links & Video Streams
+    match /links/{linkId} {
+      allow read: if true;               // Public read for playing videos
+      allow create, update: if isAuthenticated(); // Authenticated users can save links
+      allow delete: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+    }
+
+    // 7. Albums & Playlists
+    match /albums/{albumId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
+    // 8. User Profiles & Wallet Balance
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      // Users can update their own data; Admin can update any user (e.g., reward coins)
+      allow write: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+    }
+
+    // 9. Legacy / Generic Fallback Match
+    match /{document=**} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+  }
+}
