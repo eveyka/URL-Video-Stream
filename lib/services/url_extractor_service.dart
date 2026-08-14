@@ -4380,7 +4380,13 @@ class UrlExtractorService {
       } catch (_) {}
     }
 
+    // 0i. Dedicated IndianSexStories extractor
+    if (IndianSexStoriesExtractor.isMatch(cleanUrl)) {
+      return IndianSexStoriesExtractor.extract(cleanUrl, uri);
+    }
+
     // 1. Direct Video File Check (.mp4, .m3u8, .webm, .mov)
+
     final path = uri.path.toLowerCase();
     if (path.endsWith('.mp4') ||
         path.endsWith('.m3u8') ||

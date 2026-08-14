@@ -1,4 +1,5 @@
 import 'package:http/http.dart' as http;
+import '../../../utils/constants.dart';
 import '../base/base_extractor.dart';
 import '../models/extraction_result.dart';
 
@@ -10,11 +11,34 @@ class IndianSexStoriesExtractor {
 
   static Future<ExtractionResult> extract(String rawUrl, Uri uri) async {
     try {
-      final response = await http.get(uri, headers: BaseExtractor.defaultHeaders).timeout(const Duration(seconds: 10));
+      final headers = {
+        'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9',
+      };
 
-      if (response.statusCode == 200) {
-        final body = response.body;
+      final List<Uri> candidates = [uri];
+      if (AppConstants.cloudflareWorkerUrl.isNotEmpty) {
+        candidates.add(Uri.parse('${AppConstants.cloudflareWorkerUrl}/proxy?url=${Uri.encodeComponent(rawUrl)}'));
+      }
+      if (AppConstants.renderBackendUrl.trim().isNotEmpty) {
+        final renderBase = AppConstants.renderBackendUrl.trim().replaceAll(RegExp(r'/+$'), '');
+        candidates.add(Uri.parse('$renderBase/proxy-image?url=${Uri.encodeComponent(rawUrl)}'));
+      }
 
+      String body = '';
+      for (final candidateUri in candidates) {
+        try {
+          final res = await http.get(candidateUri, headers: headers).timeout(const Duration(seconds: 8));
+          if (res.statusCode == 200 && res.body.length > 200) {
+            body = res.body;
+            break;
+          }
+        } catch (_) {}
+      }
+
+      if (body.isNotEmpty) {
         // Title
         String? title = BaseExtractor.extractTag(body, 'property="og:title" content="([^"]+)"') ??
             BaseExtractor.extractTag(body, '<title[^>]*>(.*?)</title>');
@@ -24,9 +48,11 @@ class IndianSexStoriesExtractor {
 
         // Thumbnail
         String? thumbnail = BaseExtractor.extractTag(body, 'property="og:image" content="([^"]+)"') ??
-            BaseExtractor.extractTag(body, 'poster="([^"]+)"');
+            BaseExtractor.extractTag(body, 'poster="([^"]+)"') ??
+            BaseExtractor.extractTag(body, 'preview_url\\s*:\\s*["\x27]([^"\x27]+)["\x27]');
         if (thumbnail != null && thumbnail.isNotEmpty) {
           thumbnail = BaseExtractor.cleanUrl(thumbnail);
+          if (thumbnail.startsWith('//')) thumbnail = 'https:$thumbnail';
         }
 
         // Stream URL from video_url JS var or contentUrl or source src
