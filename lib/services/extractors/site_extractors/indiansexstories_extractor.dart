@@ -30,9 +30,19 @@ class IndianSexStoriesExtractor {
         }
 
         // Stream URL from video_url JS var or contentUrl or source src
-        String? streamUrl = BaseExtractor.extractTag(body, r"video_url\s*:\s*['\"]([^'\"]+)['\"]") ??
-            BaseExtractor.extractTag(body, r'"contentUrl"\s*:\s*"([^"]+)"') ??
-            BaseExtractor.extractTag(body, r'<source[^>]+src=["\'](https?://[^"\']+)["\']');
+        String? streamUrl;
+        final vMatch = RegExp(r"video_url\s*:\s*[']([^']+)[']", caseSensitive: false).firstMatch(body) ??
+            RegExp(r'video_url\s*:\s*"([^"]+)"', caseSensitive: false).firstMatch(body) ??
+            RegExp(r'"contentUrl"\s*:\s*"([^"]+)"', caseSensitive: false).firstMatch(body);
+
+        if (vMatch != null) {
+          streamUrl = vMatch.group(1);
+        }
+
+        if (streamUrl == null || streamUrl.isEmpty) {
+          final srcMatch = RegExp('<source[^>]+src=["\'](https?://[^"\']+)["\']', caseSensitive: false).firstMatch(body);
+          if (srcMatch != null) streamUrl = srcMatch.group(1);
+        }
 
         if (streamUrl == null || streamUrl.isEmpty) {
           final cdnMatch = RegExp(r'https?://[^\s"<>]+\.(?:mp4|m3u8)(?:\?[^\s"<>]*)?', caseSensitive: false).firstMatch(body);

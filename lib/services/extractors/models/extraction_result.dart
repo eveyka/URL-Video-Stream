@@ -2,7 +2,7 @@ class ExtractionResult {
   final bool success;
   final String? extractedMp4Url;
   final Map<String, String>? qualities;
-  final String title;
+  final String? title;
   final String? thumbnailUrl;
   final String? category;
   final String message;
@@ -11,7 +11,7 @@ class ExtractionResult {
     required this.success,
     this.extractedMp4Url,
     this.qualities,
-    this.title = '',
+    this.title,
     this.thumbnailUrl,
     this.category,
     this.message = '',

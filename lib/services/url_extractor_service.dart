@@ -3,124 +3,21 @@ import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../utils/constants.dart';
+import 'extractors/models/bulk_media_item.dart';
+import 'extractors/models/bulk_extraction_result.dart';
+import 'extractors/models/extraction_result.dart';
+import 'extractors/site_extractors/indiansexstories_extractor.dart';
+import 'extractors/site_extractors/pornhub_extractor.dart';
+import 'extractors/site_extractors/xhamster_extractor.dart';
+import 'extractors/site_extractors/hdstream4u_extractor.dart';
+import 'extractors/site_extractors/universal_extractor.dart';
 
-class BulkMediaItem {
-  final String title;
-  final String originalUrl;
-  final String? extractedMp4Url;
-  final String thumbnailUrl;
-  String category;
-  final bool isImage;
-
-  BulkMediaItem({
-    required this.title,
-    this.originalUrl = '',
-    this.extractedMp4Url,
-    this.thumbnailUrl = '',
-    this.category = 'General',
-    this.isImage = false,
-  });
-}
-
-class BulkExtractionResult {
-  final bool success;
-  final String title;
-  final String thumbnailUrl;
-  final String coverUrl;
-  final List<String> imageUrls;
-  final List<String> videoUrls;
-  final List<BulkMediaItem> items;
-  final String message;
-
-  BulkExtractionResult({
-    required this.success,
-    this.title = '',
-    this.thumbnailUrl = '',
-    this.coverUrl = '',
-    this.imageUrls = const [],
-    this.videoUrls = const [],
-    List<BulkMediaItem>? items,
-    this.message = '',
-  }) : items = (items != null && items.isNotEmpty)
-            ? items
-            : _buildItems(title, videoUrls, imageUrls);
-
-  int get videoCount => videoUrls.isNotEmpty
-      ? videoUrls.length
-      : items.where((i) => !i.isImage).length;
-  int get imageCount => imageUrls.isNotEmpty
-      ? imageUrls.length
-      : items.where((i) => i.isImage).length;
-
-  static List<BulkMediaItem> _buildItems(
-      String albumTitle, List<String> videoUrls, List<String> imageUrls) {
-    final List<BulkMediaItem> list = [];
-
-    for (int i = 0; i < videoUrls.length; i++) {
-      final vUrl = videoUrls[i];
-      String vTitle = 'Video ${i + 1}';
-      try {
-        final filename = Uri.parse(vUrl).pathSegments.last;
-        if (filename.isNotEmpty && filename.length > 3) {
-          vTitle = filename.split('?').first;
-        }
-      } catch (_) {}
-
-      list.add(BulkMediaItem(
-        title: vTitle,
-        originalUrl: vUrl,
-        extractedMp4Url: vUrl,
-        thumbnailUrl: '',
-        category: UrlExtractorService.detectCategory(vUrl, '$albumTitle $vTitle', isImage: false),
-        isImage: false,
-      ));
-    }
-
-    for (int i = 0; i < imageUrls.length; i++) {
-      final iUrl = imageUrls[i];
-      String iTitle = 'Image ${i + 1}';
-      try {
-        final filename = Uri.parse(iUrl).pathSegments.last;
-        if (filename.isNotEmpty && filename.length > 3) {
-          iTitle = filename.split('?').first;
-        }
-      } catch (_) {}
-
-      list.add(BulkMediaItem(
-        title: iTitle,
-        originalUrl: iUrl,
-        extractedMp4Url: iUrl,
-        thumbnailUrl: iUrl,
-        category: 'Albums',
-        isImage: true,
-      ));
-    }
-
-    return list;
-  }
-}
-
-class ExtractionResult {
-  final bool success;
-  final String? extractedMp4Url;
-  final Map<String, String>? qualities;
-  final String? title;
-  final String? thumbnailUrl;
-  final String? category;
-  final String message;
-
-  ExtractionResult({
-    required this.success,
-    this.extractedMp4Url,
-    this.qualities,
-    this.title,
-    this.thumbnailUrl,
-    this.category,
-    required this.message,
-  });
-}
+export 'extractors/models/bulk_media_item.dart';
+export 'extractors/models/bulk_extraction_result.dart';
+export 'extractors/models/extraction_result.dart';
 
 class UrlExtractorService {
+
   /// Detect & normalise category to match exact AppConstants.categories preset
   static String detectCategory(String url, String title, {bool isImage = false}) {
     if (isImage) return 'Albums';
@@ -4803,66 +4700,13 @@ class UrlExtractorService {
   }
 
   static bool _isIndianSexStories(String url) {
-    final lower = url.toLowerCase();
-    return lower.contains('indiansexstories3.com') || lower.contains('indiansexstories');
+    return IndianSexStoriesExtractor.isMatch(url);
   }
 
   static Future<ExtractionResult> _extractIndianSexStories(String rawUrl, Uri uri) async {
-    try {
-      final response = await http.get(uri, headers: {
-        'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        'Accept-Language': 'en-US,en;q=0.9',
-      }).timeout(const Duration(seconds: 10));
-
-      if (response.statusCode == 200) {
-        final body = response.body;
-
-        // Title
-        String? title = _extractTag(body, 'property="og:title" content="([^"]+)"') ??
-            _extractTag(body, '<title[^>]*>(.*?)</title>');
-        title = title != null
-            ? _cleanHtmlText(title).replaceAll(RegExp(r'\s*[-|–]\s*IndianSexStories.*$', caseSensitive: false), '').trim()
-            : _generateTitleFromUrl(uri);
-
-        // Thumbnail
-        String? thumbnail = _extractTag(body, 'property="og:image" content="([^"]+)"') ??
-            _extractTag(body, 'poster="([^"]+)"');
-        if (thumbnail != null && thumbnail.isNotEmpty) {
-          thumbnail = cleanUrl(thumbnail);
-        }
-
-        // Stream URL from video_url JS var or contentUrl or source src
-        String? streamUrl = _extractTag(body, r"video_url\s*:\s*['\"]([^'\"]+)['\"]") ??
-            _extractTag(body, r'"contentUrl"\s*:\s*"([^"]+)"') ??
-            _extractTag(body, r'<source[^>]+src=["\'](https?://[^"\']+)["\']');
-
-        if (streamUrl == null || streamUrl.isEmpty) {
-          final cdnMatch = RegExp(r'https?://[^\s"<>]+\.(?:mp4|m3u8)(?:\?[^\s"<>]*)?', caseSensitive: false).firstMatch(body);
-          if (cdnMatch != null) streamUrl = cdnMatch.group(0);
-        }
-
-        if (streamUrl != null && streamUrl.isNotEmpty) {
-          streamUrl = cleanUrl(streamUrl.replaceAll(r'\/', '/').replaceAll('&amp;', '&'));
-          return ExtractionResult(
-            success: true,
-            extractedMp4Url: streamUrl,
-            title: title,
-            thumbnailUrl: thumbnail ?? '',
-            category: '18+ / Adult',
-            message: 'IndianSexStories video stream extracted successfully!',
-          );
-        }
-      }
-    } catch (_) {}
-
-    return ExtractionResult(
-      success: false,
-      title: _generateTitleFromUrl(uri),
-      message: 'Could not extract IndianSexStories content.',
-    );
+    return IndianSexStoriesExtractor.extract(rawUrl, uri);
   }
+
 
   /// xHamster / xhopen dedicated extractor
 

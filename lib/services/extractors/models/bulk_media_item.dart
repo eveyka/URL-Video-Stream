@@ -1,5 +1,3 @@
-import '../../url_extractor_service.dart';
-
 class BulkMediaItem {
   final String title;
   final String originalUrl;

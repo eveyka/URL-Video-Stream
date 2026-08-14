@@ -1,5 +1,4 @@
 import 'bulk_media_item.dart';
-import '../../url_extractor_service.dart';
 
 class BulkExtractionResult {
   final bool success;
@@ -50,7 +49,7 @@ class BulkExtractionResult {
         originalUrl: vUrl,
         extractedMp4Url: vUrl,
         thumbnailUrl: '',
-        category: UrlExtractorService.detectCategory(vUrl, '$albumTitle $vTitle', isImage: false),
+        category: 'General',
         isImage: false,
       ));
     }
