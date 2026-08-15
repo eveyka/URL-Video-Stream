@@ -150,9 +150,19 @@ class InAppMiniPlayerProvider extends ChangeNotifier {
             _syncPip();
           }
         } else {
+          Map<String, String>? playerHeaders;
+          if (targetUrl.contains('indiansexstories')) {
+            playerHeaders = {
+              'User-Agent':
+                  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+              'Referer': 'https://www.indiansexstories3.com/',
+            };
+          } else if (targetUrl.contains('pornhub')) {
+            playerHeaders = AppConstants.imageHeaders;
+          }
           final controller = VideoPlayerController.networkUrl(
             Uri.parse(UrlExtractorService.cleanUrl(targetUrl)),
-            httpHeaders: AppConstants.imageHeaders,
+            httpHeaders: playerHeaders ?? const {},
           );
           await controller.initialize();
           if (!_isVisible || _currentLink?.id != link.id) {

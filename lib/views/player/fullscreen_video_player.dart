@@ -21,6 +21,8 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
   static const MethodChannel _platformChannel =
       MethodChannel('video.play.in.link_saver/media_scanner');
 
+  late final TransformationController _transformationController;
+
   bool _showControls = true;
   double _zoomScale = 1.0;
   BoxFit _videoFit = BoxFit.contain;
@@ -106,6 +108,7 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
   @override
   void initState() {
     super.initState();
+    _transformationController = TransformationController();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -115,7 +118,6 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
     ));
 
     final isPortraitVideo = widget.isPortrait ||
-
         (widget.controller.value.size.height > widget.controller.value.size.width);
 
     if (isPortraitVideo) {
@@ -156,6 +158,7 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
 
   @override
   void dispose() {
+    _transformationController.dispose();
     _swipeHUDTimer?.cancel();
     _verticalHUDTimer?.cancel();
     _lockOverlayTimer?.cancel();
@@ -170,7 +173,6 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
     super.dispose();
   }
 
-
   void _togglePlay() {
     if (_isLocked) return;
     setState(() {
@@ -184,7 +186,9 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
 
   void _cycleFitMode() {
     if (_isLocked) return;
+    _transformationController.value = Matrix4.identity();
     setState(() {
+      _zoomScale = 1.0;
       if (_videoFit == BoxFit.contain) {
         _videoFit = BoxFit.fill;
       } else if (_videoFit == BoxFit.fill) {
@@ -405,16 +409,23 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
             Center(
               child: SizedBox.expand(
                 child: InteractiveViewer(
+                  transformationController: _transformationController,
                   clipBehavior: Clip.none,
                   minScale: 1.0,
-                  maxScale: 4.0,
-                  panEnabled: !_isLocked && _videoFit == BoxFit.contain,
-                  scaleEnabled: !_isLocked && _videoFit == BoxFit.contain,
+                  maxScale: 5.0,
+                  panEnabled: !_isLocked,
+                  scaleEnabled: !_isLocked,
                   onInteractionUpdate: (details) {
                     if (!_isLocked) {
-                      setState(() {
-                        _zoomScale = details.scale;
-                      });
+                      final currentScale = _transformationController.value.getMaxScaleOnAxis();
+                      if ((currentScale - _zoomScale).abs() > 0.08) {
+                        _zoomScale = currentScale;
+                        if (_zoomScale > 1.08) {
+                          _showToast("Zoom ${_zoomScale.toStringAsFixed(1)}x", Icons.zoom_in_rounded);
+                        } else if ((_zoomScale - 1.0).abs() <= 0.05) {
+                          _showToast("Original Size (1.0x)", Icons.zoom_out_rounded);
+                        }
+                      }
                     }
                   },
                   child: SizedBox.expand(
@@ -422,14 +433,17 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
                       fit: _videoFit,
                       clipBehavior: Clip.none,
                       child: SizedBox(
-                        width: widget.controller.value.size.width,
-                        height: widget.controller.value.size.height,
+                        width: widget.controller.value.size.width > 0
+                            ? widget.controller.value.size.width
+                            : 16,
+                        height: widget.controller.value.size.height > 0
+                            ? widget.controller.value.size.height
+                            : 9,
                         child: VideoPlayer(widget.controller),
                       ),
                     ),
                   ),
                 ),
-
               ),
             ),
 

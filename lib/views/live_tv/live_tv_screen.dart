@@ -829,6 +829,11 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                         return;
                       }
 
+                      final webPageUrl = autoExtractUrlController.text.trim();
+                      final String? originalUrl = webPageUrl.isNotEmpty
+                          ? webPageUrl
+                          : channel.originalUrl;
+
                       final updated = ChannelModel(
                         name: newName,
                         logoUrl: newLogo.isNotEmpty ? newLogo : ChannelModel.resolveLogoUrl(newName, ''),
@@ -839,7 +844,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                         language: channel.language,
                         quality: channel.quality,
                         isYouTube: newStream.contains('youtube.com') || newStream.contains('youtu.be'),
-                        originalUrl: channel.originalUrl,
+                        originalUrl: originalUrl,
                       );
 
                       await IptvService.updateChannelGlobally(
@@ -861,6 +866,71 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                     child: const Text(
                       "Save Changes Globally",
                       style: TextStyle(color: Colors.black87, fontSize: 15, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // 🗑️ DELETE CHANNEL BUTTON
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.danger,
+                      side: const BorderSide(color: AppColors.danger, width: 1.5),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    onPressed: () async {
+                      final confirm = await showDialog<bool>(
+                        context: context,
+                        builder: (dlgCtx) => AlertDialog(
+                          backgroundColor: AppColors.surface,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                          title: const Row(
+                            children: [
+                              Icon(Icons.delete_forever_rounded, color: AppColors.danger, size: 24),
+                              SizedBox(width: 8),
+                              Text("Delete Channel?", style: TextStyle(color: AppColors.textPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                          content: Text(
+                            "Are you sure you want to permanently delete '${channel.name}'?",
+                            style: const TextStyle(color: AppColors.textSecondary, fontSize: 13.5),
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(dlgCtx, false),
+                              child: const Text("Cancel", style: TextStyle(color: AppColors.textMuted)),
+                            ),
+                            ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.danger,
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              ),
+                              onPressed: () => Navigator.pop(dlgCtx, true),
+                              child: const Text("Delete Permanently", style: TextStyle(fontWeight: FontWeight.bold)),
+                            ),
+                          ],
+                        ),
+                      );
+
+                      if (confirm == true) {
+                        await IptvService.deleteCustomChannel(channel);
+                        if (context.mounted) {
+                          Navigator.pop(bottomSheetContext);
+                          _loadChannels(forceRefresh: true);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text("🗑️ Channel '${channel.name}' deleted successfully!"),
+                              backgroundColor: AppColors.danger,
+                            ),
+                          );
+                        }
+                      }
+                    },
+                    icon: const Icon(Icons.delete_outline_rounded, size: 20),
+                    label: const Text(
+                      "Delete Channel",
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                     ),
                   ),
                 ],
@@ -1184,6 +1254,11 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                         return;
                       }
 
+                      final webPageUrl = autoExtractUrlController.text.trim();
+                      final String? originalUrl = webPageUrl.isNotEmpty
+                          ? webPageUrl
+                          : (stream.startsWith('http') && !stream.contains('.m3u8') ? stream : null);
+
                       final newChannel = ChannelModel(
                         name: name,
                         logoUrl: logo.isNotEmpty ? logo : ChannelModel.resolveLogoUrl(name, ''),
@@ -1194,6 +1269,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                         language: ChannelModel.inferLanguage(name, group, 'IN'),
                         quality: ChannelModel.inferQuality(name, stream),
                         isYouTube: stream.contains('youtube.com') || stream.contains('youtu.be'),
+                        originalUrl: originalUrl,
                       );
 
                       await IptvService.saveCustomChannel(newChannel);

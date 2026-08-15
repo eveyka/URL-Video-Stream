@@ -37,12 +37,17 @@ class YouPornExtractor {
 
                 if (streamMatch != null) {
                   final streamUrl = BaseExtractor.cleanUrl(streamMatch.group(1) ?? streamMatch.group(0)!);
+                  final duration = BaseExtractor.extractDurationFromHtml(body);
+                  final uploadDate = BaseExtractor.extractUploadDateFromHtml(body);
+
                   return ExtractionResult(
                     success: true,
                     extractedMp4Url: streamUrl,
                     title: title,
                     thumbnailUrl: BaseExtractor.cleanUrl(thumb),
                     category: '18+ / Adult',
+                    duration: duration,
+                    videoUploadDate: uploadDate,
                     message: 'YouPorn video stream extracted',
                   );
                 }
@@ -59,6 +64,8 @@ class YouPornExtractor {
         final title = BaseExtractor.extractTag(body, 'property="og:title" content="([^"]+)"') ?? BaseExtractor.generateTitleFromUrl(uri);
         final thumb = BaseExtractor.extractTag(body, 'property="og:image" content="([^"]+)"') ?? '';
         final streamMatch = RegExp(r'https?://[^\s"<>]+\.(?:mp4|m3u8)[^\s"<>]*', caseSensitive: false).firstMatch(body);
+        final duration = BaseExtractor.extractDurationFromHtml(body);
+        final uploadDate = BaseExtractor.extractUploadDateFromHtml(body);
 
         if (streamMatch != null) {
           return ExtractionResult(
@@ -67,6 +74,8 @@ class YouPornExtractor {
             title: BaseExtractor.cleanHtmlText(title),
             thumbnailUrl: BaseExtractor.cleanUrl(thumb),
             category: '18+ / Adult',
+            duration: duration,
+            videoUploadDate: uploadDate,
             message: 'YouPorn video stream extracted',
           );
         }

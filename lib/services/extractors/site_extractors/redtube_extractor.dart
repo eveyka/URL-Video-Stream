@@ -53,12 +53,17 @@ class RedtubeExtractor {
         }
 
         if (streamUrl != null && streamUrl.isNotEmpty) {
+          final duration = BaseExtractor.extractDurationFromHtml(body);
+          final uploadDate = BaseExtractor.extractUploadDateFromHtml(body);
+
           return ExtractionResult(
             success: true,
             extractedMp4Url: BaseExtractor.cleanUrl(streamUrl),
             title: title,
             thumbnailUrl: thumbnail ?? '',
             category: '18+ / Adult',
+            duration: duration,
+            videoUploadDate: uploadDate,
             message: 'Redtube video stream extracted successfully',
           );
         }

@@ -720,151 +720,151 @@ class _LinkCardState extends State<LinkCard> {
                           ),
                         ),
 
-                      // Top Left: Category & Image / Demo / Lock Tags
+                      // Top Header Bar (Category & Tags on Left, Save & 3-Dot Icons on Right)
                       Positioned(
                         top: 6,
                         left: 10,
-                        child: Row(
-                          children: [
-                            if (widget.isPublicPinned && widget.showPublicPinOption) ...[
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(colors: [Color(0xFFFFD700), Color(0xFFFF8C00)]),
-                                  borderRadius: BorderRadius.circular(6),
-                                  boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 4)],
-                                ),
-                                child: const Row(
-                                  children: [
-                                    Icon(Icons.push_pin_rounded, color: Colors.black, size: 11),
-                                    SizedBox(width: 3),
-                                    Text(
-                                      "PINNED TO TOP",
-                                      style: TextStyle(color: Colors.black, fontSize: 9.5, fontWeight: FontWeight.w900),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                            ],
-                            if (link.isImage) ...[
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: [Colors.cyan.shade700, Colors.blue.shade700],
-                                  ),
-                                  borderRadius: BorderRadius.circular(6),
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      color: Colors.black26,
-                                      blurRadius: 4,
-                                    ),
-                                  ],
-                                ),
-                                child: const Row(
-                                  children: [
-                                    Icon(Icons.image_rounded, color: Colors.white, size: 12),
-                                    SizedBox(width: 4),
-                                    Text(
-                                      "IMAGE",
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                            ],
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: AppColors.primary.withValues(alpha: 0.9),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                link.category,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                            if (isDemo) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: AppColors.successGreen,
-                                  borderRadius: BorderRadius.circular(6),
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      color: Colors.black26,
-                                      blurRadius: 4,
-                                    ),
-                                  ],
-                                ),
-                                child: const Row(
-                                  children: [
-                                    Icon(Icons.play_circle_fill_rounded,
-                                        color: Colors.white, size: 12),
-                                    SizedBox(width: 4),
-                                    Text(
-                                      "FREE DEMO",
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                            if (isLocked) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: Colors.amber.shade800,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: const Row(
-                                  children: [
-                                    Icon(Icons.lock_outline_rounded,
-                                        color: Colors.white, size: 12),
-                                    SizedBox(width: 4),
-                                    Text(
-                                      "LOCKED",
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-
-                      // ── Top Right Actions (Bookmark Button + 3-Dot Menu) ──
-                      Positioned(
-                        top: 6,
                         right: 10,
                         child: Row(
-                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
+                            Row(
+                              children: [
+                                if (widget.isPublicPinned && widget.showPublicPinOption) ...[
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      gradient: const LinearGradient(colors: [Color(0xFFFFD700), Color(0xFFFF8C00)]),
+                                      borderRadius: BorderRadius.circular(6),
+                                      boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 4)],
+                                    ),
+                                    child: const Row(
+                                      children: [
+                                        Icon(Icons.push_pin_rounded, color: Colors.black, size: 11),
+                                        SizedBox(width: 3),
+                                        Text(
+                                          "PINNED TO TOP",
+                                          style: TextStyle(color: Colors.black, fontSize: 9.5, fontWeight: FontWeight.w900),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
+                                if (link.isImage) ...[
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [Colors.cyan.shade700, Colors.blue.shade700],
+                                      ),
+                                      borderRadius: BorderRadius.circular(6),
+                                      boxShadow: const [
+                                        BoxShadow(
+                                          color: Colors.black26,
+                                          blurRadius: 4,
+                                        ),
+                                      ],
+                                    ),
+                                    child: const Row(
+                                      children: [
+                                        Icon(Icons.image_rounded, color: Colors.white, size: 12),
+                                        SizedBox(width: 4),
+                                        Text(
+                                          "IMAGE",
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primary.withValues(alpha: 0.9),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    link.category,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                                if (isDemo) ...[
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.successGreen,
+                                      borderRadius: BorderRadius.circular(6),
+                                      boxShadow: const [
+                                        BoxShadow(
+                                          color: Colors.black26,
+                                          blurRadius: 4,
+                                        ),
+                                      ],
+                                    ),
+                                    child: const Row(
+                                      children: [
+                                        Icon(Icons.play_circle_fill_rounded,
+                                            color: Colors.white, size: 12),
+                                        SizedBox(width: 4),
+                                        Text(
+                                          "FREE DEMO",
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                                if (isLocked) ...[
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: Colors.amber.shade800,
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: const Row(
+                                      children: [
+                                        Icon(Icons.lock_outline_rounded,
+                                            color: Colors.white, size: 12),
+                                        SizedBox(width: 4),
+                                        Text(
+                                          "LOCKED",
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+
+                            // Top Right Actions (Bookmark Button + 3-Dot Menu)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
                             // Bookmark / Save Link Button
                             GestureDetector(
                               onTap: () {
@@ -1060,12 +1060,13 @@ class _LinkCardState extends State<LinkCard> {
                             ),
                           ],
                         ),
-                      ),
-
-                    ],
+                      ],
+                    ),
                   ),
-                ),
+                ],
               ),
+            ),
+          ),
 
               // 2. TITLE VIEWPORT (Occupies remaining 10% visual height - TITLE & OPTIONS)
               Padding(

@@ -17,12 +17,12 @@ import android.os.Build
 import android.util.Rational
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import android.view.WindowManager
 
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
     private val CHANNEL = "video.play.in.link_saver/media_scanner"
     private val PIP_CHANNEL = "video.play.in.link_saver/pip"
     private var methodChannel: MethodChannel? = null

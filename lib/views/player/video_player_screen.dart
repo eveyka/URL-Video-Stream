@@ -1169,6 +1169,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       // For Pornhub CDN: Referer must be the domain root, NOT the full page URL
       if (_isPhnCdn(cleanUrl)) {
         referer = '$origin/';
+      } else if (cleanUrl.contains('indiansexstories')) {
+        referer = 'https://www.indiansexstories3.com/';
+        origin = 'https://www.indiansexstories3.com';
       } else if (cleanUrl.contains('eporner') || cleanUrl.contains('gvideo')) {
         referer = 'https://www.eporner.com/';
         origin = 'https://www.eporner.com';
@@ -1184,7 +1187,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
     // For KVS engine sites (e.g. freepornvideo.sex) or get_file URLs
     try {
       final streamUri = Uri.parse(cleanUrl);
-      if (cleanUrl.contains('/get_file/') || streamUri.host.contains('freepornvideo')) {
+      if (cleanUrl.contains('indiansexstories') || streamUri.host.contains('indiansexstories')) {
+        origin = 'https://${streamUri.host}';
+        referer = 'https://${streamUri.host}/';
+      } else if (cleanUrl.contains('/get_file/') || streamUri.host.contains('freepornvideo')) {
         origin = 'https://${streamUri.host}';
         final vidMatch = RegExp(r'/(\d+)/(?:\1\.mp4)?').firstMatch(cleanUrl);
         if (vidMatch != null) {
@@ -1387,10 +1393,17 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
         } catch (_) {}
 
         String targetReferer = _currentLink.originalUrl;
-        if (cleanUrl.contains('pussyspace') || cleanUrl.contains('/get_file/')) {
+        if (cleanUrl.contains('pussyspace')) {
           targetReferer = 'https://www.pussyspace.com/';
+        } else if (cleanUrl.contains('indiansexstories')) {
+          targetReferer = 'https://www.indiansexstories3.com/';
         } else if (cleanUrl.contains('eporner') || cleanUrl.contains('gvideo')) {
           targetReferer = 'https://www.eporner.com/';
+        } else {
+          try {
+            final u = Uri.parse(cleanUrl);
+            targetReferer = '${u.scheme}://${u.host}/';
+          } catch (_) {}
         }
         final workerProxyUrl =
             '${AppConstants.cloudflareWorkerUrl}/proxy?url=${Uri.encodeComponent(cleanUrl)}&referer=${Uri.encodeComponent(targetReferer)}';
@@ -1582,6 +1595,12 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
         title: shouldUpdateTitle ? result.title! : _currentLink.title,
         thumbnailUrl: shouldUpdateThumb ? result.thumbnailUrl! : _currentLink.thumbnailUrl,
         extractedAt: DateTime.now(),
+        duration: (result.duration != null && result.duration!.isNotEmpty)
+            ? result.duration
+            : _currentLink.duration,
+        videoUploadDate: (result.videoUploadDate != null && result.videoUploadDate!.isNotEmpty)
+            ? result.videoUploadDate
+            : _currentLink.videoUploadDate,
       );
       if (!mounted) return;
       setState(() => _currentLink = updatedLink);
@@ -3659,7 +3678,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       child: InteractiveViewer(
         clipBehavior: Clip.hardEdge,
         minScale: 1.0,
-        maxScale: 4.0,
+        maxScale: 5.0,
+        panEnabled: true,
+        scaleEnabled: true,
         child: playerWithToast,
       ),
     );
@@ -4404,11 +4425,17 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                 ),
               ),
               const Spacer(),
-              const Icon(Icons.calendar_today_rounded, size: 13, color: AppColors.textMuted),
+              const Icon(Icons.calendar_today_rounded, size: 13, color: AppColors.primaryLight),
               const SizedBox(width: 4),
               Text(
-                formattedDate,
-                style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                (_currentLink.videoUploadDate != null && _currentLink.videoUploadDate!.isNotEmpty)
+                    ? _currentLink.videoUploadDate!
+                    : formattedDate,
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ),

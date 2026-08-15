@@ -229,32 +229,34 @@ class _PlayByUrlScreenState extends State<PlayByUrlScreen>
       final isPublic = PlaybackSettingsService.autoSavePrivacyIsPublic;
       final linkProvider = context.read<LinkProvider>();
 
-      UrlExtractorService.extractMediaUrl(cleanOriginalUrl).then((extraction) {
-        final autoSavedLink = LinkModel(
-          id: 'auto_play_${DateTime.now().millisecondsSinceEpoch}',
-          userId: user.uid,
-          userName: user.displayName.isNotEmpty ? user.displayName : 'User',
-          userAvatar: user.photoUrl,
-          title: (extraction.title != null && extraction.title!.isNotEmpty)
-              ? extraction.title!
-              : _cleanUrlForTitle(cleanOriginalUrl),
-          originalUrl: cleanOriginalUrl,
-          extractedMp4Url: extraction.extractedMp4Url,
-          thumbnailUrl: extraction.thumbnailUrl ?? '',
-          category: (extraction.category != null && extraction.category!.isNotEmpty)
-              ? extraction.category!
-              : 'Play History',
-          isPublic: isPublic,
-          createdAt: DateTime.now(),
-        );
-        linkProvider.addLink(autoSavedLink);
-      }).catchError((_) {
-        final fallbackLink = tempLink.copyWith(
-          isPublic: isPublic,
-          category: 'Play History',
-        );
-        linkProvider.addLink(fallbackLink);
-      });
+      if (!linkProvider.isUrlAlreadySaved(cleanOriginalUrl)) {
+        UrlExtractorService.extractMediaUrl(cleanOriginalUrl).then((extraction) {
+          final autoSavedLink = LinkModel(
+            id: 'auto_play_${DateTime.now().millisecondsSinceEpoch}',
+            userId: user.uid,
+            userName: user.displayName.isNotEmpty ? user.displayName : 'User',
+            userAvatar: user.photoUrl,
+            title: (extraction.title != null && extraction.title!.isNotEmpty)
+                ? extraction.title!
+                : _cleanUrlForTitle(cleanOriginalUrl),
+            originalUrl: cleanOriginalUrl,
+            extractedMp4Url: extraction.extractedMp4Url,
+            thumbnailUrl: extraction.thumbnailUrl ?? '',
+            category: (extraction.category != null && extraction.category!.isNotEmpty)
+                ? extraction.category!
+                : 'Play History',
+            isPublic: isPublic,
+            createdAt: DateTime.now(),
+          );
+          linkProvider.addLink(autoSavedLink);
+        }).catchError((_) {
+          final fallbackLink = tempLink.copyWith(
+            isPublic: isPublic,
+            category: 'Play History',
+          );
+          linkProvider.addLink(fallbackLink);
+        });
+      }
     }
 
     if (!mounted) return;

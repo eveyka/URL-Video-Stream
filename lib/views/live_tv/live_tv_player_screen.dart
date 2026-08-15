@@ -303,7 +303,36 @@ class _LiveTvPlayerScreenState extends State<LiveTvPlayerScreen> with WidgetsBin
         setState(() => _isInitializing = false);
       }
     } catch (e) {
-      // Automatic Smart VPN Fallback Trigger if direct connection failed!
+      // 1. Automatic Web Stream Re-Extraction Fallback Trigger if originalUrl or web URL exists!
+      final targetWebUrl = (_currentChannel.originalUrl != null && _currentChannel.originalUrl!.isNotEmpty)
+          ? _currentChannel.originalUrl
+          : (!_currentChannel.streamUrl.contains('.m3u8') && _currentChannel.streamUrl.startsWith('http')
+              ? _currentChannel.streamUrl
+              : null);
+
+      if (targetWebUrl != null && targetWebUrl.isNotEmpty && !_hasReExtracted) {
+        _hasReExtracted = true;
+        if (mounted) {
+          setState(() {
+            _statusMessage = "Re-extracting fresh playing stream URL from web link...";
+          });
+        }
+        try {
+          final result = await UrlExtractorService.extractMediaUrl(targetWebUrl);
+          final newStream = result.extractedMp4Url;
+          if (newStream != null && newStream.isNotEmpty && newStream != channel.streamUrl) {
+            _currentChannel = _currentChannel.copyWith(
+              streamUrl: newStream,
+              originalUrl: targetWebUrl,
+              name: (result.title != null && result.title!.isNotEmpty) ? result.title : channel.name,
+              logoUrl: (result.thumbnailUrl != null && result.thumbnailUrl!.isNotEmpty) ? result.thumbnailUrl : channel.logoUrl,
+            );
+            return _initPlayer(forceVpn: false);
+          }
+        } catch (_) {}
+      }
+
+      // 2. Automatic Smart VPN Fallback Trigger if direct connection failed!
       if (!forceVpn && !channel.isYouTube) {
         if (mounted) {
           setState(() {
@@ -312,34 +341,6 @@ class _LiveTvPlayerScreenState extends State<LiveTvPlayerScreen> with WidgetsBin
         }
         await Future.delayed(const Duration(milliseconds: 500));
         return _initPlayer(forceVpn: true);
-      }
-
-      // Automatic Web Stream Re-Extraction Fallback Trigger if originalUrl exists!
-      if (channel.originalUrl != null && channel.originalUrl!.isNotEmpty) {
-        if (mounted) {
-          setState(() {
-            _statusMessage = "Re-extracting playing stream URL from web link...";
-          });
-        }
-        try {
-          final result = await UrlExtractorService.extractMediaUrl(channel.originalUrl!);
-          final newStream = result.extractedMp4Url;
-          if (newStream != null && newStream.isNotEmpty && newStream != channel.streamUrl) {
-            _currentChannel = ChannelModel(
-              name: channel.name,
-              logoUrl: channel.logoUrl,
-              streamUrl: newStream,
-              country: channel.country,
-              groupTitle: channel.groupTitle,
-              tvgId: channel.tvgId,
-              language: channel.language,
-              quality: channel.quality,
-              isYouTube: channel.isYouTube,
-              originalUrl: channel.originalUrl,
-            );
-            return _initPlayer(forceVpn: false);
-          }
-        } catch (_) {}
       }
 
       if (_retryAttempts < 2) {
@@ -365,9 +366,46 @@ class _LiveTvPlayerScreenState extends State<LiveTvPlayerScreen> with WidgetsBin
     if (_videoController == null || !mounted) return;
     _updatePipEnabledState();
     final value = _videoController!.value;
+
+    if (value.hasError && !_isReExtractingOnRuntimeError) {
+      _handlePlaybackRuntimeError();
+      return;
+    }
+
     if (value.isInitialized && !value.isPlaying && value.isBuffering && !_userPaused) {
       _videoController!.play();
     }
+  }
+
+  Future<void> _handlePlaybackRuntimeError() async {
+    _isReExtractingOnRuntimeError = true;
+    final targetWebUrl = (_currentChannel.originalUrl != null && _currentChannel.originalUrl!.isNotEmpty)
+        ? _currentChannel.originalUrl
+        : (!_currentChannel.streamUrl.contains('.m3u8') && _currentChannel.streamUrl.startsWith('http')
+            ? _currentChannel.streamUrl
+            : null);
+
+    if (targetWebUrl != null && targetWebUrl.isNotEmpty) {
+      if (mounted) {
+        setState(() {
+          _isInitializing = true;
+          _statusMessage = "Stream connection lost. Re-extracting fresh playing URL...";
+        });
+      }
+      try {
+        final result = await UrlExtractorService.extractMediaUrl(targetWebUrl);
+        final newStream = result.extractedMp4Url;
+        if (newStream != null && newStream.isNotEmpty) {
+          _currentChannel = _currentChannel.copyWith(
+            streamUrl: newStream,
+            originalUrl: targetWebUrl,
+          );
+          _isReExtractingOnRuntimeError = false;
+          return _initPlayer(forceVpn: false);
+        }
+      } catch (_) {}
+    }
+    _isReExtractingOnRuntimeError = false;
   }
 
   void _handleBackPress() {
@@ -377,11 +415,16 @@ class _LiveTvPlayerScreenState extends State<LiveTvPlayerScreen> with WidgetsBin
     }
   }
 
+  bool _hasReExtracted = false;
+  bool _isReExtractingOnRuntimeError = false;
+
   void _switchChannel(ChannelModel newChannel) {
     if (_currentChannel.streamUrl == newChannel.streamUrl) return;
     setState(() {
       _currentChannel = newChannel;
       _retryAttempts = 0;
+      _hasReExtracted = false;
+      _isReExtractingOnRuntimeError = false;
     });
     _initPlayer();
   }

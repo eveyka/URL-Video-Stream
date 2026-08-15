@@ -53,9 +53,9 @@ class _AppLockScreenState extends State<AppLockScreen> with SingleTickerProvider
 
   Future<void> _tryBiometricAuth() async {
     final lockProvider = context.read<AppLockProvider>();
-    if (lockProvider.isBiometricEnabled) {
+    if (lockProvider.isBiometricEnabled && lockProvider.canCheckBiometrics) {
       final success = await lockProvider.authenticateWithBiometrics();
-      if (success && widget.onSuccess != null) {
+      if (success && mounted && widget.onSuccess != null) {
         widget.onSuccess!();
       }
     }

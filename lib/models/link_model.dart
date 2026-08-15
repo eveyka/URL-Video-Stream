@@ -26,6 +26,8 @@ class LinkModel {
   final DateTime? extractedAt;
   final bool isProcessing;
   final String? processingStatus;
+  final String? duration;
+  final String? videoUploadDate;
 
   LinkModel({
     required this.id,
@@ -52,6 +54,8 @@ class LinkModel {
     this.extractedAt,
     this.isProcessing = false,
     this.processingStatus,
+    this.duration,
+    this.videoUploadDate,
   });
 
   bool get isExtracted => extractedMp4Url != null && extractedMp4Url!.isNotEmpty;
@@ -93,6 +97,8 @@ class LinkModel {
       'extractedAt': extractedAt != null ? Timestamp.fromDate(extractedAt!) : null,
       'isProcessing': isProcessing,
       'processingStatus': processingStatus,
+      'duration': duration,
+      'videoUploadDate': videoUploadDate,
     };
   }
 
@@ -144,6 +150,8 @@ class LinkModel {
       extractedAt: parsedExtractedAt,
       isProcessing: map['isProcessing'] ?? false,
       processingStatus: map['processingStatus'],
+      duration: map['duration'],
+      videoUploadDate: map['videoUploadDate'],
     );
   }
 
@@ -172,6 +180,8 @@ class LinkModel {
     DateTime? extractedAt,
     bool? isProcessing,
     String? processingStatus,
+    String? duration,
+    String? videoUploadDate,
   }) {
     return LinkModel(
       id: id ?? this.id,
@@ -198,6 +208,8 @@ class LinkModel {
       extractedAt: extractedAt ?? this.extractedAt,
       isProcessing: isProcessing ?? this.isProcessing,
       processingStatus: processingStatus ?? this.processingStatus,
+      duration: duration ?? this.duration,
+      videoUploadDate: videoUploadDate ?? this.videoUploadDate,
     );
   }
 

@@ -82,10 +82,12 @@ class AppLockProvider extends ChangeNotifier {
       final bool canCheck = await _auth.canCheckBiometrics;
       final bool isSupported = await _auth.isDeviceSupported();
       final List<BiometricType> available = await _auth.getAvailableBiometrics();
-      _canCheckBiometrics = canCheck || isSupported || available.isNotEmpty;
+      _canCheckBiometrics = (canCheck || isSupported) && (available.isNotEmpty || isSupported);
     } catch (e) {
-      _canCheckBiometrics = true;
+      debugPrint("checkBiometricSupport error: $e");
+      _canCheckBiometrics = false;
     }
+    notifyListeners();
   }
 
   Future<bool> setLockDelaySeconds(int seconds) async {
@@ -113,12 +115,16 @@ class AppLockProvider extends ChangeNotifier {
   }
 
   Future<bool> authenticateWithBiometrics() async {
+    if (_isAuthenticatingBiometrics) return false;
     _isAuthenticatingBiometrics = true;
     try {
+      final bool canAuth = await _auth.canCheckBiometrics || await _auth.isDeviceSupported();
+      if (!canAuth) return false;
+
       final bool didAuthenticate = await _auth.authenticate(
         localizedReason: 'Scan fingerprint to unlock LinkStream',
         options: const AuthenticationOptions(
-          biometricOnly: false,
+          biometricOnly: true,
           stickyAuth: true,
           useErrorDialogs: true,
         ),

@@ -51,12 +51,17 @@ class XVideosExtractor {
 
         if (streamUrl != null && streamUrl.isNotEmpty) {
           streamUrl = BaseExtractor.cleanUrl(streamUrl);
+          final duration = BaseExtractor.extractDurationFromHtml(body);
+          final uploadDate = BaseExtractor.extractUploadDateFromHtml(body);
+
           return ExtractionResult(
             success: true,
             extractedMp4Url: streamUrl,
             title: title,
             thumbnailUrl: thumbnail ?? '',
             category: '18+ / Adult',
+            duration: duration,
+            videoUploadDate: uploadDate,
             message: 'XVideos / XNXX stream extracted successfully',
           );
         }

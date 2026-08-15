@@ -15,6 +15,7 @@ import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/create_album_dialog.dart';
 import '../../widgets/bulk_extract_dialog.dart';
+import '../../widgets/edit_link_dialog.dart';
 import '../../widgets/in_app_notification.dart';
 import '../player/video_player_screen.dart';
 
@@ -50,8 +51,11 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
   String? _extractedMp4Url;
   String? _extractedThumbnail;
   String? _extractedTitle;
+  String? _extractedDuration;
+  String? _extractedUploadDate;
   String? _extractMessage;
   bool _extractSuccess = false;
+  LinkModel? _existingSavedLink;
 
   @override
   void initState() {
@@ -59,6 +63,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
     _isPublic = PlaybackSettingsService.defaultLinkIsPublic;
     _loadSettings();
     _thumbnailController.addListener(_handleThumbnailUrlChange);
+    _urlController.addListener(_handleUrlChange);
   }
 
   Future<void> _loadSettings() async {
@@ -67,6 +72,30 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
     setState(() {
       _isPublic = PlaybackSettingsService.defaultLinkIsPublic;
     });
+  }
+
+  void _handleUrlChange() {
+    final text = _urlController.text.trim();
+    if (text.isEmpty) {
+      if (_existingSavedLink != null) {
+        setState(() {
+          _existingSavedLink = null;
+        });
+      }
+      return;
+    }
+
+    final linkProvider = Provider.of<LinkProvider>(context, listen: false);
+    final existing = linkProvider.getExistingLink(text);
+    if (existing != _existingSavedLink) {
+      setState(() {
+        _existingSavedLink = existing;
+        if (existing != null) {
+          _extractMessage = "Already saved in your library!";
+          _extractSuccess = true;
+        }
+      });
+    }
   }
 
   void _handleThumbnailUrlChange() {
@@ -84,6 +113,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
   @override
   void dispose() {
     _thumbnailController.removeListener(_handleThumbnailUrlChange);
+    _urlController.removeListener(_handleUrlChange);
     _urlController.dispose();
     _titleController.dispose();
     _descController.dispose();
@@ -181,12 +211,14 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
     }
 
     final linkProvider = context.read<LinkProvider>();
-    final isAlreadySaved = linkProvider.isUrlAlreadySaved(url);
+    final existingLink = linkProvider.getExistingLink(url);
+    final isAlreadySaved = existingLink != null;
+    _existingSavedLink = existingLink;
 
     setState(() {
       _isExtracting = true;
       _extractMessage = isAlreadySaved
-          ? "Note: This link is already saved! Extracting details..."
+          ? "Already saved in your library!"
           : "Extracting video stream, title & category...";
     });
 
@@ -309,7 +341,17 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
       if (result.thumbnailUrl != null && result.thumbnailUrl!.isNotEmpty) {
         _extractedThumbnail = result.thumbnailUrl;
       }
+      if (result.duration != null && result.duration!.isNotEmpty) {
+        _extractedDuration = result.duration;
+      }
+      if (result.videoUploadDate != null && result.videoUploadDate!.isNotEmpty) {
+        _extractedUploadDate = result.videoUploadDate;
+      }
     });
+
+    if (existingLink != null) {
+      _showAlreadySavedSheet(existingLink);
+    }
   }
 
   void _showAlreadySavedSheet(LinkModel existingLink) {
@@ -490,7 +532,12 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
       if (!forceSave) {
         final existingLink = linkProvider.getExistingLink(rawUrl, mp4Url: _extractedMp4Url);
         if (existingLink != null) {
-          setState(() => _isSaving = false);
+          setState(() {
+            _isSaving = false;
+            _existingSavedLink = existingLink;
+            _extractMessage = "Already saved in your library!";
+            _extractSuccess = true;
+          });
           _showAlreadySavedSheet(existingLink);
           return;
         }
@@ -553,6 +600,8 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
         albumName: _selectedAlbumName,
         hasCustomThumbnail: isManualCustomThumb,
         hasCustomTitle: isManualCustomTitle,
+        duration: _extractedDuration,
+        videoUploadDate: _extractedUploadDate,
       );
 
       final success = await linkProvider.addLink(newLink);
@@ -579,6 +628,8 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
         setState(() {
           _extractedMp4Url = null;
           _extractedThumbnail = null;
+          _extractedDuration = null;
+          _extractedUploadDate = null;
           _extractMessage = null;
           _selectedAlbumId = null;
           _selectedAlbumName = null;
@@ -660,8 +711,11 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
     required String subtitle,
     required String? badgeLabel,
     required Color? badgeColor,
+    String? coverUrl,
     required VoidCallback onTap,
   }) {
+    final hasCover = coverUrl != null && coverUrl.trim().isNotEmpty;
+
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
@@ -680,14 +734,28 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
         ),
         child: Row(
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: iconColor.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: iconColor.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: hasCover
+                    ? Image.network(
+                        coverUrl.trim(),
+                        headers: AppConstants.imageHeaders,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Center(
+                          child: Icon(icon, color: iconColor, size: 20),
+                        ),
+                      )
+                    : Center(
+                        child: Icon(icon, color: iconColor, size: 20),
+                      ),
               ),
-              child: Icon(icon, color: iconColor, size: 18),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -932,80 +1000,232 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                         ],
                       ),
 
-                      // Extraction Feedback Banner Card
-                      if (_extractMessage != null) ...[
+                      // Extraction Feedback Banner Card (Persistent Already Saved Card)
+                      if (_extractMessage != null || _existingSavedLink != null) ...[
                         const SizedBox(height: 12),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: _extractSuccess
-                                ? AppColors.primary.withValues(alpha: 0.12)
-                                : AppColors.surface,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: _extractSuccess
-                                  ? AppColors.primaryLight
-                                  : AppColors.glassBorder,
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
+                        Builder(
+                          builder: (context) {
+                            final linkProvider = Provider.of<LinkProvider>(context, listen: false);
+                            final existingSaved = _existingSavedLink ?? linkProvider.getExistingLink(_urlController.text.trim());
+                            final isAlreadySavedMsg = existingSaved != null || (_extractMessage != null && _extractMessage!.toLowerCase().contains("already saved"));
+
+                            final cardBg = isAlreadySavedMsg
+                                ? Colors.redAccent.withValues(alpha: 0.14)
+                                : (_extractSuccess
+                                    ? AppColors.primary.withValues(alpha: 0.12)
+                                    : AppColors.surface);
+                            final cardBorder = isAlreadySavedMsg
+                                ? Colors.redAccent.withValues(alpha: 0.6)
+                                : (_extractSuccess
+                                    ? AppColors.primaryLight
+                                    : AppColors.glassBorder);
+                            final iconData = isAlreadySavedMsg
+                                ? Icons.warning_amber_rounded
+                                : (_extractSuccess
+                                    ? Icons.check_circle_rounded
+                                    : Icons.info_outline_rounded);
+                            final iconColor = isAlreadySavedMsg
+                                ? Colors.redAccent
+                                : (_extractSuccess
+                                    ? AppColors.primaryLight
+                                    : AppColors.textMuted);
+                            final textColor = isAlreadySavedMsg
+                                ? const Color(0xFFF87171)
+                                : (_extractSuccess
+                                    ? AppColors.primaryLight
+                                    : AppColors.textSecondary);
+
+                            return Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: cardBg,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: cardBorder),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Icon(
-                                    _extractSuccess
-                                        ? Icons.check_circle_rounded
-                                        : Icons.info_outline_rounded,
-                                    color: _extractSuccess
-                                        ? AppColors.primaryLight
-                                        : AppColors.textMuted,
-                                    size: 18,
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        iconData,
+                                        color: iconColor,
+                                        size: 18,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          isAlreadySavedMsg
+                                              ? "Already saved in your library!"
+                                              : _extractMessage!,
+                                          style: TextStyle(
+                                            color: textColor,
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      _extractMessage!,
-                                      style: TextStyle(
-                                        color: _extractSuccess
-                                            ? AppColors.primaryLight
-                                            : AppColors.textSecondary,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.bold,
+
+                                  // 🚀 PROPER STRUCTURED CARD FOR ALREADY SAVED VIDEO
+                                  if (isAlreadySavedMsg && existingSaved != null) ...[
+                                    const SizedBox(height: 10),
+                                    Container(
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black.withValues(alpha: 0.35),
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(color: Colors.redAccent.withValues(alpha: 0.4)),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              if (existingSaved.thumbnailUrl.isNotEmpty) ...[
+                                                ClipRRect(
+                                                  borderRadius: BorderRadius.circular(6),
+                                                  child: Image.network(
+                                                    existingSaved.thumbnailUrl,
+                                                    headers: AppConstants.imageHeaders,
+                                                    width: 65,
+                                                    height: 65,
+                                                    fit: BoxFit.cover,
+                                                    errorBuilder: (_, __, ___) => Container(
+                                                      width: 65,
+                                                      height: 65,
+                                                      color: AppColors.surfaceLight,
+                                                      child: const Icon(Icons.movie_rounded, color: AppColors.textMuted),
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 10),
+                                              ],
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      existingSaved.title,
+                                                      maxLines: 2,
+                                                      overflow: TextOverflow.ellipsis,
+                                                      style: const TextStyle(
+                                                        color: Colors.white,
+                                                        fontSize: 13,
+                                                        fontWeight: FontWeight.bold,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 5),
+                                                    Wrap(
+                                                      spacing: 6,
+                                                      runSpacing: 4,
+                                                      children: [
+                                                        Container(
+                                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                          decoration: BoxDecoration(
+                                                            color: AppColors.primary.withValues(alpha: 0.25),
+                                                            borderRadius: BorderRadius.circular(4),
+                                                          ),
+                                                          child: Text(
+                                                            existingSaved.category,
+                                                            style: const TextStyle(color: AppColors.primaryLight, fontSize: 10, fontWeight: FontWeight.bold),
+                                                          ),
+                                                        ),
+                                                        if (existingSaved.albumName != null && existingSaved.albumName!.isNotEmpty)
+                                                          Container(
+                                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                            decoration: BoxDecoration(
+                                                              color: Colors.amber.withValues(alpha: 0.25),
+                                                              borderRadius: BorderRadius.circular(4),
+                                                            ),
+                                                            child: Text(
+                                                              "📁 ${existingSaved.albumName}",
+                                                              style: const TextStyle(color: Colors.amber, fontSize: 10, fontWeight: FontWeight.bold),
+                                                            ),
+                                                          ),
+                                                      ],
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 10),
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: ElevatedButton.icon(
+                                                  onPressed: () {
+                                                    Navigator.push(
+                                                      context,
+                                                      MaterialPageRoute(
+                                                        builder: (_) => VideoPlayerScreen(link: existingSaved),
+                                                      ),
+                                                    );
+                                                  },
+                                                  icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                                                  label: const Text("PLAY SAVED VIDEO", style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                                                  style: ElevatedButton.styleFrom(
+                                                    backgroundColor: Colors.redAccent,
+                                                    foregroundColor: Colors.white,
+                                                    padding: const EdgeInsets.symmetric(vertical: 9),
+                                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              OutlinedButton.icon(
+                                                onPressed: () {
+                                                  showEditLinkDialog(context, existingSaved);
+                                                },
+                                                icon: const Icon(Icons.edit_rounded, size: 15, color: Colors.white),
+                                                label: const Text("EDIT", style: TextStyle(fontSize: 11.5, color: Colors.white)),
+                                                style: OutlinedButton.styleFrom(
+                                                  side: const BorderSide(color: Colors.white38),
+                                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                  ),
+                                  ] else ...[
+                                    if (_extractedThumbnail != null &&
+                                        _extractedThumbnail!.isNotEmpty) ...[
+                                      const SizedBox(height: 8),
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(8),
+                                        child: Image.network(
+                                          _extractedThumbnail!,
+                                          headers: AppConstants.imageHeaders,
+                                          height: 110,
+                                          width: double.infinity,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (context, error, stackTrace) =>
+                                              const SizedBox.shrink(),
+                                        ),
+                                      ),
+                                    ],
+                                    if (_extractedMp4Url != null) ...[
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        "Direct MP4: $_extractedMp4Url",
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                            color: AppColors.textMuted, fontSize: 11),
+                                      ),
+                                    ],
+                                  ],
                                 ],
                               ),
-                              if (_extractedThumbnail != null &&
-                                  _extractedThumbnail!.isNotEmpty) ...[
-                                const SizedBox(height: 8),
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: Image.network(
-                                    _extractedThumbnail!,
-                                    headers: AppConstants.imageHeaders,
-                                    height: 110,
-                                    width: double.infinity,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (context, error, stackTrace) =>
-                                        const SizedBox.shrink(),
-                                  ),
-                                ),
-                              ],
-                              if (_extractedMp4Url != null) ...[
-                                const SizedBox(height: 6),
-                                Text(
-                                  "Direct MP4: $_extractedMp4Url",
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                      color: AppColors.textMuted, fontSize: 11),
-                                ),
-                              ],
-                            ],
-                          ),
+                            );
+                          },
                         ),
                       ],
                     ],
@@ -1565,8 +1785,10 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                               ),
                             );
                           } else {
+                            final allLinks = linkProvider.allRawLinks;
                             for (final alb in filteredAlbums) {
                               final isSelected = _selectedAlbumId == alb.id;
+                              final cover = alb.getEffectiveCoverUrl(allLinks);
                               tileWidgets.add(
                                 _buildAlbumTile(
                                   isSelected: isSelected,
@@ -1594,6 +1816,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                                       : alb.isPublic
                                           ? AppColors.primaryLight
                                           : AppColors.warningYellow,
+                                  coverUrl: cover,
                                   onTap: () => setState(() {
                                     _selectedAlbumId = alb.id;
                                     _selectedAlbumName = alb.title;

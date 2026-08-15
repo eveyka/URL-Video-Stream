@@ -212,6 +212,37 @@ class IptvService {
     }
   }
 
+  /// Delete a channel permanently from Firestore and local storage
+  static Future<void> deleteCustomChannel(ChannelModel channel) async {
+    try {
+      // 1. Remove from local SharedPreferences cache & memory cache
+      final list = await loadCustomChannels();
+      list.removeWhere((c) =>
+          c.name.toLowerCase() == channel.name.toLowerCase() ||
+          c.streamUrl == channel.streamUrl);
+
+      final prefs = await SharedPreferences.getInstance();
+      final encoded = jsonEncode(list.map((c) => c.toJson()).toList());
+      await prefs.setString(_keyAdminChannels, encoded);
+
+      if (_cachedChannels != null) {
+        _cachedChannels!.removeWhere((c) =>
+            c.name.toLowerCase() == channel.name.toLowerCase() ||
+            c.streamUrl == channel.streamUrl);
+      }
+
+      // Also add streamUrl to dead stream URLs set to prevent reload
+      _deadStreamUrls.add(channel.streamUrl);
+      await prefs.setStringList(_deadUrlsPrefsKey, _deadStreamUrls.toList());
+
+      // 2. Delete document from Firestore custom_channels collection
+      await _db.collection('custom_channels').doc(_channelDocId(channel)).delete();
+    } catch (e) {
+      debugPrint('deleteCustomChannel error: $e');
+    }
+  }
+
+
   static const String _keyCustomLogos = 'iptv_custom_channel_logos';
 
   /// Update any channel (custom or default) globally in Firestore & local storage

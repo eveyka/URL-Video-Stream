@@ -388,4 +388,32 @@ class ChannelModel {
       originalUrl: json['originalUrl'],
     );
   }
+
+  ChannelModel copyWith({
+    String? name,
+    String? logoUrl,
+    String? streamUrl,
+    String? country,
+    String? groupTitle,
+    String? tvgId,
+    String? language,
+    String? quality,
+    bool? isYouTube,
+    bool? isTwitch,
+    String? originalUrl,
+  }) {
+    return ChannelModel(
+      name: name ?? this.name,
+      logoUrl: logoUrl ?? this.logoUrl,
+      streamUrl: streamUrl ?? this.streamUrl,
+      country: country ?? this.country,
+      groupTitle: groupTitle ?? this.groupTitle,
+      tvgId: tvgId ?? this.tvgId,
+      language: language ?? this.language,
+      quality: quality ?? this.quality,
+      isYouTube: isYouTube ?? this.isYouTube,
+      isTwitch: isTwitch ?? this.isTwitch,
+      originalUrl: originalUrl ?? this.originalUrl,
+    );
+  }
 }

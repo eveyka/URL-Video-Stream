@@ -1721,12 +1721,17 @@ class UrlExtractorService {
         final rawFinal = bestMp4Url ?? bestHlsUrl;
         final finalUrl = rawFinal != null ? _cleanExtractedUrl(rawFinal) : '';
 
+        final duration = extractDurationFromHtml(body);
+        final videoUploadDate = extractUploadDateFromHtml(body);
+
         if (finalUrl.isNotEmpty) {
           return ExtractionResult(
             success: true,
             extractedMp4Url: finalUrl,
             title: title,
             thumbnailUrl: permanentThumb,
+            duration: duration,
+            videoUploadDate: videoUploadDate,
             message: bestQuality > 0
                 ? "Video extracted at ${bestQuality}p quality!"
                 : "Video stream extracted!",
@@ -2749,114 +2754,11 @@ class UrlExtractorService {
 
   static bool _isYupptv(String url) {
     final lower = url.toLowerCase();
-    return lower.contains('yupptv.com') || lower.contains('yuppcdn.net');
+    return lower.contains('yupptv') || lower.contains('yuppcdn');
   }
 
   static Future<ExtractionResult> _extractYupptv(String rawUrl, Uri uri) async {
-    try {
-      final headers = {
-        'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-        'Accept':
-            'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        'Referer': 'https://www.yupptv.com/',
-      };
-
-      String body = '';
-      try {
-        final res = await http
-            .get(uri, headers: headers)
-            .timeout(const Duration(seconds: 7));
-        if (res.statusCode == 200) body = res.body;
-      } catch (_) {}
-
-      if (body.isEmpty) {
-        try {
-          final wUri = Uri.parse(
-            '${AppConstants.cloudflareWorkerUrl}/proxy?url=${Uri.encodeComponent(rawUrl)}',
-          );
-          final wRes = await http.get(wUri).timeout(const Duration(seconds: 8));
-          if (wRes.statusCode == 200) body = wRes.body;
-        } catch (_) {}
-      }
-
-      // 1. Channel Title
-      String? title =
-          _extractTag(body, r'property="og:title"\s+content="([^"]+)"') ??
-          _extractTag(body, r'<title[^>]*>(.*?)</title>');
-
-      if (title != null && title.isNotEmpty) {
-        title = _cleanHtmlText(
-          title.replaceAll(
-            RegExp(r'\s*\|\s*YuppTV.*$', caseSensitive: false),
-            '',
-          ),
-        ).trim();
-      }
-
-      if (title == null || title.isEmpty || title.toLowerCase() == 'yupptv') {
-        final slugMatch = RegExp(r'/channels/([^/]+)').firstMatch(uri.path);
-        if (slugMatch != null) {
-          final cleanSlug = slugMatch.group(1)!.replaceAll('-', ' ');
-          title = cleanSlug
-              .split(' ')
-              .map(
-                (w) => w.isNotEmpty
-                    ? '${w[0].toUpperCase()}${w.substring(1)}'
-                    : '',
-              )
-              .join(' ');
-        } else {
-          title = _generateTitleFromUrl(uri);
-        }
-      }
-
-      // 2. Poster / Logo URL
-      String? thumbnail =
-          _extractTag(body, r'property="og:image"\s+content="([^"]+)"') ??
-          _extractTag(body, r'<img[^>]+src="([^"]+yupptv[^"]+)"');
-
-      if (thumbnail != null && thumbnail.isNotEmpty) {
-        thumbnail = cleanUrl(thumbnail);
-        if (thumbnail.startsWith('//')) thumbnail = 'https:$thumbnail';
-      }
-
-      // 3. M3U8 Stream URL
-      String? streamUrl;
-      if (body.isNotEmpty) {
-        final m3u8Match =
-            RegExp(
-              "https?://[^\\s\"'<>]+yuppcdn[^\\s\"'<>]+\\.(?:m3u8|mp4)[^\\s\"'<>]*",
-              caseSensitive: false,
-            ).firstMatch(body) ??
-            RegExp(
-              "https?://[^\\s\"'<>]+\\.(?:m3u8|mp4)[^\\s\"'<>]*",
-              caseSensitive: false,
-            ).firstMatch(body);
-
-        if (m3u8Match != null) {
-          streamUrl = cleanUrl(m3u8Match.group(0)!);
-        }
-      }
-
-      if (streamUrl == null && rawUrl.toLowerCase().contains('.m3u8')) {
-        streamUrl = rawUrl;
-      }
-
-      return ExtractionResult(
-        success: streamUrl != null && streamUrl.isNotEmpty,
-        extractedMp4Url: streamUrl,
-        title: title,
-        thumbnailUrl: thumbnail ?? '',
-        category: 'Live TV / News',
-        message: "YuppTV Live Channel Extracted Successfully!",
-      );
-    } catch (e) {
-      return ExtractionResult(
-        success: false,
-        message: "Failed to extract YuppTV channel: $e",
-      );
-    }
+    return YuppTVExtractor.extract(rawUrl, uri);
   }
 
   /// Detect if URL is an Instagram URL (Reel/Post/Video/Share)
@@ -4223,7 +4125,36 @@ class UrlExtractorService {
 
   /// Main method to extract direct video (MP4/M3U8) URL, title, and thumbnail from any web link
   static Future<ExtractionResult> extractMediaUrl(String rawUrl) async {
-    final result = await _extractMediaUrlInternal(rawUrl);
+    ExtractionResult result = await _extractMediaUrlInternal(rawUrl);
+
+    // If duration or videoUploadDate are missing, attempt lightweight HTML metadata fetch fallback
+    if (result.success && (result.duration == null || result.videoUploadDate == null)) {
+      try {
+        final cleanRaw = rawUrl.trim();
+        final uri = Uri.parse(cleanRaw.startsWith('http') ? cleanRaw : 'https://$cleanRaw');
+        final res = await http.get(uri, headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+          'Referer': 'https://${uri.host}/',
+          'Cookie': 'platform=pc; ageVerified=1; age_verified=1; disclaimer=1; IS_MOBILE=0',
+        }).timeout(const Duration(seconds: 4));
+        if (res.statusCode == 200 && res.body.trim().isNotEmpty) {
+          final body = res.body;
+          final dur = result.duration ?? extractDurationFromHtml(body);
+          final uDate = result.videoUploadDate ?? extractUploadDateFromHtml(body);
+          result = ExtractionResult(
+            success: result.success,
+            extractedMp4Url: result.extractedMp4Url,
+            qualities: result.qualities,
+            title: result.title,
+            thumbnailUrl: result.thumbnailUrl,
+            category: result.category,
+            duration: dur,
+            videoUploadDate: uDate,
+            message: result.message,
+          );
+        }
+      } catch (_) {}
+    }
 
     // Guarantee that re-extracted or extracted thumbnail URLs NEVER EXPIRES
     // (Sanitize token hashes + Upload to Cloudflare R2 bucket for Adult/Pornhub links)
@@ -4248,6 +4179,8 @@ class UrlExtractorService {
           title: result.title,
           thumbnailUrl: permanentThumb,
           category: result.category,
+          duration: result.duration,
+          videoUploadDate: result.videoUploadDate,
           message: result.message,
         );
       }
@@ -5734,6 +5667,9 @@ class UrlExtractorService {
           _extractTag(body, r'"videoUrl"\s*:\s*"(https?://[^"]+\.mp4[^"]*)"');
     }
 
+    final String? duration = body.isNotEmpty ? extractDurationFromHtml(body) : null;
+    final String? uploadDate = body.isNotEmpty ? extractUploadDateFromHtml(body) : null;
+
     if (streamUrl != null && streamUrl.isNotEmpty) {
       return ExtractionResult(
         success: true,
@@ -5741,6 +5677,8 @@ class UrlExtractorService {
         title: title,
         thumbnailUrl: thumbnail,
         category: '18+ / Adult',
+        duration: duration,
+        videoUploadDate: uploadDate,
         message: 'xHamster / xhopen HLS stream extracted successfully!',
       );
     }
@@ -5750,6 +5688,8 @@ class UrlExtractorService {
       title: title,
       thumbnailUrl: thumbnail,
       category: '18+ / Adult',
+      duration: duration,
+      videoUploadDate: uploadDate,
       message: 'xHamster / xhopen: Direct stream extraction in progress...',
     );
   }
@@ -5896,5 +5836,126 @@ class UrlExtractorService {
       title: _generateTitleFromUrl(uri),
       message: 'Could not extract HDMovies content.',
     );
+  }
+
+  /// Converts ISO 8601 duration format (PT1H30M15S, PT15M30S, PT4M5S) or seconds (900) to readable time format (1:30:15, 15:30, 4:05)
+  static String? parseIsoDuration(String text) {
+    final clean = text.trim();
+    if (clean.isEmpty) return null;
+
+    if (RegExp(r'^\d+$').hasMatch(clean)) {
+      final totalSecs = int.tryParse(clean) ?? 0;
+      if (totalSecs <= 0) return null;
+      final hours = totalSecs ~/ 3600;
+      final mins = (totalSecs % 3600) ~/ 60;
+      final secs = totalSecs % 60;
+      if (hours > 0) {
+        return "$hours:${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}";
+      }
+      return "${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}";
+    }
+
+    if (RegExp(r'^\d{1,2}:\d{2}(?::\d{2})?$').hasMatch(clean)) {
+      return clean;
+    }
+
+    final isoRegex = RegExp(r'^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$', caseSensitive: false);
+    final match = isoRegex.firstMatch(clean);
+    if (match != null) {
+      final hours = int.tryParse(match.group(1) ?? '0') ?? 0;
+      final mins = int.tryParse(match.group(2) ?? '0') ?? 0;
+      final secs = int.tryParse(match.group(3) ?? '0') ?? 0;
+
+      if (hours == 0 && mins == 0 && secs == 0) return null;
+
+      if (hours > 0) {
+        return "$hours:${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}";
+      }
+      return "${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}";
+    }
+
+    return null;
+  }
+
+  /// Extracts duration from HTML body using Schema.org JSON-LD, OpenGraph meta, and KVS duration tags
+  static String? extractDurationFromHtml(String body) {
+    if (body.trim().isEmpty) return null;
+
+    final jsonLdMatch = RegExp(r'"duration"\s*:\s*"(PT[^"]+|\d+)"', caseSensitive: false).firstMatch(body);
+    if (jsonLdMatch != null) {
+      final parsed = parseIsoDuration(jsonLdMatch.group(1)!);
+      if (parsed != null) return parsed;
+    }
+
+    final metaMatch = RegExp(r'<meta\s+[^>]*(?:property|name|itemprop)="[^"]*(?:video:duration|duration)"[^>]*content="([^"]+)"', caseSensitive: false).firstMatch(body) ??
+        RegExp(r'<meta\s+[^>]*content="([^"]+)"[^>]*(?:property|name|itemprop)="[^"]*(?:video:duration|duration)"', caseSensitive: false).firstMatch(body);
+    if (metaMatch != null) {
+      final parsed = parseIsoDuration(metaMatch.group(1)!);
+      if (parsed != null) return parsed;
+    }
+
+    final htmlTagMatch = RegExp(r'<(?:span|div|em|p|td|li)[^>]*class="[^"]*duration[^"]*"[^>]*>\s*(\d{1,2}:\d{2}(?::\d{2})?)\s*</', caseSensitive: false).firstMatch(body) ??
+        RegExp('duration\\s*:\\s*["\'](\\d{1,2}:\\d{2}(?::\\d{2})?)["\']', caseSensitive: false).firstMatch(body);
+    if (htmlTagMatch != null) {
+      return htmlTagMatch.group(1)!.trim();
+    }
+
+    return null;
+  }
+
+  /// Extracts original upload / published date from HTML body using Schema.org JSON-LD, OpenGraph, window.initials, and Meta tags
+  static String? extractUploadDateFromHtml(String body) {
+    if (body.trim().isEmpty) return null;
+
+    final jsonLdMatch = RegExp(r'"(?:uploadDate|datePublished|dateCreated|created|createdDate|created_at)"\s*:\s*"?([^",\s}]+)"?', caseSensitive: false).firstMatch(body);
+    if (jsonLdMatch != null) {
+      final rawDate = jsonLdMatch.group(1)!.trim();
+      final formatted = _formatRawUploadDate(rawDate);
+      if (formatted != null) return formatted;
+    }
+
+    final metaMatch = RegExp(r'<meta\s+[^>]*(?:property|name|itemprop)="[^"]*(?:uploadDate|datePublished|published_time|release_date|upload-date)"[^>]*content="([^"]+)"', caseSensitive: false).firstMatch(body) ??
+        RegExp(r'<meta\s+[^>]*content="([^"]+)"[^>]*(?:property|name|itemprop)="[^"]*(?:uploadDate|datePublished|published_time|release_date|upload-date)"', caseSensitive: false).firstMatch(body);
+    if (metaMatch != null) {
+      final rawDate = metaMatch.group(1)!.trim();
+      final formatted = _formatRawUploadDate(rawDate);
+      if (formatted != null) return formatted;
+    }
+
+    final htmlTagMatch = RegExp(r'<(?:span|div|em|p|td|time)[^>]*(?:class|itemprop)="[^"]*(?:date|uploaded|added|time)[^"]*"[^>]*>(.*?)</', caseSensitive: false).firstMatch(body);
+    if (htmlTagMatch != null) {
+      final rawText = _cleanHtmlText(htmlTagMatch.group(1)!).replaceAll(RegExp(r'^(?:Added|Uploaded|Published|Date):\s*', caseSensitive: false), '').trim();
+      final formatted = _formatRawUploadDate(rawText);
+      if (formatted != null) return formatted;
+      if (rawText.isNotEmpty && rawText.length < 35 && !rawText.contains('<')) {
+        return rawText;
+      }
+    }
+
+    return null;
+  }
+
+  static String? _formatRawUploadDate(String raw) {
+    final clean = raw.trim();
+    if (clean.isEmpty) return null;
+
+    if (RegExp(r'^\d{10}$').hasMatch(clean)) {
+      final timestamp = int.tryParse(clean);
+      if (timestamp != null && timestamp > 1000000000) {
+        final dt = DateTime.fromMillisecondsSinceEpoch(timestamp * 1000);
+        final months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        return "${dt.day} ${months[dt.month - 1]} ${dt.year}";
+      }
+    }
+
+    try {
+      final dt = DateTime.tryParse(clean);
+      if (dt != null) {
+        final months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        return "${dt.day} ${months[dt.month - 1]} ${dt.year}";
+      }
+    } catch (_) {}
+    if (clean.length <= 30) return clean;
+    return null;
   }
 }

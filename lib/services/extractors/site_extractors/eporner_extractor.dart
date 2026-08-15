@@ -89,12 +89,25 @@ class EpornerExtractor {
       }
 
       if (streamUrl != null && streamUrl.isNotEmpty) {
+        String? duration;
+        String? uploadDate;
+
+        try {
+          final res = await http.get(uri, headers: headers).timeout(const Duration(seconds: 4));
+          if (res.statusCode == 200 && res.body.trim().isNotEmpty) {
+            duration = BaseExtractor.extractDurationFromHtml(res.body);
+            uploadDate = BaseExtractor.extractUploadDateFromHtml(res.body);
+          }
+        } catch (_) {}
+
         return ExtractionResult(
           success: true,
           extractedMp4Url: BaseExtractor.cleanUrl(streamUrl),
           title: title,
           thumbnailUrl: thumbnail ?? '',
           category: '18+ / Adult',
+          duration: duration,
+          videoUploadDate: uploadDate,
           message: 'Eporner video stream extracted successfully',
         );
       }

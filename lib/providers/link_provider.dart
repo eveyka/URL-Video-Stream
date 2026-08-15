@@ -38,14 +38,25 @@ class LinkProvider extends ChangeNotifier {
     _firestoreService.getPublicLinksStream().listen((firestoreLinks) {
       final List<LinkModel> newList = List<LinkModel>.from(firestoreLinks);
 
+      // Deduplicate by normalized URL
+      final List<LinkModel> uniqueList = [];
+      final Set<String> seenUrls = {};
+      for (final item in newList) {
+        final norm = _normalizeUrlForComparison(item.originalUrl);
+        final key = norm.isNotEmpty ? norm : item.id;
+        if (!seenUrls.contains(key)) {
+          seenUrls.add(key);
+          uniqueList.add(item);
+        }
+      }
+
       if (_publicLinks.isEmpty) {
         // Initial app startup: shuffle once for fresh experience
-        newList.shuffle();
-        _publicLinks = newList;
+        uniqueList.shuffle();
+        _publicLinks = uniqueList;
       } else {
         // Preserve stable order during real-time updates!
-        // Keep existing items in their current order, and insert any new items at top.
-        final Map<String, LinkModel> newMap = {for (var item in newList) item.id: item};
+        final Map<String, LinkModel> newMap = {for (var item in uniqueList) item.id: item};
         
         final List<LinkModel> updatedList = [];
         final Set<String> processedIds = {};
@@ -59,7 +70,7 @@ class LinkProvider extends ChangeNotifier {
         }
 
         // Prepend any brand new links added to Firestore
-        for (var item in newList) {
+        for (var item in uniqueList) {
           if (!processedIds.contains(item.id)) {
             updatedList.insert(0, item);
           }
@@ -71,12 +82,32 @@ class LinkProvider extends ChangeNotifier {
     });
 
     _firestoreService.getUserUploadedLinksStream(currentUserId).listen((docs) {
-      _uploadedLinks = docs;
+      final List<LinkModel> uniqueList = [];
+      final Set<String> seenUrls = {};
+      for (final link in docs) {
+        final norm = _normalizeUrlForComparison(link.originalUrl);
+        final key = norm.isNotEmpty ? norm : link.id;
+        if (!seenUrls.contains(key)) {
+          seenUrls.add(key);
+          uniqueList.add(link);
+        }
+      }
+      _uploadedLinks = uniqueList;
       notifyListeners();
     });
 
     _firestoreService.getUserSavedLinksStream(currentUserId).listen((docs) {
-      _savedLinks = docs.where((l) => l.isSavedBy(currentUserId)).toList();
+      final List<LinkModel> uniqueList = [];
+      final Set<String> seenUrls = {};
+      for (final link in docs.where((l) => l.isSavedBy(currentUserId))) {
+        final norm = _normalizeUrlForComparison(link.originalUrl);
+        final key = norm.isNotEmpty ? norm : link.id;
+        if (!seenUrls.contains(key)) {
+          seenUrls.add(key);
+          uniqueList.add(link);
+        }
+      }
+      _savedLinks = uniqueList;
       notifyListeners();
     });
 
@@ -156,6 +187,7 @@ class LinkProvider extends ChangeNotifier {
   }
 
   /// Check if a URL has already been saved or uploaded by the user
+  /// Check if a URL has already been saved or uploaded by the user
   bool isUrlAlreadySaved(String url, {String? mp4Url}) {
     return getExistingLink(url, mp4Url: mp4Url) != null;
   }
@@ -180,10 +212,7 @@ class LinkProvider extends ChangeNotifier {
       return false;
     }
 
-    for (final link in _uploadedLinks) {
-      if (matches(link)) return link;
-    }
-    for (final link in _savedLinks) {
+    for (final link in allRawLinks) {
       if (matches(link)) return link;
     }
     return null;
@@ -192,27 +221,71 @@ class LinkProvider extends ChangeNotifier {
   static String _normalizeUrlForComparison(String rawUrl) {
     if (rawUrl.trim().isEmpty) return '';
     try {
-      final uri = Uri.parse(rawUrl.trim().toLowerCase());
-      String path = uri.path.replaceAll(RegExp(r'/$'), '');
+      String clean = rawUrl.trim().toLowerCase();
+      clean = clean.split('#').first.replaceAll(RegExp(r'/+$'), '');
+
+      final uri = Uri.parse(clean);
+      final host = uri.host.replaceFirst(RegExp(r'^(?:www\.|m\.)'), '');
+      String path = uri.path.replaceAll(RegExp(r'/+$'), '');
 
       // Pornhub URLs: normalize by viewkey query param
-      if (uri.host.contains('pornhub')) {
+      if (host.contains('pornhub')) {
         final vk = uri.queryParameters['viewkey'];
         if (vk != null && vk.isNotEmpty) {
-          return 'pornhub_viewkey_$vk';
+          return 'pornhub_vk_$vk';
         }
       }
       // YouTube URLs: normalize by video ID
-      if (uri.host.contains('youtube') || uri.host.contains('youtu.be')) {
+      if (host.contains('youtube') || host.contains('youtu.be')) {
         final v = uri.queryParameters['v'];
         if (v != null && v.isNotEmpty) {
           return 'youtube_v_$v';
         }
+        final ytShortsMatch = RegExp(r'/(?:shorts|embed|v)/([a-zA-Z0-9_-]+)').firstMatch(path);
+        if (ytShortsMatch != null) {
+          return 'youtube_v_${ytShortsMatch.group(1)}';
+        }
+        if (host.contains('youtu.be')) {
+          final id = path.replaceFirst('/', '');
+          if (id.isNotEmpty) return 'youtube_v_$id';
+        }
       }
 
-      return '${uri.host}$path';
+      // XVideos: normalize by video ID
+      if (host.contains('xvideos')) {
+        final xvMatch = RegExp(r'video(\d+)').firstMatch(path);
+        if (xvMatch != null) return 'xvideos_id_${xvMatch.group(1)}';
+      }
+
+      // IndianSexStories: normalize by URL path slug
+      if (host.contains('indiansexstories')) {
+        final segments = path.split('/').where((s) => s.isNotEmpty).toList();
+        final slug = segments.isNotEmpty ? segments.last : path;
+        return 'indiansexstories_$slug';
+      }
+
+      // Generic normalization: strip tracking query params
+      final allowedParams = <String, String>{};
+      uri.queryParameters.forEach((key, value) {
+        final kLower = key.toLowerCase();
+        if (!kLower.startsWith('utm_') &&
+            kLower != 'ref' &&
+            kLower != 'fbclid' &&
+            kLower != 'igshid' &&
+            kLower != 'feature' &&
+            kLower != 's' &&
+            kLower != 't') {
+          allowedParams[key] = value;
+        }
+      });
+
+      final sortedQuery = allowedParams.entries.toList()
+        ..sort((a, b) => a.key.compareTo(b.key));
+      final queryString = sortedQuery.map((e) => '${e.key}=${e.value}').join('&');
+
+      return '$host$path${queryString.isNotEmpty ? '?$queryString' : ''}';
     } catch (_) {
-      return rawUrl.trim().toLowerCase().replaceAll(RegExp(r'/$'), '');
+      return rawUrl.trim().toLowerCase().replaceAll(RegExp(r'/+$'), '');
     }
   }
 
@@ -250,6 +323,20 @@ class LinkProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      final existing = getExistingLink(link.originalUrl, mp4Url: link.extractedMp4Url);
+      if (existing != null) {
+        final updated = existing.copyWith(
+          title: (link.title.isNotEmpty && link.title != 'Saved Video Link' && link.title != 'Untitled Link') ? link.title : existing.title,
+          extractedMp4Url: (link.extractedMp4Url != null && link.extractedMp4Url!.isNotEmpty) ? link.extractedMp4Url : existing.extractedMp4Url,
+          thumbnailUrl: link.thumbnailUrl.isNotEmpty ? link.thumbnailUrl : existing.thumbnailUrl,
+          isPublic: link.isPublic || existing.isPublic,
+        );
+        await updateLink(updated);
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      }
+
       _uploadedLinks.insert(0, link);
       if (link.isPublic) {
         _publicLinks.insert(0, link);

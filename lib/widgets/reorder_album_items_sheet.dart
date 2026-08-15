@@ -235,25 +235,84 @@ class _ReorderAlbumItemsSheetState extends State<ReorderAlbumItemsSheet>
             // Tab Bar
             Container(
               margin: const EdgeInsets.symmetric(horizontal: 16),
-              height: 44,
+              height: 48,
+              padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.glassBorder),
+                color: const Color(0xFF161922),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.glassBorder, width: 1),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.35),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
               child: TabBar(
                 controller: _tabController,
+                dividerColor: Colors.transparent,
+                indicatorSize: TabBarIndicatorSize.tab,
+                indicatorPadding: EdgeInsets.zero,
                 indicator: BoxDecoration(
-                  color: AppColors.primary,
+                  gradient: const LinearGradient(
+                    colors: [AppColors.primary, AppColors.primaryLight],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
                   borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.45),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
                 ),
                 labelColor: Colors.white,
                 unselectedLabelColor: AppColors.textMuted,
-                labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+                unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
                 tabs: [
-                  Tab(text: "📁 Folders (${_orderedSubAlbums.length})"),
-                  Tab(text: "🎬 Videos (${_orderedVideos.length})"),
-                  Tab(text: "🖼️ Photos (${_orderedImages.length})"),
+                  Tab(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.folder_copy_rounded, size: 14),
+                          const SizedBox(width: 5),
+                          Text("Folders (${_orderedSubAlbums.length})"),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Tab(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.movie_creation_rounded, size: 14),
+                          const SizedBox(width: 5),
+                          Text("Videos (${_orderedVideos.length})"),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Tab(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.photo_library_rounded, size: 14),
+                          const SizedBox(width: 5),
+                          Text("Photos (${_orderedImages.length})"),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -317,17 +376,30 @@ class _ReorderAlbumItemsSheetState extends State<ReorderAlbumItemsSheet>
 
   Widget _buildSubAlbumsTab() {
     if (_orderedSubAlbums.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24.0),
-          child: Column(
+      return Center(
+        child: Container(
+          margin: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+          decoration: BoxDecoration(
+            color: const Color(0xFF161922),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.glassBorder),
+          ),
+          child: const Column(
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.folder_open_rounded, size: 52, color: AppColors.textMuted),
+              Icon(Icons.folder_off_rounded, size: 48, color: Colors.amber),
               SizedBox(height: 12),
               Text(
-                "No Sub-Albums inside this album",
-                style: TextStyle(color: AppColors.textMuted, fontSize: 13.5, fontWeight: FontWeight.w500),
+                "No Sub-Albums in this Album",
+                style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+              ),
+              SizedBox(height: 6),
+              Text(
+                "Create sub-albums inside this album to reorder their sequence here.",
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.textMuted, fontSize: 12),
               ),
             ],
           ),
@@ -482,17 +554,30 @@ class _ReorderAlbumItemsSheetState extends State<ReorderAlbumItemsSheet>
 
   Widget _buildVideosTab() {
     if (_orderedVideos.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24.0),
-          child: Column(
+      return Center(
+        child: Container(
+          margin: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+          decoration: BoxDecoration(
+            color: const Color(0xFF161922),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.glassBorder),
+          ),
+          child: const Column(
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.movie_creation_outlined, size: 52, color: AppColors.textMuted),
+              Icon(Icons.video_library_rounded, size: 48, color: AppColors.primaryLight),
               SizedBox(height: 12),
               Text(
-                "No videos inside this album",
-                style: TextStyle(color: AppColors.textMuted, fontSize: 13.5, fontWeight: FontWeight.w500),
+                "No Videos in this Album",
+                style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+              ),
+              SizedBox(height: 6),
+              Text(
+                "Add videos to this album to reorder their sequence here.",
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.textMuted, fontSize: 12),
               ),
             ],
           ),
@@ -667,17 +752,30 @@ class _ReorderAlbumItemsSheetState extends State<ReorderAlbumItemsSheet>
 
   Widget _buildImagesTab() {
     if (_orderedImages.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24.0),
-          child: Column(
+      return Center(
+        child: Container(
+          margin: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+          decoration: BoxDecoration(
+            color: const Color(0xFF161922),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.glassBorder),
+          ),
+          child: const Column(
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.photo_library_outlined, size: 52, color: AppColors.textMuted),
+              Icon(Icons.photo_library_rounded, size: 48, color: AppColors.success),
               SizedBox(height: 12),
               Text(
-                "No photos inside this album",
-                style: TextStyle(color: AppColors.textMuted, fontSize: 13.5, fontWeight: FontWeight.w500),
+                "No Photos in this Album",
+                style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+              ),
+              SizedBox(height: 6),
+              Text(
+                "Add photos to this album to reorder their sequence here.",
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.textMuted, fontSize: 12),
               ),
             ],
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import '../models/album_model.dart';
 import '../models/link_model.dart';
 import '../providers/link_provider.dart';
 import '../services/r2_storage_service.dart';
@@ -38,6 +39,14 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
   late TextEditingController _urlController;
   late TextEditingController _descController;
   late TextEditingController _thumbnailController;
+  final _albumSearchController = TextEditingController();
+
+  static const List<String> _alphabets = [
+    'All', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M',
+    'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', '#'
+  ];
+  String _selectedAlbumAlphabet = 'All';
+
   late String _selectedCategory;
   late bool _isPublic;
   String? _selectedAlbumId;
@@ -45,6 +54,8 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
   bool _isSaving = false;
   bool _isUploadingThumbnail = false;
   bool _isExtractingImage = false;
+  String? _extractedDuration;
+  String? _extractedUploadDate;
 
   @override
   void initState() {
@@ -60,6 +71,8 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
     _isPublic = widget.link.isPublic;
     _selectedAlbumId = widget.link.albumId;
     _selectedAlbumName = widget.link.albumName;
+    _extractedDuration = widget.link.duration;
+    _extractedUploadDate = widget.link.videoUploadDate;
   }
 
   Future<void> _extractImageFromPastedUrl([String? targetUrl]) async {
@@ -132,7 +145,126 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
     _urlController.dispose();
     _descController.dispose();
     _thumbnailController.dispose();
+    _albumSearchController.dispose();
     super.dispose();
+  }
+
+  /// Builds a selectable album tile with thumbnail cover preview
+  Widget _buildAlbumTile({
+    required bool isSelected,
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required String subtitle,
+    required String? badgeLabel,
+    required Color? badgeColor,
+    String? coverUrl,
+    required VoidCallback onTap,
+  }) {
+    final hasCover = coverUrl != null && coverUrl.trim().isNotEmpty;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        height: 54,
+        margin: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? AppColors.primary.withValues(alpha: 0.14)
+              : AppColors.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelected ? AppColors.primaryLight : AppColors.glassBorder,
+            width: isSelected ? 1.5 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(9),
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: iconColor.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: hasCover
+                    ? Image.network(
+                        coverUrl.trim(),
+                        headers: AppConstants.imageHeaders,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Center(
+                          child: Icon(icon, color: iconColor, size: 18),
+                        ),
+                      )
+                    : Center(
+                        child: Icon(icon, color: iconColor, size: 18),
+                      ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        color: AppColors.textMuted, fontSize: 10.5),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            if (isSelected)
+              Container(
+                width: 20,
+                height: 20,
+                decoration: const BoxDecoration(
+                  color: AppColors.primaryLight,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.check_rounded,
+                    color: Colors.white, size: 12),
+              )
+            else if (badgeLabel != null && badgeColor != null)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: badgeColor.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(5),
+                  border: Border.all(color: badgeColor.withValues(alpha: 0.4)),
+                ),
+                child: Text(
+                  badgeLabel,
+                  style: TextStyle(
+                    color: badgeColor,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _pickAndUploadThumbnail() async {
@@ -206,6 +338,12 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
       if (result.title != null && result.title!.isNotEmpty && _titleController.text.trim().isEmpty) {
         _titleController.text = result.title!;
       }
+      if (result.duration != null && result.duration!.isNotEmpty) {
+        _extractedDuration = result.duration;
+      }
+      if (result.videoUploadDate != null && result.videoUploadDate!.isNotEmpty) {
+        _extractedUploadDate = result.videoUploadDate;
+      }
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -272,6 +410,8 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
       extractedMp4Url: urlChanged ? null : widget.link.extractedMp4Url,
       hasCustomThumbnail: isCustomThumb,
       hasCustomTitle: isCustomTitle,
+      duration: _extractedDuration ?? widget.link.duration,
+      videoUploadDate: _extractedUploadDate ?? widget.link.videoUploadDate,
     );
 
     final linkProvider = context.read<LinkProvider>();
@@ -640,7 +780,7 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
             ),
             const SizedBox(height: 14),
 
-            // Album Selection Dropdown
+            // Album Selection Section
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -648,8 +788,8 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
                   "Album / Collection",
                   style: TextStyle(
                     color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13.5,
                   ),
                 ),
                 GestureDetector(
@@ -680,90 +820,210 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
-            Consumer<AlbumProvider>(
-              builder: (context, albumProvider, child) {
-                final albums = albumProvider.userAlbums;
-                return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.glassBorder),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String?>(
-                      value: _selectedAlbumId,
-                      hint: const Text(
-                        "Select Album (Optional)",
-                        style: TextStyle(color: AppColors.textMuted, fontSize: 13),
-                      ),
-                      isExpanded: true,
-                      dropdownColor: AppColors.surface,
-                      items: [
-                        const DropdownMenuItem<String?>(
-                          value: null,
-                          child: Text("None (Uncategorized)",
-                              style: TextStyle(color: AppColors.textMuted)),
+            const SizedBox(height: 8),
+
+            // 🔍 Compact Album Search Bar & A-Z Index Strip Container
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.glassBorder),
+              ),
+              child: Column(
+                children: [
+                  // 1. Compact Search Field
+                  SizedBox(
+                    height: 36,
+                    child: TextField(
+                      controller: _albumSearchController,
+                      onChanged: (_) => setState(() {}),
+                      style: const TextStyle(color: Colors.white, fontSize: 12.5),
+                      decoration: InputDecoration(
+                        hintText: "Search album collection by title...",
+                        hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                        prefixIcon: const Icon(Icons.search_rounded, color: AppColors.primaryLight, size: 18),
+                        suffixIcon: _albumSearchController.text.isNotEmpty
+                            ? GestureDetector(
+                                onTap: () {
+                                  _albumSearchController.clear();
+                                  setState(() {});
+                                },
+                                child: const Icon(Icons.clear_rounded, color: AppColors.textMuted, size: 16),
+                              )
+                            : null,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 10),
+                        filled: true,
+                        fillColor: AppColors.surface,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide.none,
                         ),
-                        ...albums.map((alb) => DropdownMenuItem<String?>(
-                              value: alb.id,
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    alb.isPublic
-                                        ? Icons.folder_shared_rounded
-                                        : Icons.folder_special_rounded,
-                                    color: alb.isPublic
-                                        ? AppColors.primaryLight
-                                        : AppColors.warningYellow,
-                                    size: 18,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      alb.title,
-                                      style: const TextStyle(
-                                          color: AppColors.textPrimary),
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: (alb.isPublic
-                                              ? AppColors.primaryLight
-                                              : AppColors.warningYellow)
-                                          .withValues(alpha: 0.2),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Text(
-                                      alb.isPublic ? "Public" : "Private",
-                                      style: TextStyle(
-                                        color: alb.isPublic
-                                            ? AppColors.primaryLight
-                                            : AppColors.warningYellow,
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+
+                  // 2. A-Z Alphabet Filter Quick Chips
+                  SizedBox(
+                    height: 28,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _alphabets.length,
+                      itemBuilder: (context, index) {
+                        final letter = _alphabets[index];
+                        final isSelected = _selectedAlbumAlphabet == letter;
+                        return GestureDetector(
+                          onTap: () => setState(() => _selectedAlbumAlphabet = letter),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            margin: const EdgeInsets.only(right: 5),
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: isSelected ? AppColors.primaryLight : AppColors.surface,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: isSelected ? AppColors.primaryLight : AppColors.glassBorder,
                               ),
-                            )),
-                      ],
-                      onChanged: (val) {
-                        setState(() {
-                          _selectedAlbumId = val;
-                          if (val != null) {
-                            final album = albumProvider.getAlbumById(val);
-                            _selectedAlbumName = album?.title;
-                          } else {
-                            _selectedAlbumName = null;
-                          }
-                        });
+                            ),
+                            child: Text(
+                              letter,
+                              style: TextStyle(
+                                color: isSelected ? Colors.white : AppColors.textSecondary,
+                                fontSize: 11,
+                                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        );
                       },
                     ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+
+            // 📂 Filtered Album Tile List (Limited height container for dialogs)
+            Consumer<AlbumProvider>(
+              builder: (context, albumProvider, child) {
+                final allAlbums = albumProvider.userAlbums;
+                final query = _albumSearchController.text.trim().toLowerCase();
+
+                // Filter logic: Search Query + Alphabet Filter
+                List<AlbumModel> filteredAlbums = allAlbums;
+                if (query.isNotEmpty) {
+                  filteredAlbums = filteredAlbums.where((alb) {
+                    return alb.title.toLowerCase().contains(query) ||
+                        alb.description.toLowerCase().contains(query);
+                  }).toList();
+                }
+                if (_selectedAlbumAlphabet != 'All') {
+                  if (_selectedAlbumAlphabet == '#') {
+                    filteredAlbums = filteredAlbums.where((alb) {
+                      final first = alb.title.trim().isEmpty ? '' : alb.title.trim()[0];
+                      return !RegExp(r'[a-zA-Z]').hasMatch(first);
+                    }).toList();
+                  } else {
+                    filteredAlbums = filteredAlbums.where((alb) {
+                      return alb.title
+                          .trim()
+                          .toLowerCase()
+                          .startsWith(_selectedAlbumAlphabet.toLowerCase());
+                    }).toList();
+                  }
+                }
+
+                final List<Widget> tileWidgets = [];
+
+                // Always show "None (Uncategorized)" tile when no filter or if it matches search
+                if (query.isEmpty && _selectedAlbumAlphabet == 'All') {
+                  tileWidgets.add(
+                    _buildAlbumTile(
+                      isSelected: _selectedAlbumId == null,
+                      icon: Icons.folder_off_rounded,
+                      iconColor: AppColors.textMuted,
+                      title: "None (Uncategorized)",
+                      subtitle: "Save without adding to any album",
+                      badgeLabel: null,
+                      badgeColor: null,
+                      coverUrl: null,
+                      onTap: () => setState(() {
+                        _selectedAlbumId = null;
+                        _selectedAlbumName = null;
+                      }),
+                    ),
+                  );
+                }
+
+                if (filteredAlbums.isEmpty) {
+                  tileWidgets.add(
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: AppColors.background.withValues(alpha: 0.5),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        allAlbums.isEmpty
+                            ? "No albums created yet. Tap '+ Create Album' above."
+                            : "No albums match '${query.isNotEmpty ? query : _selectedAlbumAlphabet}'",
+                        style: const TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  );
+                } else {
+                  final linkProvider = Provider.of<LinkProvider>(context, listen: false);
+                  final allLinks = linkProvider.allRawLinks;
+                  for (final alb in filteredAlbums) {
+                    final isSelected = _selectedAlbumId == alb.id;
+                    final cover = alb.getEffectiveCoverUrl(allLinks);
+                    tileWidgets.add(
+                      _buildAlbumTile(
+                        isSelected: isSelected,
+                        icon: alb.isPaid
+                            ? Icons.workspace_premium_rounded
+                            : alb.isPublic
+                                ? Icons.folder_shared_rounded
+                                : Icons.folder_special_rounded,
+                        iconColor: alb.isPaid
+                            ? Colors.amber
+                            : alb.isPublic
+                                ? AppColors.primaryLight
+                                : AppColors.warningYellow,
+                        title: alb.title,
+                        subtitle: alb.description.isNotEmpty
+                            ? alb.description
+                            : "${alb.linkIds.length} videos • ${alb.isPublic ? 'Public' : 'Private'}",
+                        badgeLabel: alb.isPaid
+                            ? "₹${alb.price.toStringAsFixed(0)}"
+                            : alb.isPublic
+                                ? "PUBLIC"
+                                : "PRIVATE",
+                        badgeColor: alb.isPaid
+                            ? Colors.amber
+                            : alb.isPublic
+                                ? AppColors.primaryLight
+                                : AppColors.warningYellow,
+                        coverUrl: cover,
+                        onTap: () => setState(() {
+                          _selectedAlbumId = alb.id;
+                          _selectedAlbumName = alb.title;
+                        }),
+                      ),
+                    );
+                  }
+                }
+
+                return ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 220),
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: tileWidgets,
                   ),
                 );
               },

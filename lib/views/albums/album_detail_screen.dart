@@ -47,6 +47,9 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
   late AlbumModel _currentAlbum;
   late Future<List<LinkModel>> _fetchLinksFuture;
   late Future<List<AlbumModel>> _subAlbumsFuture;
+  final ScrollController _scrollController = ScrollController();
+  final TextEditingController _albumSearchController = TextEditingController();
+  String _albumSearchQuery = '';
   int _selectedCategoryFilter = 0; // 0 = All, 1 = Sub Albums, 2 = Videos, 3 = Images
   bool _isBriefLoading = true;
   int _visibleSubAlbumsLimit = 4;
@@ -56,6 +59,248 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
   bool _isLoadingMoreVideos = false;
   bool _isLoadingMoreImages = false;
 
+  String _currentSortMode = 'default';
+  bool _isBatchLoading = false;
+  int _totalSubAlbumsCount = 0;
+  int _totalVideosCount = 0;
+  int _totalImagesCount = 0;
+
+  int _parseDurationSeconds(String? dur) {
+    if (dur == null || dur.trim().isEmpty) return 0;
+    final parts = dur.trim().split(':').map((p) => int.tryParse(p) ?? 0).toList();
+    if (parts.length == 3) {
+      return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    } else if (parts.length == 2) {
+      return parts[0] * 60 + parts[1];
+    } else if (parts.length == 1) {
+      return parts[0];
+    }
+    return 0;
+  }
+
+  bool _hasMoreToLoad() {
+    return _visibleSubAlbumsLimit < _totalSubAlbumsCount ||
+        _visibleVideosLimit < _totalVideosCount ||
+        _visibleImagesLimit < _totalImagesCount;
+  }
+
+  void _onScroll() {
+    if (_scrollController.hasClients && !_isBatchLoading && _hasMoreToLoad()) {
+      final maxScroll = _scrollController.position.maxScrollExtent;
+      final currentScroll = _scrollController.position.pixels;
+      // When scrolling down near the bottom (within 350px of max extent), load next batch of +10 items smoothly
+      if (maxScroll - currentScroll <= 350) {
+        _loadNextBatch();
+      }
+    }
+  }
+
+  void _loadNextBatch() {
+    if (_isBatchLoading || !_hasMoreToLoad()) return;
+    _isBatchLoading = true;
+    setState(() {
+      _visibleSubAlbumsLimit += 10;
+      _visibleVideosLimit += 10;
+      _visibleImagesLimit += 10;
+    });
+
+    Future.delayed(const Duration(milliseconds: 300), () {
+      if (mounted) {
+        setState(() {
+          _isBatchLoading = false;
+        });
+      }
+    });
+  }
+
+  void _showSortFilterBottomSheet() {
+    final sortOptions = [
+      {
+        'id': 'default',
+        'title': 'Default (Owner Sequence)',
+        'subtitle': 'Original order set by album creator',
+        'icon': Icons.push_pin_rounded,
+        'color': AppColors.primaryLight,
+      },
+      {
+        'id': 'date_desc',
+        'title': 'Date (Newest First)',
+        'subtitle': 'Recently uploaded items at top',
+        'icon': Icons.calendar_month_rounded,
+        'color': Colors.cyanAccent,
+      },
+      {
+        'id': 'date_asc',
+        'title': 'Date (Oldest First)',
+        'subtitle': 'First uploaded items at top',
+        'icon': Icons.history_rounded,
+        'color': Colors.amberAccent,
+      },
+      {
+        'id': 'name_asc',
+        'title': 'Name (A to Z)',
+        'subtitle': 'Alphabetical title order',
+        'icon': Icons.sort_by_alpha_rounded,
+        'color': Colors.lightGreenAccent,
+      },
+      {
+        'id': 'name_desc',
+        'title': 'Name (Z to A)',
+        'subtitle': 'Reverse alphabetical title order',
+        'icon': Icons.sort_by_alpha_rounded,
+        'color': Colors.orangeAccent,
+      },
+      {
+        'id': 'duration_desc',
+        'title': 'Duration (Longest First)',
+        'subtitle': 'Longest videos at top',
+        'icon': Icons.timer_rounded,
+        'color': Colors.purpleAccent,
+      },
+      {
+        'id': 'duration_asc',
+        'title': 'Duration (Shortest First)',
+        'subtitle': 'Shortest videos at top',
+        'icon': Icons.shutter_speed_rounded,
+        'color': Colors.pinkAccent,
+      },
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surface,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctxState, setModalState) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.textMuted.withValues(alpha: 0.3),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.2),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.tune_rounded, color: AppColors.primaryLight, size: 20),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "Sort & Filter Album Items",
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          Text(
+                            "Default is owner defined sequence",
+                            style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: sortOptions.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (ctx, idx) {
+                      final opt = sortOptions[idx];
+                      final String id = opt['id'] as String;
+                      final String title = opt['title'] as String;
+                      final String subtitle = opt['subtitle'] as String;
+                      final IconData icon = opt['icon'] as IconData;
+                      final Color color = opt['color'] as Color;
+                      final bool isSelected = _currentSortMode == id;
+
+                      return GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _currentSortMode = id;
+                          });
+                          Navigator.pop(ctx);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? AppColors.primary.withValues(alpha: 0.2)
+                                : const Color(0xFF161922),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isSelected
+                                  ? AppColors.primaryLight
+                                  : AppColors.glassBorder,
+                              width: isSelected ? 1.2 : 0.8,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(icon, color: isSelected ? AppColors.primaryLight : color, size: 20),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      title,
+                                      style: TextStyle(
+                                        color: isSelected ? AppColors.primaryLight : AppColors.textPrimary,
+                                        fontSize: 14,
+                                        fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      subtitle,
+                                      style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (isSelected)
+                                const Icon(Icons.check_circle_rounded, color: AppColors.primaryLight, size: 20),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildFilterPillsBar(int subAlbumsCount, int videosCount, int imagesCount) {
     final filters = [
       {'id': 0, 'label': 'All', 'count': subAlbumsCount + videosCount + imagesCount, 'icon': Icons.apps_rounded},
@@ -64,92 +309,228 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
       {'id': 3, 'label': 'Images', 'count': imagesCount, 'icon': Icons.photo_library_rounded},
     ];
 
-    return Container(
-      height: 42,
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: filters.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          final f = filters[index];
-          final int id = f['id'] as int;
-          final String label = f['label'] as String;
-          final int count = f['count'] as int;
-          final IconData icon = f['icon'] as IconData;
-          final bool isSelected = _selectedCategoryFilter == id;
-
-          return GestureDetector(
-            onTap: () {
-              setState(() {
-                _selectedCategoryFilter = id;
-              });
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: isSelected ? AppColors.primary : AppColors.cardBg,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: isSelected
-                      ? AppColors.primaryLight
-                      : AppColors.glassBorder,
-                  width: isSelected ? 1.2 : 0.8,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // ── IN-ALBUM GLASSMORPHIC SEARCH BAR & SORT FILTER BUTTON ──────────────────
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF161922),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: _albumSearchQuery.isNotEmpty
+                          ? AppColors.primaryLight
+                          : AppColors.glassBorder,
+                      width: _albumSearchQuery.isNotEmpty ? 1.2 : 0.8,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: _albumSearchQuery.isNotEmpty
+                            ? AppColors.primary.withValues(alpha: 0.25)
+                            : Colors.black.withValues(alpha: 0.2),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.search_rounded,
+                        color: _albumSearchQuery.isNotEmpty ? AppColors.primaryLight : AppColors.textMuted,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextField(
+                          controller: _albumSearchController,
+                          onChanged: (val) {
+                            setState(() {
+                              _albumSearchQuery = val;
+                            });
+                          },
+                          style: const TextStyle(color: Colors.white, fontSize: 13.5),
+                          decoration: const InputDecoration(
+                            hintText: "Search items inside this album...",
+                            hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding: EdgeInsets.symmetric(vertical: 10),
+                          ),
+                        ),
+                      ),
+                      if (_albumSearchQuery.isNotEmpty)
+                        GestureDetector(
+                          onTap: () {
+                            _albumSearchController.clear();
+                            setState(() {
+                              _albumSearchQuery = '';
+                            });
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.15),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.close_rounded, color: Colors.white, size: 14),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-                boxShadow: isSelected
-                    ? [
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.4),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ]
-                    : [],
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    icon,
-                    size: 15,
-                    color: isSelected ? Colors.white : AppColors.primaryLight,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      color: isSelected ? Colors.white : AppColors.textPrimary,
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                      fontSize: 12.5,
+
+              const SizedBox(width: 8),
+
+              // 🚀 Glassmorphic Sort / Filter Button
+              GestureDetector(
+                onTap: _showSortFilterBottomSheet,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                  decoration: BoxDecoration(
+                    color: _currentSortMode != 'default'
+                        ? AppColors.primary.withValues(alpha: 0.25)
+                        : const Color(0xFF161922),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: _currentSortMode != 'default'
+                          ? AppColors.primaryLight
+                          : AppColors.glassBorder,
+                      width: _currentSortMode != 'default' ? 1.2 : 0.8,
                     ),
-                  ),
-                  if (count > 0) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? Colors.white.withValues(alpha: 0.25)
-                            : AppColors.primary.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(10),
+                    boxShadow: [
+                      BoxShadow(
+                        color: _currentSortMode != 'default'
+                            ? AppColors.primary.withValues(alpha: 0.3)
+                            : Colors.black.withValues(alpha: 0.2),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
                       ),
-                      child: Text(
-                        "$count",
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.swap_vert_rounded,
+                        color: _currentSortMode != 'default' ? AppColors.primaryLight : AppColors.textMuted,
+                        size: 20,
+                      ),
+                      if (_currentSortMode != 'default') ...[
+                        const SizedBox(width: 4),
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: const BoxDecoration(
+                            color: AppColors.primaryLight,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // ── CATEGORY FILTER PILLS ──────────────────────────────
+        Container(
+          height: 42,
+          margin: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: filters.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (context, index) {
+              final f = filters[index];
+              final int id = f['id'] as int;
+              final String label = f['label'] as String;
+              final int count = f['count'] as int;
+              final IconData icon = f['icon'] as IconData;
+              final bool isSelected = _selectedCategoryFilter == id;
+
+              return GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _selectedCategoryFilter = id;
+                  });
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: isSelected ? AppColors.primary : AppColors.cardBg,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: isSelected
+                          ? AppColors.primaryLight
+                          : AppColors.glassBorder,
+                      width: isSelected ? 1.2 : 0.8,
+                    ),
+                    boxShadow: isSelected
+                        ? [
+                            BoxShadow(
+                              color: AppColors.primary.withValues(alpha: 0.4),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ]
+                        : [],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        icon,
+                        size: 15,
+                        color: isSelected ? Colors.white : AppColors.primaryLight,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        label,
                         style: TextStyle(
-                          color: isSelected ? Colors.white : AppColors.primaryLight,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 10.5,
+                          color: isSelected ? Colors.white : AppColors.textPrimary,
+                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                          fontSize: 12.5,
                         ),
                       ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+                      if (count > 0) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? Colors.white.withValues(alpha: 0.25)
+                                : AppColors.primary.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            "$count",
+                            style: TextStyle(
+                              color: isSelected ? Colors.white : AppColors.primaryLight,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 10.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 
@@ -158,6 +539,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
     super.initState();
     _currentAlbum = widget.album;
     _isBriefLoading = true;
+    _scrollController.addListener(_onScroll);
 
     Future.delayed(const Duration(milliseconds: 400), () {
       if (mounted) {
@@ -183,6 +565,14 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
       }
       return links;
     });
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    _albumSearchController.dispose();
+    super.dispose();
   }
 
   void _refreshAlbumData() {
@@ -3682,6 +4072,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
 
           return SafeArea(
             child: CustomScrollView(
+              controller: _scrollController,
               cacheExtent: 1000.0,
               physics: const BouncingScrollPhysics(),
               slivers: [
@@ -4305,12 +4696,12 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
             FutureBuilder<List<AlbumModel>>(
               future: _subAlbumsFuture,
               builder: (context, subSnap) {
-                final albumProvider = context.watch<AlbumProvider>();
+                final albumProvider = context.read<AlbumProvider>();
                 final fetchedSubs = subSnap.data ?? [];
                 final providerSubs = albumProvider.getSubAlbums(_currentAlbum.id);
 
                 final Set<String> seenSubIds = {};
-                final List<AlbumModel> subAlbums = [];
+                List<AlbumModel> subAlbums = [];
                 for (final s in [...fetchedSubs, ...providerSubs]) {
                   if (!seenSubIds.contains(s.id)) {
                     seenSubIds.add(s.id);
@@ -4318,39 +4709,79 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                   }
                 }
 
-                final videoLinks = albumLinks.where((l) => !l.isImage).toList();
-                final imageLinks = albumLinks.where((l) => l.isImage).toList();
+                List<LinkModel> videoLinks = albumLinks.where((l) => !l.isImage).toList();
+                List<LinkModel> imageLinks = albumLinks.where((l) => l.isImage).toList();
 
-                // Respect custom sequence order set by owner/admin
-                if (_currentAlbum.subAlbumIds.isNotEmpty) {
-                  subAlbums.sort((a, b) {
-                    final aIdx = _currentAlbum.subAlbumIds.indexOf(a.id);
-                    final bIdx = _currentAlbum.subAlbumIds.indexOf(b.id);
-                    if (aIdx != -1 && bIdx != -1) return aIdx.compareTo(bIdx);
-                    if (aIdx != -1) return -1;
-                    if (bIdx != -1) return 1;
-                    return a.sortOrder.compareTo(b.sortOrder);
-                  });
+                _totalSubAlbumsCount = subAlbums.length;
+                _totalVideosCount = videoLinks.length;
+                _totalImagesCount = imageLinks.length;
+
+                if (_albumSearchQuery.trim().isNotEmpty) {
+                  final q = _albumSearchQuery.trim().toLowerCase();
+                  subAlbums = subAlbums.where((s) => s.title.toLowerCase().contains(q)).toList();
+                  videoLinks = videoLinks.where((l) => l.title.toLowerCase().contains(q) || l.category.toLowerCase().contains(q) || l.originalUrl.toLowerCase().contains(q)).toList();
+                  imageLinks = imageLinks.where((l) => l.title.toLowerCase().contains(q) || l.category.toLowerCase().contains(q) || l.originalUrl.toLowerCase().contains(q)).toList();
                 }
 
-                if (_currentAlbum.linkIds.isNotEmpty) {
-                  videoLinks.sort((a, b) {
-                    final aIdx = _currentAlbum.linkIds.indexOf(a.id);
-                    final bIdx = _currentAlbum.linkIds.indexOf(b.id);
-                    if (aIdx != -1 && bIdx != -1) return aIdx.compareTo(bIdx);
-                    if (aIdx != -1) return -1;
-                    if (bIdx != -1) return 1;
-                    return b.createdAt.compareTo(a.createdAt);
-                  });
+                // ── Apply Sort Mode ─────────────────────────────────
+                if (_currentSortMode == 'date_desc') {
+                  subAlbums.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+                  videoLinks.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+                  imageLinks.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+                } else if (_currentSortMode == 'date_asc') {
+                  subAlbums.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+                  videoLinks.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+                  imageLinks.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+                } else if (_currentSortMode == 'name_asc') {
+                  subAlbums.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+                  videoLinks.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+                  imageLinks.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+                } else if (_currentSortMode == 'name_desc') {
+                  subAlbums.sort((a, b) => b.title.toLowerCase().compareTo(a.title.toLowerCase()));
+                  videoLinks.sort((a, b) => b.title.toLowerCase().compareTo(a.title.toLowerCase()));
+                  imageLinks.sort((a, b) => b.title.toLowerCase().compareTo(a.title.toLowerCase()));
+                } else if (_currentSortMode == 'duration_desc') {
+                  videoLinks.sort((a, b) => _parseDurationSeconds(b.duration).compareTo(_parseDurationSeconds(a.duration)));
+                } else if (_currentSortMode == 'duration_asc') {
+                  videoLinks.sort((a, b) => _parseDurationSeconds(a.duration).compareTo(_parseDurationSeconds(b.duration)));
+                } else {
+                  // Default: Owner defined sequence with fast O(1) Map index lookup
+                  if (_currentAlbum.subAlbumIds.isNotEmpty) {
+                    final Map<String, int> subMap = {
+                      for (int i = 0; i < _currentAlbum.subAlbumIds.length; i++) _currentAlbum.subAlbumIds[i]: i
+                    };
+                    subAlbums.sort((a, b) {
+                      final aIdx = subMap[a.id] ?? -1;
+                      final bIdx = subMap[b.id] ?? -1;
+                      if (aIdx != -1 && bIdx != -1) return aIdx.compareTo(bIdx);
+                      if (aIdx != -1) return -1;
+                      if (bIdx != -1) return 1;
+                      return a.sortOrder.compareTo(b.sortOrder);
+                    });
+                  }
 
-                  imageLinks.sort((a, b) {
-                    final aIdx = _currentAlbum.linkIds.indexOf(a.id);
-                    final bIdx = _currentAlbum.linkIds.indexOf(b.id);
-                    if (aIdx != -1 && bIdx != -1) return aIdx.compareTo(bIdx);
-                    if (aIdx != -1) return -1;
-                    if (bIdx != -1) return 1;
-                    return b.createdAt.compareTo(a.createdAt);
-                  });
+                  if (_currentAlbum.linkIds.isNotEmpty) {
+                    final Map<String, int> linkMap = {
+                      for (int i = 0; i < _currentAlbum.linkIds.length; i++) _currentAlbum.linkIds[i]: i
+                    };
+                    videoLinks.sort((a, b) {
+                      final aIdx = linkMap[a.id] ?? -1;
+                      final bIdx = linkMap[b.id] ?? -1;
+                      if (aIdx != -1 && bIdx != -1) return aIdx.compareTo(bIdx);
+                      if (aIdx != -1) return -1;
+                      if (bIdx != -1) return 1;
+                      return b.createdAt.compareTo(a.createdAt);
+                    });
+
+                    imageLinks.sort((a, b) {
+                      final aIdx = linkMap[a.id] ?? -1;
+                      final bIdx = linkMap[b.id] ?? -1;
+                      if (aIdx != -1 && bIdx != -1) return aIdx.compareTo(bIdx);
+                      if (aIdx != -1) return -1;
+                      if (bIdx != -1) return 1;
+                      return b.createdAt.compareTo(a.createdAt);
+                    });
+                  }
                 }
 
                 final bool showSubAlbums = subAlbums.isNotEmpty && (_selectedCategoryFilter == 0 || _selectedCategoryFilter == 1);
@@ -4385,61 +4816,79 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                   );
                 }
 
-                if (isEmpty) {
-                  return SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              _selectedCategoryFilter == 3
-                                  ? Icons.image_not_supported_rounded
-                                  : (_selectedCategoryFilter == 1 ? Icons.folder_off_rounded : Icons.folder_open_rounded),
-                              size: 48,
-                              color: AppColors.textMuted,
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              _selectedCategoryFilter == 3
-                                  ? "No Images in this Album"
-                                  : _selectedCategoryFilter == 2
-                                      ? "No Videos in this Album"
-                                      : _selectedCategoryFilter == 1
-                                          ? "No Sub-Albums in this Album"
-                                          : "No Content in this Album",
-                              style: const TextStyle(
-                                color: AppColors.textPrimary,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              _selectedCategoryFilter == 1
-                                  ? "Sub-albums created inside this album will appear here."
-                                  : "Items added to this album will be organized and categorized automatically.",
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: AppColors.textMuted,
-                                fontSize: 12.5,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                }
-
                 return SliverMainAxisGroup(
                   slivers: [
-                    // Filter Pills Bar (Top)
+                    // Filter Pills Bar (Top - Always Visible!)
                     SliverToBoxAdapter(
                       child: _buildFilterPillsBar(subAlbums.length, videoLinks.length, imageLinks.length),
                     ),
+
+                    if (isEmpty)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 48),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                _albumSearchQuery.isNotEmpty
+                                    ? Icons.search_off_rounded
+                                    : (_selectedCategoryFilter == 3
+                                        ? Icons.image_not_supported_rounded
+                                        : (_selectedCategoryFilter == 1 ? Icons.folder_off_rounded : Icons.folder_open_rounded)),
+                                size: 48,
+                                color: AppColors.textMuted,
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                _albumSearchQuery.isNotEmpty
+                                    ? "No items matching \"$_albumSearchQuery\""
+                                    : (_selectedCategoryFilter == 3
+                                        ? "No Images in this Album"
+                                        : _selectedCategoryFilter == 2
+                                            ? "No Videos in this Album"
+                                            : _selectedCategoryFilter == 1
+                                                ? "No Sub-Albums in this Album"
+                                                : "No Content in this Album"),
+                                style: const TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                _albumSearchQuery.isNotEmpty
+                                    ? "Try searching for a different keyword or title."
+                                    : (_selectedCategoryFilter == 1
+                                        ? "Sub-albums created inside this album will appear here."
+                                        : "Items added to this album will be organized and categorized automatically."),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: AppColors.textMuted,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                              if (_albumSearchQuery.isNotEmpty) ...[
+                                const SizedBox(height: 16),
+                                OutlinedButton.icon(
+                                  onPressed: () {
+                                    _albumSearchController.clear();
+                                    setState(() => _albumSearchQuery = '');
+                                  },
+                                  icon: const Icon(Icons.clear_rounded, size: 16, color: AppColors.primaryLight),
+                                  label: const Text("Clear Search", style: TextStyle(color: AppColors.primaryLight, fontSize: 13, fontWeight: FontWeight.bold)),
+                                  style: OutlinedButton.styleFrom(
+                                    side: const BorderSide(color: AppColors.primaryLight),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      )
+                    else ...[
 
                     // ── 1. SUB-ALBUMS SECTION ─────────────────────────────
                     if (showSubAlbums) ...[
@@ -4491,12 +4940,17 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                           delegate: SliverChildBuilderDelegate(
                             (context, index) {
                               final subAlbum = displayedSubs[index];
-                              return AlbumCard(
-                                album: subAlbum,
-                                isHorizontal: true,
+                              return RepaintBoundary(
+                                key: ValueKey(subAlbum.id),
+                                child: AlbumCard(
+                                  album: subAlbum,
+                                  isHorizontal: true,
+                                ),
                               );
                             },
                             childCount: displayedSubs.length,
+                            addRepaintBoundaries: true,
+                            addAutomaticKeepAlives: true,
                           ),
                         ),
                       ),
@@ -4520,14 +4974,16 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                         SliverToBoxAdapter(
                           child: _buildCleanLoadMoreButton(
                             isLoading: _isLoadingMoreSubAlbums,
+                            remainingCount: subAlbums.length - _visibleSubAlbumsLimit,
+                            itemTypeLabel: "Sub-Albums",
                             onTap: _isLoadingMoreSubAlbums
                                 ? null
                                 : () async {
                                     setState(() => _isLoadingMoreSubAlbums = true);
-                                    await Future.delayed(const Duration(milliseconds: 300));
+                                    await Future.delayed(const Duration(milliseconds: 250));
                                     if (mounted) {
                                       setState(() {
-                                        _visibleSubAlbumsLimit += 10;
+                                        _visibleSubAlbumsLimit = 999999;
                                         _isLoadingMoreSubAlbums = false;
                                       });
                                     }
@@ -4584,51 +5040,56 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                               final isItemDemo = _currentAlbum.isDemoLink(item.id);
                               final isItemLocked = !isUnlocked && !isItemDemo;
 
-                              return Padding(
-                                padding: const EdgeInsets.only(bottom: 12),
-                                child: LinkCard(
-                                  link: item,
-                                  playlist: videoLinks,
-                                  playlistIndex: index,
-                                  isOwner: isItemOwner,
-                                  onEditTap: isItemOwner ? () => showEditLinkDialog(context, item) : null,
-                                  onDeleteTap: isItemOwner ? () => _confirmDeleteLink(context, item) : null,
-                                  isDemo: isItemDemo,
-                                  isLocked: isItemLocked,
-                                  onLockedTap: () => _showPurchaseBottomSheet(context, _currentAlbum),
-                                  showDemoToggle: isItemOwner && _currentAlbum.isPaid,
-                                  isDemoSelected: isItemDemo,
-                                  showSetCoverOption: isItemOwner,
-                                  onSetCoverTap: () async {
-                                    final thumbUrl = item.thumbnailUrl;
-                                    if (thumbUrl.isEmpty) return;
-                                    final albumProvider = context.read<AlbumProvider>();
-                                    final messenger = ScaffoldMessenger.of(context);
-                                    final updated = _currentAlbum.copyWith(coverUrl: thumbUrl);
-                                    await albumProvider.updateAlbum(updated);
-                                    if (mounted) {
-                                      setState(() => _currentAlbum = updated);
-                                      messenger.showSnackBar(
-                                        const SnackBar(
-                                          content: Text("🖼️ Set thumbnail as Album Cover!"),
-                                          backgroundColor: AppColors.successGreen,
-                                          behavior: SnackBarBehavior.floating,
-                                        ),
-                                      );
-                                    }
-                                  },
-                                  onToggleDemo: () async {
-                                    final albumProvider = context.read<AlbumProvider>();
-                                    await albumProvider.toggleDemoLink(_currentAlbum.id, item.id);
-                                    final updated = albumProvider.getAlbumById(_currentAlbum.id);
-                                    if (updated != null && mounted) {
-                                      setState(() => _currentAlbum = updated);
-                                    }
-                                  },
+                              return RepaintBoundary(
+                                key: ValueKey(item.id),
+                                child: Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: LinkCard(
+                                    link: item,
+                                    playlist: videoLinks,
+                                    playlistIndex: index,
+                                    isOwner: isItemOwner,
+                                    onEditTap: isItemOwner ? () => showEditLinkDialog(context, item) : null,
+                                    onDeleteTap: isItemOwner ? () => _confirmDeleteLink(context, item) : null,
+                                    isDemo: isItemDemo,
+                                    isLocked: isItemLocked,
+                                    onLockedTap: () => _showPurchaseBottomSheet(context, _currentAlbum),
+                                    showDemoToggle: isItemOwner && _currentAlbum.isPaid,
+                                    isDemoSelected: isItemDemo,
+                                    showSetCoverOption: isItemOwner,
+                                    onSetCoverTap: () async {
+                                      final thumbUrl = item.thumbnailUrl;
+                                      if (thumbUrl.isEmpty) return;
+                                      final albumProvider = context.read<AlbumProvider>();
+                                      final messenger = ScaffoldMessenger.of(context);
+                                      final updated = _currentAlbum.copyWith(coverUrl: thumbUrl);
+                                      await albumProvider.updateAlbum(updated);
+                                      if (mounted) {
+                                        setState(() => _currentAlbum = updated);
+                                        messenger.showSnackBar(
+                                          const SnackBar(
+                                            content: Text("🖼️ Set thumbnail as Album Cover!"),
+                                            backgroundColor: AppColors.successGreen,
+                                            behavior: SnackBarBehavior.floating,
+                                          ),
+                                        );
+                                      }
+                                    },
+                                    onToggleDemo: () async {
+                                      final albumProvider = context.read<AlbumProvider>();
+                                      await albumProvider.toggleDemoLink(_currentAlbum.id, item.id);
+                                      final updated = albumProvider.getAlbumById(_currentAlbum.id);
+                                      if (updated != null && mounted) {
+                                        setState(() => _currentAlbum = updated);
+                                      }
+                                    },
+                                  ),
                                 ),
                               );
                             },
                             childCount: displayedVideos.length,
+                            addRepaintBoundaries: true,
+                            addAutomaticKeepAlives: true,
                           ),
                         ),
                       ),
@@ -4646,14 +5107,16 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                         SliverToBoxAdapter(
                           child: _buildCleanLoadMoreButton(
                             isLoading: _isLoadingMoreVideos,
+                            remainingCount: videoLinks.length - _visibleVideosLimit,
+                            itemTypeLabel: "Videos",
                             onTap: _isLoadingMoreVideos
                                 ? null
                                 : () async {
                                     setState(() => _isLoadingMoreVideos = true);
-                                    await Future.delayed(const Duration(milliseconds: 300));
+                                    await Future.delayed(const Duration(milliseconds: 250));
                                     if (mounted) {
                                       setState(() {
-                                        _visibleVideosLimit += 10;
+                                        _visibleVideosLimit = 999999;
                                         _isLoadingMoreVideos = false;
                                       });
                                     }
@@ -4712,9 +5175,14 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                           delegate: SliverChildBuilderDelegate(
                             (context, index) {
                               final item = displayedImages[index];
-                              return _buildPhotoTile(context, item, currentUserId);
+                              return RepaintBoundary(
+                                key: ValueKey(item.id),
+                                child: _buildPhotoTile(context, item, currentUserId),
+                              );
                             },
                             childCount: displayedImages.length,
+                            addRepaintBoundaries: true,
+                            addAutomaticKeepAlives: true,
                           ),
                         ),
                       ),
@@ -4738,14 +5206,16 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                         SliverToBoxAdapter(
                           child: _buildCleanLoadMoreButton(
                             isLoading: _isLoadingMoreImages,
+                            remainingCount: imageLinks.length - _visibleImagesLimit,
+                            itemTypeLabel: "Images",
                             onTap: _isLoadingMoreImages
                                 ? null
                                 : () async {
                                     setState(() => _isLoadingMoreImages = true);
-                                    await Future.delayed(const Duration(milliseconds: 300));
+                                    await Future.delayed(const Duration(milliseconds: 250));
                                     if (mounted) {
                                       setState(() {
-                                        _visibleImagesLimit += 10;
+                                        _visibleImagesLimit = 999999;
                                         _isLoadingMoreImages = false;
                                       });
                                     }
@@ -4753,6 +5223,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                             accentColor: AppColors.success,
                           ),
                         ),
+                    ],
                     ],
 
                     const SliverToBoxAdapter(
@@ -5044,70 +5515,112 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
   Widget _buildCleanLoadMoreButton({
     required VoidCallback? onTap,
     required Color accentColor,
+    required int remainingCount,
+    required String itemTypeLabel,
     bool isLoading = false,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
       child: Center(
-        child: InkWell(
-          onTap: isLoading ? null : onTap,
-          borderRadius: BorderRadius.circular(24),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 9),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: accentColor.withValues(alpha: 0.5),
-                width: 1,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.3),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(30),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+            child: InkWell(
+              onTap: isLoading ? null : onTap,
+              borderRadius: BorderRadius.circular(30),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 11),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      accentColor.withValues(alpha: 0.25),
+                      AppColors.surface.withValues(alpha: 0.7),
+                      Colors.black.withValues(alpha: 0.45),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(
+                    color: accentColor.withValues(alpha: 0.65),
+                    width: 1.2,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: accentColor.withValues(alpha: 0.25),
+                      blurRadius: 16,
+                      spreadRadius: 1,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (isLoading) ...[
-                  SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: accentColor,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    "Loading items...",
-                    style: TextStyle(
-                      color: accentColor,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12.5,
-                    ),
-                  ),
-                ] else ...[
-                  Text(
-                    "Load More",
-                    style: TextStyle(
-                      color: accentColor,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12.5,
-                    ),
-                  ),
-                  const SizedBox(width: 5),
-                  Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    color: accentColor,
-                    size: 18,
-                  ),
-                ],
-              ],
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isLoading) ...[
+                      SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: accentColor,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        "Loading All $itemTypeLabel...",
+                        style: TextStyle(
+                          color: accentColor,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ] else ...[
+                      Icon(
+                        Icons.auto_awesome_rounded,
+                        color: accentColor,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        "Load All $itemTypeLabel",
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                      if (remainingCount > 0) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: accentColor.withValues(alpha: 0.3),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: accentColor.withValues(alpha: 0.5), width: 0.8),
+                          ),
+                          child: Text(
+                            "+$remainingCount more",
+                            style: TextStyle(
+                              color: accentColor,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(width: 6),
+                      Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: accentColor,
+                        size: 20,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),

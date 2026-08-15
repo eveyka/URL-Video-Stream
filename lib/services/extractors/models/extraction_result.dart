@@ -5,6 +5,8 @@ class ExtractionResult {
   final String? title;
   final String? thumbnailUrl;
   final String? category;
+  final String? duration;
+  final String? videoUploadDate;
   final String message;
 
   ExtractionResult({
@@ -14,6 +16,8 @@ class ExtractionResult {
     this.title,
     this.thumbnailUrl,
     this.category,
+    this.duration,
+    this.videoUploadDate,
     this.message = '',
   });
 

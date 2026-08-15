@@ -50,5 +50,7 @@ cookies.txt
 yt-cookies-filtered.txt
 analyze_out.txt
 *.hprof
+scratch/
+scratch_*
 
 

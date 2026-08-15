@@ -43,6 +43,9 @@ class XHamsterExtractor {
         String? streamUrl = BaseExtractor.extractTag(body, r'rel="preload"[^>]+href="(https?://[^"]+\.m3u8[^"]*)"') ??
             BaseExtractor.extractTag(body, r'href="(https?://video-[a-z]+\.xhcdn\.com[^"]+\.m3u8[^"]*)"');
 
+        String? duration = BaseExtractor.extractDurationFromHtml(body);
+        String? uploadDate = BaseExtractor.extractUploadDateFromHtml(body);
+
         if (streamUrl != null && streamUrl.isNotEmpty) {
           streamUrl = BaseExtractor.cleanUrl(streamUrl);
           return ExtractionResult(
@@ -51,6 +54,8 @@ class XHamsterExtractor {
             title: title,
             thumbnailUrl: thumbnail ?? '',
             category: '18+ / Adult',
+            duration: duration,
+            videoUploadDate: uploadDate,
             message: 'xHamster video stream extracted successfully!',
           );
         }

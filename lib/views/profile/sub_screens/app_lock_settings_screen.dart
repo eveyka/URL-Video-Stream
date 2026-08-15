@@ -185,7 +185,21 @@ class AppLockSettingsScreen extends StatelessWidget {
                       ),
                       onChanged: lockProvider.canCheckBiometrics
                           ? (bool value) async {
-                              await lockProvider.setBiometricEnabled(value);
+                              if (value) {
+                                final verified = await lockProvider.authenticateWithBiometrics();
+                                if (verified) {
+                                  await lockProvider.setBiometricEnabled(true);
+                                } else if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text("Fingerprint verification failed or canceled."),
+                                      backgroundColor: Colors.redAccent,
+                                    ),
+                                  );
+                                }
+                              } else {
+                                await lockProvider.setBiometricEnabled(false);
+                              }
                             }
                           : null,
                     ),

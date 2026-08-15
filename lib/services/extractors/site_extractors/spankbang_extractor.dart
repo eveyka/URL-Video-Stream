@@ -65,6 +65,9 @@ class SpankbangExtractor {
         }
 
         if (streamUrl != null && streamUrl.isNotEmpty) {
+          final duration = BaseExtractor.extractDurationFromHtml(body);
+          final uploadDate = BaseExtractor.extractUploadDateFromHtml(body);
+
           return ExtractionResult(
             success: true,
             extractedMp4Url: BaseExtractor.cleanUrl(streamUrl),
@@ -72,6 +75,8 @@ class SpankbangExtractor {
             title: title,
             thumbnailUrl: thumbnail ?? '',
             category: '18+ / Adult',
+            duration: duration,
+            videoUploadDate: uploadDate,
             message: 'Spankbang video stream extracted successfully',
           );
         }

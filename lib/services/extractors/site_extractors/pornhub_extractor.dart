@@ -85,12 +85,17 @@ class PornhubExtractor {
 
         if (streamUrl != null && streamUrl.isNotEmpty) {
           streamUrl = BaseExtractor.cleanUrl(streamUrl);
+          final duration = BaseExtractor.extractDurationFromHtml(body);
+          final uploadDate = BaseExtractor.extractUploadDateFromHtml(body);
+
           return ExtractionResult(
             success: true,
             extractedMp4Url: streamUrl,
             title: title ?? 'Pornhub Video',
             thumbnailUrl: thumbnail ?? '',
             category: '18+ / Adult',
+            duration: duration,
+            videoUploadDate: uploadDate,
             message: 'Pornhub video stream extracted',
           );
         }

@@ -16,23 +16,35 @@ class IndianSexStoriesExtractor {
             'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
         'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         'Accept-Language': 'en-US,en;q=0.9',
+        'Referer': 'https://${uri.host}/',
       };
 
-      final List<Uri> candidates = [uri];
+      final List<Map<String, dynamic>> candidateSpecs = [
+        {'uri': uri, 'isWorker': false},
+      ];
       if (AppConstants.cloudflareWorkerUrl.isNotEmpty) {
-        candidates.add(Uri.parse('${AppConstants.cloudflareWorkerUrl}/proxy?url=${Uri.encodeComponent(rawUrl)}'));
+        candidateSpecs.add({
+          'uri': Uri.parse('${AppConstants.cloudflareWorkerUrl}/proxy?url=${Uri.encodeComponent(rawUrl)}'),
+          'isWorker': true,
+        });
       }
       if (AppConstants.renderBackendUrl.trim().isNotEmpty) {
         final renderBase = AppConstants.renderBackendUrl.trim().replaceAll(RegExp(r'/+$'), '');
-        candidates.add(Uri.parse('$renderBase/proxy-image?url=${Uri.encodeComponent(rawUrl)}'));
+        candidateSpecs.add({
+          'uri': Uri.parse('$renderBase/proxy?url=${Uri.encodeComponent(rawUrl)}'),
+          'isWorker': true,
+        });
       }
 
       String body = '';
-      for (final candidateUri in candidates) {
+      bool fetchedViaWorker = false;
+      for (final spec in candidateSpecs) {
         try {
+          final candidateUri = spec['uri'] as Uri;
           final res = await http.get(candidateUri, headers: headers).timeout(const Duration(seconds: 8));
           if (res.statusCode == 200 && res.body.length > 200) {
             body = res.body;
+            fetchedViaWorker = spec['isWorker'] as bool;
             break;
           }
         } catch (_) {}
@@ -75,14 +87,39 @@ class IndianSexStoriesExtractor {
           if (cdnMatch != null) streamUrl = cdnMatch.group(0);
         }
 
+        // Duration & Upload Date
+        String? duration = BaseExtractor.extractDurationFromHtml(body);
+        String? videoUploadDate = BaseExtractor.extractUploadDateFromHtml(body);
+
         if (streamUrl != null && streamUrl.isNotEmpty) {
           streamUrl = BaseExtractor.cleanUrl(streamUrl.replaceAll(r'\/', '/').replaceAll('&amp;', '&'));
+
+          String proxiedStreamUrl = streamUrl;
+          if (AppConstants.cloudflareWorkerUrl.isNotEmpty) {
+            proxiedStreamUrl =
+                '${AppConstants.cloudflareWorkerUrl}/proxy?url=${Uri.encodeComponent(streamUrl)}&referer=${Uri.encodeComponent('https://www.indiansexstories3.com/')}';
+          }
+
+          final Map<String, String> qualities = {};
+          if (AppConstants.cloudflareWorkerUrl.isNotEmpty) {
+            qualities['Worker Proxy HD (ISP Bypass)'] = proxiedStreamUrl;
+          }
+          qualities['Direct HD'] = streamUrl;
+
+          // Default to Worker Proxy stream URL if fetched via worker or if worker is available for seamless ISP bypass
+          final finalPlayUrl = (fetchedViaWorker && AppConstants.cloudflareWorkerUrl.isNotEmpty)
+              ? proxiedStreamUrl
+              : streamUrl;
+
           return ExtractionResult(
             success: true,
-            extractedMp4Url: streamUrl,
+            extractedMp4Url: finalPlayUrl,
+            qualities: qualities.isNotEmpty ? qualities : null,
             title: title,
             thumbnailUrl: thumbnail ?? '',
             category: '18+ / Adult',
+            duration: duration,
+            videoUploadDate: videoUploadDate,
             message: 'IndianSexStories video stream extracted successfully!',
           );
         }
@@ -96,3 +133,4 @@ class IndianSexStoriesExtractor {
     );
   }
 }
+
