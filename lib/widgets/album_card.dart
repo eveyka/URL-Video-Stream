@@ -321,8 +321,8 @@ class _AlbumCardState extends State<AlbumCard> {
 
             // ── Price Tag & 18+ Badge & Admin Pinned Badge (Top Left) ───────────────────
             Positioned(
-              top: 8,
-              left: 8,
+              top: 5,
+              left: 6,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -376,8 +376,8 @@ class _AlbumCardState extends State<AlbumCard> {
 
             // ── Top Right Buttons (Demo, Bookmark, Manage, Admin Pin) ──
             Positioned(
-              top: 8,
-              right: 8,
+              top: 5,
+              right: 6,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -552,8 +552,8 @@ class _AlbumCardState extends State<AlbumCard> {
             // ── Top Badges ────────────────────────────────
             // Price badge – top left
             Positioned(
-              top: 7,
-              left: 7,
+              top: 4,
+              left: 5,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -566,8 +566,8 @@ class _AlbumCardState extends State<AlbumCard> {
 
             // Top Right Action Buttons (Demo, Bookmark, Manage 3-Dots)
             Positioned(
-              top: 7,
-              right: 7,
+              top: 4,
+              right: 5,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -731,8 +731,8 @@ class _AlbumCardState extends State<AlbumCard> {
 
                   // Top left: price badge
                   Positioned(
-                    top: 10,
-                    left: 12,
+                    top: 6,
+                    left: 8,
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -745,8 +745,8 @@ class _AlbumCardState extends State<AlbumCard> {
 
                   // Top right: Action buttons (Demo Badge, Bookmark Button, 3-Dots Manage Button, Admin Pin)
                   Positioned(
-                    top: 10,
-                    right: 12,
+                    top: 6,
+                    right: 8,
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [

@@ -5339,8 +5339,8 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                 ),
               if (isItemDemo && _currentAlbum.isPaid)
                 Positioned(
-                  top: 6,
-                  left: 6,
+                  top: 4,
+                  left: 4,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                     decoration: BoxDecoration(
@@ -5358,8 +5358,8 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                   ),
                 ),
               Positioned(
-                top: 6,
-                right: 6,
+                top: 4,
+                right: 4,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

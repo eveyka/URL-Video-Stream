@@ -315,8 +315,6 @@ class _LinkCardState extends State<LinkCard> {
     final showManagementOptions = widget.showManagementOptions;
     final isLocked = widget.isLocked;
     final isDemo = widget.isDemo;
-    final showSetCoverOption = widget.showSetCoverOption;
-    final onSetCoverTap = widget.onSetCoverTap;
 
     final theme = context.watch<ThemeProvider>();
     final isBookmarked = link.isSavedBy(currentUserId);
@@ -720,11 +718,43 @@ class _LinkCardState extends State<LinkCard> {
                           ),
                         ),
 
+                      // Duration Pill Badge (Bottom Right of Thumbnail)
+                      if (!link.isImage && link.duration != null && link.duration!.trim().isNotEmpty)
+                        Positioned(
+                          bottom: 8,
+                          right: 8,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.82),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: Colors.white24, width: 0.6),
+                              boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 4)],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.timer_outlined, color: Colors.white, size: 10.5),
+                                const SizedBox(width: 3.5),
+                                Text(
+                                  link.duration!.trim(),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 0.3,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
                       // Top Header Bar (Category & Tags on Left, Save & 3-Dot Icons on Right)
                       Positioned(
-                        top: 6,
-                        left: 10,
-                        right: 10,
+                        top: 3,
+                        left: 8,
+                        right: 8,
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -1110,39 +1140,47 @@ class _LinkCardState extends State<LinkCard> {
                         ),
                       ],
                     ),
-                    if (showSetCoverOption && onSetCoverTap != null) ...[
-                      const SizedBox(height: 8),
-                      InkWell(
-                        onTap: onSetCoverTap,
-                        borderRadius: BorderRadius.circular(8),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 5),
-                          decoration: BoxDecoration(
-                            color: Colors.amber.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                                color: Colors.amber.withValues(alpha: 0.5)),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.collections_rounded,
-                                  color: Colors.amber, size: 14),
-                              SizedBox(width: 6),
-                              Text(
-                                "Use as Album Thumbnail",
-                                style: TextStyle(
-                                  color: Colors.amber,
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
+
+                    // Date & Duration Sub-Row
+                    const SizedBox(height: 5),
+                    Row(
+                      children: [
+                        Icon(Icons.calendar_today_rounded, size: 11, color: AppColors.textMuted.withValues(alpha: 0.8)),
+                        const SizedBox(width: 4),
+                        Text(
+                          (link.videoUploadDate != null && link.videoUploadDate!.trim().isNotEmpty)
+                              ? link.videoUploadDate!.trim()
+                              : _formatCardDate(link.createdAt),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: AppColors.textMuted.withValues(alpha: 0.85),
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
-                      ),
-                    ],
+                        if (!link.isImage && link.duration != null && link.duration!.trim().isNotEmpty) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            width: 3,
+                            height: 3,
+                            decoration: BoxDecoration(
+                              color: AppColors.textMuted.withValues(alpha: 0.6),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Icon(Icons.timer_outlined, size: 11.5, color: Colors.purpleAccent.shade100),
+                          const SizedBox(width: 3),
+                          Text(
+                            link.duration!.trim(),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Colors.purpleAccent.shade100,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                     if (showManagementOptions && isOwner) ...[
                       const SizedBox(height: 6),
                       const Divider(color: AppColors.glassBorder, height: 1),
@@ -1197,6 +1235,25 @@ class _LinkCardState extends State<LinkCard> {
 ),
 ),
 );
+  }
+
+  String _formatCardDate(DateTime dt) {
+    final now = DateTime.now();
+    final diff = now.difference(dt);
+    if (diff.inDays > 365) {
+      return "${dt.day}/${dt.month}/${dt.year}";
+    } else if (diff.inDays >= 30) {
+      final months = (diff.inDays / 30).floor();
+      return "$months mo ago";
+    } else if (diff.inDays > 0) {
+      return "${diff.inDays}d ago";
+    } else if (diff.inHours > 0) {
+      return "${diff.inHours}h ago";
+    } else if (diff.inMinutes > 0) {
+      return "${diff.inMinutes}m ago";
+    } else {
+      return "Just now";
+    }
   }
 
   Widget _buildDefaultThumbnail() {
