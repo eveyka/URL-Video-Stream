@@ -11,7 +11,7 @@ class AboutAppScreen extends StatelessWidget {
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: AppColors.glassBorder),
+          side: BorderSide(color: AppColors.glassBorder),
         ),
         title: Row(
           children: [
@@ -21,13 +21,13 @@ class AboutAppScreen extends StatelessWidget {
                 color: AppColors.primary.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.gavel_rounded, color: AppColors.primaryLight, size: 20),
+              child: Icon(Icons.gavel_rounded, color: AppColors.primaryLight, size: 20),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textPrimary,
                   fontWeight: FontWeight.bold,
                   fontSize: 16,
@@ -41,7 +41,7 @@ class AboutAppScreen extends StatelessWidget {
           child: SingleChildScrollView(
             child: Text(
               content,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 12.5,
                 height: 1.5,
@@ -142,7 +142,7 @@ class AboutAppScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
 
-                  const Text(
+                  Text(
                     AppConstants.appName,
                     style: TextStyle(
                       color: AppColors.textPrimary,
@@ -164,7 +164,7 @@ class AboutAppScreen extends StatelessWidget {
                           border: Border.all(
                               color: AppColors.primaryLight.withValues(alpha: 0.5)),
                         ),
-                        child: const Text(
+                        child: Text(
                           "v${AppConstants.appVersion} (Build 101)",
                           style: TextStyle(
                             color: AppColors.primaryAccent,
@@ -194,7 +194,7 @@ class AboutAppScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
 
-                  const Text(
+                  Text(
                     "Universal Media Link Saver, Ad-Free Auto MP4 Stream Extractor, & Live TV Station Hub",
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -217,14 +217,14 @@ class AboutAppScreen extends StatelessWidget {
             const SizedBox(height: 8),
 
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: AppColors.glassBorder),
               ),
               child: Column(
-                children: const [
+                children: [
                   _FeatureTile(
                     icon: Icons.bolt_rounded,
                     iconColor: Colors.amber,
@@ -287,7 +287,7 @@ class AboutAppScreen extends StatelessWidget {
               child: Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: const [
+                children: [
                   _TechBadge(label: "Flutter 3.x", color: AppColors.secondary),
                   _TechBadge(label: "Firebase Auth", color: AppColors.warningYellow),
                   _TechBadge(label: "Cloud Firestore", color: AppColors.warning),
@@ -324,10 +324,10 @@ class AboutAppScreen extends StatelessWidget {
                         color: AppColors.secondary.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.description_outlined,
+                      child: Icon(Icons.description_outlined,
                           color: AppColors.secondary, size: 18),
                     ),
-                    title: const Text(
+                    title: Text(
                       "Terms of Service",
                       style: TextStyle(
                         color: AppColors.textPrimary,
@@ -335,12 +335,12 @@ class AboutAppScreen extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    subtitle: const Text(
+                    subtitle: Text(
                       "User obligations, content ownership & service conditions",
                       style: TextStyle(color: AppColors.textMuted, fontSize: 11),
                     ),
                     trailing:
-                        const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 20),
+                        Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 20),
                     onTap: () {
                       _showPolicyDialog(
                         context,
@@ -361,7 +361,7 @@ class AboutAppScreen extends StatelessWidget {
                       );
                     },
                   ),
-                  const Divider(color: AppColors.glassBorder, height: 1),
+                  Divider(color: AppColors.glassBorder, height: 1),
                   ListTile(
                     leading: Container(
                       padding: const EdgeInsets.all(7),
@@ -369,10 +369,10 @@ class AboutAppScreen extends StatelessWidget {
                         color: AppColors.success.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.privacy_tip_outlined,
+                      child: Icon(Icons.privacy_tip_outlined,
                           color: AppColors.success, size: 18),
                     ),
-                    title: const Text(
+                    title: Text(
                       "Privacy Policy",
                       style: TextStyle(
                         color: AppColors.textPrimary,
@@ -380,12 +380,12 @@ class AboutAppScreen extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    subtitle: const Text(
+                    subtitle: Text(
                       "Data collection, encryption & zero third-party tracking",
                       style: TextStyle(color: AppColors.textMuted, fontSize: 11),
                     ),
                     trailing:
-                        const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 20),
+                        Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 20),
                     onTap: () {
                       _showPolicyDialog(
                         context,
@@ -404,7 +404,7 @@ class AboutAppScreen extends StatelessWidget {
                       );
                     },
                   ),
-                  const Divider(color: AppColors.glassBorder, height: 1),
+                  Divider(color: AppColors.glassBorder, height: 1),
                   ListTile(
                     leading: Container(
                       padding: const EdgeInsets.all(7),
@@ -414,7 +414,7 @@ class AboutAppScreen extends StatelessWidget {
                       ),
                       child: const Icon(Icons.copyright_rounded, color: Colors.amber, size: 18),
                     ),
-                    title: const Text(
+                    title: Text(
                       "DMCA & Copyright Guidelines",
                       style: TextStyle(
                         color: AppColors.textPrimary,
@@ -422,12 +422,12 @@ class AboutAppScreen extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    subtitle: const Text(
+                    subtitle: Text(
                       "Intellectual property rights & takedown procedure",
                       style: TextStyle(color: AppColors.textMuted, fontSize: 11),
                     ),
                     trailing:
-                        const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 20),
+                        Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 20),
                     onTap: () {
                       _showPolicyDialog(
                         context,
@@ -449,7 +449,7 @@ class AboutAppScreen extends StatelessWidget {
             // ── FOOTER COPYRIGHT ───────────────────────────────────────────
             Center(
               child: Column(
-                children: const [
+                children: [
                   Text(
                     "Designed & Developed with ❤️ for LinkStream Play",
                     style: TextStyle(color: AppColors.textMuted, fontSize: 12),
@@ -485,7 +485,7 @@ class _SectionTitle extends StatelessWidget {
         const SizedBox(width: 6),
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.primaryLight,
             fontSize: 11.5,
             fontWeight: FontWeight.bold,
@@ -531,7 +531,7 @@ class _FeatureTile extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
@@ -540,7 +540,7 @@ class _FeatureTile extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textMuted,
                     fontSize: 11,
                   ),
@@ -559,7 +559,7 @@ class _FeatureDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Divider(color: AppColors.glassBorder, height: 10);
+    return Divider(color: AppColors.glassBorder, height: 10);
   }
 }
 

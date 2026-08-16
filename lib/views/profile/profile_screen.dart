@@ -19,11 +19,11 @@ import 'sub_screens/security_screen.dart';
 import 'sub_screens/help_faq_screen.dart';
 import 'sub_screens/feedback_screen.dart';
 import 'sub_screens/about_app_screen.dart';
+import 'sub_screens/adult_content_settings_screen.dart';
 import '../home/history_screen.dart';
 import '../admin/admin_panel_screen.dart';
 import '../wallet/wallet_screen.dart';
 import '../../providers/wallet_provider.dart';
-import '../../providers/album_provider.dart';
 import '../../services/playback_settings_service.dart';
 import '../main_layout_screen.dart' show scrollBarVisible;
 
@@ -74,20 +74,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: AppColors.glassBorder),
+          side: BorderSide(color: AppColors.glassBorder),
         ),
-        title: const Text(
+        title: Text(
           "Sign Out?",
           style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold),
         ),
-        content: const Text(
+        content: Text(
           "Are you sure you want to sign out of your account?",
           style: TextStyle(color: AppColors.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text("Cancel", style: TextStyle(color: AppColors.textMuted)),
+            child: Text("Cancel", style: TextStyle(color: AppColors.textMuted)),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -192,7 +192,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           children: [
                             Container(
                               padding: const EdgeInsets.all(3.5),
-                              decoration: const BoxDecoration(
+                              decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 gradient: LinearGradient(
                                   colors: [AppColors.primary, AppColors.primaryLight],
@@ -245,7 +245,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         // Display Name
                         Text(
                           authUser.displayName.isNotEmpty ? authUser.displayName : "User",
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textPrimary,
                             fontSize: 19,
                             fontWeight: FontWeight.bold,
@@ -257,7 +257,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         // Email
                         Text(
                           authUser.email.isNotEmpty ? authUser.email : "guest@linksaver.app",
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textMuted,
                             fontSize: 13,
                           ),
@@ -450,13 +450,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   const SizedBox(height: 8),
 
-                  // Dedicated 18+ Adult Content Protection & Filter Card
-                  const _AdultContentSafetyCard(),
-
-                  const SizedBox(height: 10),
-
                   _MenuContainer(
                     children: [
+                      _MenuItemTile(
+                        icon: Icons.eighteen_up_rating_rounded,
+                        iconColor: Colors.amber,
+                        title: "18+ Adult Content Settings",
+                        subtitle: "NSFW filters, feed visibility & privacy modes",
+                        badgeText: PlaybackSettingsService.hideAllApp18Plus
+                            ? "Hidden Everywhere"
+                            : (PlaybackSettingsService.filterPublicFeed18Plus ? "Public Hidden" : "Allowed"),
+                        badgeColor: PlaybackSettingsService.hideAllApp18Plus
+                            ? AppColors.danger
+                            : (PlaybackSettingsService.filterPublicFeed18Plus ? AppColors.primaryLight : Colors.amber),
+                        onTap: () => _navigateTo(context, const AdultContentSettingsScreen()),
+                      ),
+                      const _MenuDivider(),
                       _MenuItemTile(
                         icon: Icons.play_circle_fill_rounded,
                         iconColor: AppColors.primaryAccent,
@@ -535,7 +544,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         backgroundColor: AppColors.accentPink.withValues(alpha: 0.12),
                         foregroundColor: AppColors.accentPink,
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        side: const BorderSide(color: AppColors.accentPink, width: 1.2),
+                        side: BorderSide(color: AppColors.accentPink, width: 1.2),
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
@@ -588,7 +597,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: const Icon(Icons.person_rounded, color: Colors.white, size: 15),
                         ),
                         const SizedBox(width: 10),
-                        const Text(
+                        Text(
                           "Profile Dashboard",
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
@@ -657,7 +666,7 @@ class _SectionHeader extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.primaryLight,
               fontSize: 11.5,
               fontWeight: FontWeight.bold,
@@ -701,7 +710,7 @@ class _MenuDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Divider(color: AppColors.glassBorder, height: 1, indent: 14, endIndent: 14);
+    return Divider(color: AppColors.glassBorder, height: 1, indent: 14, endIndent: 14);
   }
 }
 
@@ -753,7 +762,7 @@ class _MenuItemTile extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -762,7 +771,7 @@ class _MenuItemTile extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 11.5,
                       ),
@@ -791,7 +800,7 @@ class _MenuItemTile extends StatelessWidget {
                 ),
               ],
               const SizedBox(width: 6),
-              const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 20),
+              Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 20),
             ],
           ),
         ),
@@ -873,7 +882,7 @@ class _MenuSwitchTileState extends State<_MenuSwitchTile> {
                   children: [
                     Text(
                       widget.title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -969,7 +978,7 @@ class _StatBox extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
@@ -1081,257 +1090,6 @@ class _WalletQuickTile extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-// ── DEDICATED 18+ ADULT CONTENT SAFETY CARD ────────────────────────────────
-class _AdultContentSafetyCard extends StatefulWidget {
-  const _AdultContentSafetyCard();
-
-  @override
-  State<_AdultContentSafetyCard> createState() => _AdultContentSafetyCardState();
-}
-
-class _AdultContentSafetyCardState extends State<_AdultContentSafetyCard> {
-  late bool _filterPublicFeed;
-  late bool _hideAllApp;
-
-  @override
-  void initState() {
-    super.initState();
-    _filterPublicFeed = PlaybackSettingsService.filterPublicFeed18Plus;
-    _hideAllApp = PlaybackSettingsService.hideAllApp18Plus;
-  }
-
-  void _notifyFeed() {
-    if (context.mounted) {
-      context.read<LinkProvider>().notifyFeedUpdate();
-      context.read<AlbumProvider>().notifyFeedUpdate();
-      (context as Element).markNeedsBuild();
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: AppColors.glassBorder,
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header Row
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.amber.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.shield_rounded,
-                    color: Colors.amber,
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "18+ Adult Content Settings",
-                        style: TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      SizedBox(height: 2),
-                      Text(
-                        "Manage 18+ content filtering options",
-                        style: TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 11.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const Divider(color: AppColors.glassBorder, height: 1),
-
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                // Option 1: Hide from Public Feed
-                InkWell(
-                  onTap: () async {
-                    final newVal = !_filterPublicFeed;
-                    setState(() => _filterPublicFeed = newVal);
-                    await PlaybackSettingsService.setFilterPublicFeed18Plus(newVal);
-                    _notifyFeed();
-                  },
-                  borderRadius: BorderRadius.circular(14),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: _filterPublicFeed
-                          ? AppColors.primary.withValues(alpha: 0.12)
-                          : AppColors.surfaceLight.withValues(alpha: 0.4),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: _filterPublicFeed
-                            ? AppColors.primaryLight.withValues(alpha: 0.5)
-                            : AppColors.glassBorder,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          _filterPublicFeed ? Icons.public_off_rounded : Icons.public_rounded,
-                          size: 22,
-                          color: _filterPublicFeed ? AppColors.primaryLight : AppColors.textMuted,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                "Hide from Public Feed",
-                                style: TextStyle(
-                                  color: _filterPublicFeed
-                                      ? AppColors.textPrimary
-                                      : AppColors.textSecondary,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              const Text(
-                                "Hide adult links & albums from Public Feed.",
-                                style: TextStyle(
-                                  color: AppColors.textMuted,
-                                  fontSize: 11,
-                                  height: 1.2,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Switch(
-                          value: _filterPublicFeed,
-                          activeThumbColor: AppColors.primaryLight,
-                          onChanged: (val) async {
-                            setState(() => _filterPublicFeed = val);
-                            await PlaybackSettingsService.setFilterPublicFeed18Plus(val);
-                            _notifyFeed();
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 10),
-
-                // Option 2: Hide from Everywhere
-                InkWell(
-                  onTap: () async {
-                    final newVal = !_hideAllApp;
-                    setState(() => _hideAllApp = newVal);
-                    await PlaybackSettingsService.setHideAllApp18Plus(newVal);
-                    _notifyFeed();
-                  },
-                  borderRadius: BorderRadius.circular(14),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: _hideAllApp
-                          ? AppColors.danger.withValues(alpha: 0.12)
-                          : AppColors.surfaceLight.withValues(alpha: 0.4),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: _hideAllApp
-                            ? AppColors.danger.withValues(alpha: 0.5)
-                            : AppColors.glassBorder,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.block_rounded,
-                          size: 22,
-                          color: _hideAllApp ? AppColors.danger : AppColors.textMuted,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                "Hide from Everywhere",
-                                style: TextStyle(
-                                  color: _hideAllApp
-                                      ? AppColors.textPrimary
-                                      : AppColors.textSecondary,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              const Text(
-                                "Hide adult content everywhere across Saved, History & Feed.",
-                                style: TextStyle(
-                                  color: AppColors.textMuted,
-                                  fontSize: 11,
-                                  height: 1.2,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Switch(
-                          value: _hideAllApp,
-                          activeThumbColor: AppColors.danger,
-                          onChanged: (val) async {
-                            setState(() => _hideAllApp = val);
-                            await PlaybackSettingsService.setHideAllApp18Plus(val);
-                            _notifyFeed();
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -160,7 +160,7 @@ class _CreateAlbumBottomSheetState extends State<CreateAlbumBottomSheet>
         if (mounted) {
           setState(() {});
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text("Direct cover image URL extracted from webpage link!"),
               backgroundColor: AppColors.primary,
               behavior: SnackBarBehavior.floating,
@@ -211,7 +211,7 @@ class _CreateAlbumBottomSheetState extends State<CreateAlbumBottomSheet>
       if (url != null && mounted) {
         _coverUrlController.text = url;
         setState(() {});
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text("Cover uploaded to Cloudflare R2!"),
           backgroundColor: AppColors.primary,
           behavior: SnackBarBehavior.floating,
@@ -343,7 +343,7 @@ class _CreateAlbumBottomSheetState extends State<CreateAlbumBottomSheet>
       child: Container(
         // max 90% screen height
         constraints: BoxConstraints(maxHeight: mq.size.height * 0.91),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
@@ -387,7 +387,7 @@ class _CreateAlbumBottomSheetState extends State<CreateAlbumBottomSheet>
                           widget.albumToEdit != null
                               ? "Edit Collection Details"
                               : (widget.parentAlbumId != null ? "Create Sub-Album" : "Create New Album"),
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textPrimary,
                             fontWeight: FontWeight.bold,
                             fontSize: 17,
@@ -397,7 +397,7 @@ class _CreateAlbumBottomSheetState extends State<CreateAlbumBottomSheet>
                           widget.albumToEdit != null
                               ? "Update title, description, cover image & pricing"
                               : "Group your videos into a collection",
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textMuted,
                             fontSize: 11.5,
                           ),
@@ -406,14 +406,14 @@ class _CreateAlbumBottomSheetState extends State<CreateAlbumBottomSheet>
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded,
+                    icon: Icon(Icons.close_rounded,
                         color: AppColors.textMuted, size: 20),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
               ),
             ),
-            const Divider(color: AppColors.glassBorder, height: 1),
+            Divider(color: AppColors.glassBorder, height: 1),
 
             // ── Scrollable Body ──────────────────────────────────────────
             Flexible(
@@ -440,7 +440,7 @@ class _CreateAlbumBottomSheetState extends State<CreateAlbumBottomSheet>
                       const SizedBox(height: 8),
                       TextFormField(
                         controller: _titleController,
-                        style: const TextStyle(
+                        style: TextStyle(
                             color: AppColors.textPrimary, fontSize: 14),
                         decoration: _inputDecoration(
                           hint: "e.g. Action Movies, Gaming, Study Notes",
@@ -460,7 +460,7 @@ class _CreateAlbumBottomSheetState extends State<CreateAlbumBottomSheet>
                       TextFormField(
                         controller: _descController,
                         maxLines: 2,
-                        style: const TextStyle(
+                        style: TextStyle(
                             color: AppColors.textPrimary, fontSize: 14),
                         decoration: _inputDecoration(
                           hint: "Brief note about this album...",
@@ -778,7 +778,7 @@ class _CreateAlbumBottomSheetState extends State<CreateAlbumBottomSheet>
                       ],
                     )
                   : _isUploadingImage
-                      ? const Center(
+                      ? Center(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
@@ -808,7 +808,7 @@ class _CreateAlbumBottomSheetState extends State<CreateAlbumBottomSheet>
             Expanded(
               child: TextFormField(
                 controller: _coverUrlController,
-                style: const TextStyle(
+                style: TextStyle(
                     color: AppColors.textPrimary, fontSize: 13),
                 decoration: _inputDecoration(
                   hint: "Paste image or IMDb/page URL...",
@@ -816,7 +816,7 @@ class _CreateAlbumBottomSheetState extends State<CreateAlbumBottomSheet>
                   suffixIcon: Padding(
                     padding: const EdgeInsets.only(right: 4),
                     child: _isExtractingCover
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 20,
                             height: 20,
                             child: Center(
@@ -827,7 +827,7 @@ class _CreateAlbumBottomSheetState extends State<CreateAlbumBottomSheet>
                             ),
                           )
                         : IconButton(
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.auto_awesome_rounded,
                               color: AppColors.primaryLight,
                               size: 20,
@@ -865,14 +865,14 @@ class _CreateAlbumBottomSheetState extends State<CreateAlbumBottomSheet>
                       width: 1.2),
                 ),
                 child: _isUploadingImage
-                    ? const Center(
+                    ? Center(
                         child: SizedBox(
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(
                                 strokeWidth: 2,
                                 color: AppColors.primaryLight)))
-                    : const Icon(Icons.cloud_upload_rounded,
+                    : Icon(Icons.cloud_upload_rounded,
                         color: AppColors.primaryLight, size: 22),
               ),
             ),
@@ -934,7 +934,7 @@ class _CreateAlbumBottomSheetState extends State<CreateAlbumBottomSheet>
                     _thumbnailIsPortrait
                         ? "Card will show as tall portrait tile (for reels, shorts, posters)"
                         : "Card will show as wide landscape tile (for movies, YouTube, etc.)",
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textMuted,
                       fontSize: 11,
                     ),
@@ -964,11 +964,11 @@ class _CreateAlbumBottomSheetState extends State<CreateAlbumBottomSheet>
             color: AppColors.primaryLight.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
-          child: const Icon(Icons.add_photo_alternate_rounded,
+          child: Icon(Icons.add_photo_alternate_rounded,
               color: AppColors.primaryLight, size: 30),
         ),
         const SizedBox(height: 10),
-        const Text(
+        Text(
           "Tap to upload album cover",
           style: TextStyle(
               color: AppColors.textSecondary,
@@ -976,7 +976,7 @@ class _CreateAlbumBottomSheetState extends State<CreateAlbumBottomSheet>
               fontSize: 13),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           "or paste image URL below",
           style: TextStyle(color: AppColors.textMuted, fontSize: 11.5),
         ),
@@ -1072,7 +1072,7 @@ class _CreateAlbumBottomSheetState extends State<CreateAlbumBottomSheet>
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: AppColors.textMuted, fontSize: 11.5),
                   ),
                 ],
@@ -1118,7 +1118,7 @@ class _CreateAlbumBottomSheetState extends State<CreateAlbumBottomSheet>
         const SizedBox(width: 6),
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.w700,
             fontSize: 13.5,
@@ -1140,7 +1140,7 @@ class _CreateAlbumBottomSheetState extends State<CreateAlbumBottomSheet>
             ),
             child: Text(
               subtitle,
-              style: const TextStyle(color: AppColors.textMuted, fontSize: 10),
+              style: TextStyle(color: AppColors.textMuted, fontSize: 10),
             ),
           ),
         ],
@@ -1151,7 +1151,7 @@ class _CreateAlbumBottomSheetState extends State<CreateAlbumBottomSheet>
   InputDecoration _inputDecoration({required String hint, required IconData icon, Widget? suffixIcon}) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+      hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 13),
       prefixIcon:
           Icon(icon, color: AppColors.primaryLight, size: 20),
       suffixIcon: suffixIcon,
@@ -1159,20 +1159,20 @@ class _CreateAlbumBottomSheetState extends State<CreateAlbumBottomSheet>
       fillColor: AppColors.background,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.glassBorder),
+        borderSide: BorderSide(color: AppColors.glassBorder),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.glassBorder),
+        borderSide: BorderSide(color: AppColors.glassBorder),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide:
-            const BorderSide(color: AppColors.primaryLight, width: 1.5),
+            BorderSide(color: AppColors.primaryLight, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.danger),
+        borderSide: BorderSide(color: AppColors.danger),
       ),
       contentPadding:
           const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
@@ -1243,7 +1243,7 @@ class _CreateAlbumBottomSheetState extends State<CreateAlbumBottomSheet>
                 ),
                 Text(
                   sub,
-                  style: const TextStyle(color: AppColors.textMuted, fontSize: 10.5),
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 10.5),
                 ),
               ],
             ),
@@ -1293,7 +1293,7 @@ class _CreateAlbumBottomSheetState extends State<CreateAlbumBottomSheet>
                 ),
                 disabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: AppColors.glassBorder),
+                  borderSide: BorderSide(color: AppColors.glassBorder),
                 ),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               ),

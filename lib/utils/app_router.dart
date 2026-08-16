@@ -48,7 +48,7 @@ class AppRouter {
 
   static PageRouteBuilder<T> _slideRoute<T>(Widget page) {
     return PageRouteBuilder<T>(
-      pageBuilder: (_, __, ___) => page,
+      pageBuilder: (_, _, _) => page,
       transitionDuration: const Duration(milliseconds: 280),
       reverseTransitionDuration: const Duration(milliseconds: 220),
       transitionsBuilder: (_, anim, secAnim, child) {
@@ -92,10 +92,10 @@ class AppRouter {
 
   static PageRouteBuilder<T> _slideUpRoute<T>(Widget page) {
     return PageRouteBuilder<T>(
-      pageBuilder: (_, __, ___) => page,
+      pageBuilder: (_, _, _) => page,
       transitionDuration: const Duration(milliseconds: 300),
       reverseTransitionDuration: const Duration(milliseconds: 240),
-      transitionsBuilder: (_, anim, __, child) {
+      transitionsBuilder: (_, anim, _, child) {
         final slide = Tween<Offset>(
           begin: const Offset(0, 1),
           end: Offset.zero,
@@ -112,9 +112,9 @@ class AppRouter {
 
   static PageRouteBuilder<T> _fadeRoute<T>(Widget page) {
     return PageRouteBuilder<T>(
-      pageBuilder: (_, __, ___) => page,
+      pageBuilder: (_, _, _) => page,
       transitionDuration: const Duration(milliseconds: 220),
-      transitionsBuilder: (_, anim, __, child) {
+      transitionsBuilder: (_, anim, _, child) {
         return FadeTransition(
           opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
           child: child,

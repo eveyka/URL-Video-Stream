@@ -343,8 +343,8 @@ class IptvService {
         final tv = (data['pinnedTvChannels'] as List?)?.map((e) => e.toString()).toList();
         final home = (data['pinnedHomeChannels'] as List?)?.map((e) => e.toString()).toList();
         return {
-          if (tv != null) 'pinnedTvChannels': tv,
-          if (home != null) 'pinnedHomeChannels': home,
+          'pinnedTvChannels': ?tv,
+          'pinnedHomeChannels': ?home,
         };
       }
     } catch (e) {

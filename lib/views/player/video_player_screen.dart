@@ -16,6 +16,7 @@ import '../../models/link_model.dart';
 import '../../utils/constants.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/link_provider.dart';
+import '../../providers/album_provider.dart';
 import '../../services/url_extractor_service.dart';
 import '../../services/hls_downloader_service.dart';
 import '../../services/youtube_downloader_service.dart';
@@ -190,6 +191,49 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
   bool _showDoubleTapLeft = false;
   bool _showDoubleTapRight = false;
   Timer? _doubleTapTimer;
+
+  // 🚀 Playback Speed & 2X Long Press Boost
+  final double _currentPlaybackSpeed = 1.0;
+  bool _isLongPressBoosting = false;
+
+  void _onLongPressStart(LongPressStartDetails details) {
+    if (_videoPlayerController == null || !_videoPlayerController!.value.isInitialized) return;
+    HapticFeedback.mediumImpact();
+    setState(() {
+      _isLongPressBoosting = true;
+    });
+    _videoPlayerController!.setPlaybackSpeed(2.0);
+  }
+
+  void _onLongPressEnd(LongPressEndDetails details) {
+    if (!_isLongPressBoosting) return;
+    setState(() {
+      _isLongPressBoosting = false;
+    });
+    _videoPlayerController?.setPlaybackSpeed(_currentPlaybackSpeed);
+  }
+
+  Widget _buildFullScreenRoute(BuildContext context, VideoPlayerController controller) {
+    return FullScreenVideoPlayer(
+      controller: controller,
+      isPortrait: _currentLink.isPortrait,
+      title: _currentLink.title,
+      qualities: _parsedQualities,
+      selectedQuality: _selectedQuality,
+      onQualityChanged: (label, url) {
+        _changeQuality(label, url);
+      },
+      audioTracks: _parsedAudioTracks.map((t) => t.displayName).toList(),
+      selectedAudioTrack: _selectedAudioTrack,
+      onAudioTrackChanged: (trackName) {
+        final track = _parsedAudioTracks.firstWhere(
+          (t) => t.displayName == trackName || t.rawName == trackName,
+          orElse: () => _parsedAudioTracks.first,
+        );
+        _changeAudioTrack(track);
+      },
+    );
+  }
 
   void _onDoubleTapDown(TapDownDetails details, double screenWidth) {
     final dx = details.globalPosition.dx;
@@ -457,7 +501,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                 isPortrait: _currentLink.isPortrait,
               );
             },
-            bufferingBuilder: (context) => const Center(
+            bufferingBuilder: (context) => Center(
               child: CircularProgressIndicator(
                 strokeWidth: 3.0,
                 valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryLight),
@@ -841,36 +885,17 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
 
   void _handleLowNetworkBuffering() {
     final now = DateTime.now();
-    if (_lastBufferingEventTime == null || now.difference(_lastBufferingEventTime!).inSeconds > 25) {
+    if (_lastBufferingEventTime == null || now.difference(_lastBufferingEventTime!).inSeconds > 30) {
       _bufferingEventCount = 1;
     } else {
       _bufferingEventCount++;
     }
     _lastBufferingEventTime = now;
 
-    // If buffering occurs 3+ times within 25s, downshift to smooth low-network stream
-    if (_bufferingEventCount >= 3 && !_hasAutoSwitchedLowQuality) {
-      _bufferingEventCount = 0;
+    // Gentle toast if persistent network buffer delay is detected without disposing active controller
+    if (_bufferingEventCount >= 4 && !_hasAutoSwitchedLowQuality) {
       _hasAutoSwitchedLowQuality = true;
-
-      String? targetLowQuality;
-      String? targetUrl;
-
-      for (final entry in _parsedQualities.entries) {
-        final key = entry.key.toLowerCase();
-        if (key.contains('360') || key.contains('480') || key.contains('low')) {
-          targetLowQuality = entry.key;
-          targetUrl = entry.value;
-          break;
-        }
-      }
-
-      if (targetLowQuality != null && targetUrl != null && targetLowQuality != _selectedQuality) {
-        _showInPlayerToast("⚡ Low Network — Auto-switched to $targetLowQuality (Smooth)", duration: const Duration(seconds: 4));
-        _changeQuality(targetLowQuality, targetUrl);
-      } else {
-        _showInPlayerToast("⚡ Low Network Buffer Optimization Active", duration: const Duration(seconds: 3));
-      }
+      _showInPlayerToast("⚡ Network buffer optimization active (Smoothing stream)", duration: const Duration(seconds: 3));
     }
   }
 
@@ -950,10 +975,26 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       if (result.extractedMp4Url != null && result.extractedMp4Url!.isNotEmpty) {
         final updatedLink = _currentLink.copyWith(
           extractedMp4Url: result.extractedMp4Url,
+          thumbnailUrl: (result.thumbnailUrl != null && result.thumbnailUrl!.isNotEmpty && !_currentLink.hasCustomThumbnail)
+              ? result.thumbnailUrl!
+              : _currentLink.thumbnailUrl,
+          title: (result.title != null && result.title!.isNotEmpty && !_currentLink.hasCustomTitle)
+              ? result.title!
+              : _currentLink.title,
+          category: (result.category != null && result.category!.isNotEmpty && result.category != 'Other')
+              ? result.category!
+              : _currentLink.category,
+          duration: (result.duration != null && result.duration!.isNotEmpty)
+              ? result.duration
+              : _currentLink.duration,
+          videoUploadDate: (result.videoUploadDate != null && result.videoUploadDate!.isNotEmpty)
+              ? result.videoUploadDate
+              : _currentLink.videoUploadDate,
           extractedAt: DateTime.now(),
         );
         setState(() => _currentLink = updatedLink);
-        context.read<LinkProvider>().extractMp4ForLink(updatedLink);
+        context.read<LinkProvider>().updateLink(updatedLink);
+        context.read<AlbumProvider>().updateCachedLinkInAlbums(updatedLink);
 
         final ok = await _tryPlay(result.extractedMp4Url!, startAtPosition: lastPos);
         if (ok) {
@@ -1303,12 +1344,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
         allowedScreenSleep: false,
         allowPlaybackSpeedChanging: true,
         routePageBuilder: (context, animation, secondaryAnimation, controllerProvider) {
-          return FullScreenVideoPlayer(
-            controller: controller,
-            isPortrait: _currentLink.isPortrait,
-          );
+          return _buildFullScreenRoute(context, controller);
         },
-        bufferingBuilder: (context) => const Center(
+        bufferingBuilder: (context) => Center(
           child: CircularProgressIndicator(
             strokeWidth: 3.0,
             valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryLight),
@@ -1442,12 +1480,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
         allowedScreenSleep: false,
         allowPlaybackSpeedChanging: true,
         routePageBuilder: (context, animation, secondaryAnimation, controllerProvider) {
-          return FullScreenVideoPlayer(
-            controller: controller,
-            isPortrait: _currentLink.isPortrait,
-          );
+          return _buildFullScreenRoute(context, controller);
         },
-        bufferingBuilder: (context) => const Center(
+        bufferingBuilder: (context) => Center(
           child: CircularProgressIndicator(
             strokeWidth: 3.0,
             valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryLight),
@@ -1605,7 +1640,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       if (!mounted) return;
       setState(() => _currentLink = updatedLink);
       if (mounted) {
-        context.read<LinkProvider>().extractMp4ForLink(updatedLink);
+        context.read<LinkProvider>().updateLink(updatedLink);
+        context.read<AlbumProvider>().updateCachedLinkInAlbums(updatedLink);
       }
     }
 
@@ -1710,7 +1746,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
         (!downloadUrl.toLowerCase().contains('.mp4') &&
             !downloadUrl.toLowerCase().contains('.m3u8'))) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Row(
             children: [
               SizedBox(
@@ -1870,7 +1906,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
 
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Row(
           children: [
             SizedBox(
@@ -1922,7 +1958,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
 
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Row(
           children: [
             SizedBox(
@@ -1975,7 +2011,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                   ),
                 ),
                 const SizedBox(height: 14),
-                const Row(
+                Row(
                   children: [
                     Icon(Icons.stream_rounded, color: AppColors.primaryLight, size: 22),
                     SizedBox(width: 8),
@@ -2305,7 +2341,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
 
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Row(
           children: [
             SizedBox(
@@ -2357,7 +2393,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                 ),
               ),
               const SizedBox(height: 14),
-              const Row(
+              Row(
                 children: [
                   Icon(Icons.video_call_rounded, color: AppColors.primaryLight, size: 22),
                   SizedBox(width: 8),
@@ -2564,7 +2600,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
+        title: Row(
           children: [
             Icon(Icons.file_download_outlined, color: AppColors.primaryLight),
             SizedBox(width: 8),
@@ -2572,14 +2608,14 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                 style: TextStyle(color: AppColors.textPrimary, fontSize: 16)),
           ],
         ),
-        content: const Text(
+        content: Text(
           "YouTube videos require direct external download via web browser.",
           style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text("Cancel", style: TextStyle(color: AppColors.textMuted)),
+            child: Text("Cancel", style: TextStyle(color: AppColors.textMuted)),
           ),
           ElevatedButton.icon(
             onPressed: () {
@@ -2601,7 +2637,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
   void _copyOriginalUrl() {
     Clipboard.setData(ClipboardData(text: _currentLink.originalUrl));
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text("Original URL copied to clipboard!"),
         backgroundColor: AppColors.primary,
         behavior: SnackBarBehavior.floating,
@@ -2713,132 +2749,193 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
     showModalBottomSheet(
       context: localCtx, // ignore: use_build_context_synchronously
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      backgroundColor: Colors.transparent,
       builder: (ctx) {
         final hasQualities = _parsedQualities.length > 1;
+        final screenHeight = MediaQuery.of(ctx).size.height;
 
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.only(
-              top: 16,
-              left: 20,
-              right: 20,
-              bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
+        return Center(
+          child: Container(
+            constraints: BoxConstraints(
+              maxHeight: screenHeight * 0.65,
+              maxWidth: 450,
+            ),
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            decoration: BoxDecoration(
+              color: const Color(0xFF14141E).withValues(alpha: 0.96),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.white24, width: 1.0),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.6),
+                  blurRadius: 20,
+                  spreadRadius: 2,
+                ),
+              ],
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Center(
+                Padding(
+                  padding: const EdgeInsets.only(top: 10, bottom: 6),
                   child: Container(
                     width: 36,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppColors.glassBorder,
+                      color: Colors.white30,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
-                const SizedBox(height: 14),
-
-                Row(
-                  children: const [
-                    Icon(Icons.high_quality_rounded,
-                        color: AppColors.primaryLight, size: 20),
-                    SizedBox(width: 8),
-                    Text(
-                      "Video Playback Quality",
-                      style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16.5,
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.high_quality_rounded, color: Colors.white, size: 20),
+                      const SizedBox(width: 8),
+                      const Text(
+                        "Video Playback Quality",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
                       ),
-                    ),
-                  ],
+                      const Spacer(),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 18),
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 10),
-
+                const Divider(color: Colors.white12, height: 1),
                 if (!hasQualities)
-                  ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                    dense: true,
-                    leading: const Icon(Icons.radio_button_checked_rounded, color: AppColors.primaryLight, size: 18),
-                    title: const Text(
-                      "Auto (Original)",
-                      style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13.5),
-                    ),
-                    subtitle: const Text(
-                      "This direct media link does not contain multiple quality streams.",
-                      style: TextStyle(color: AppColors.textMuted, fontSize: 10.5),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: const [
+                        Icon(Icons.radio_button_checked_rounded, color: Colors.white, size: 18),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                "Auto (Original)",
+                                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13.5),
+                              ),
+                              SizedBox(height: 2),
+                              Text(
+                                "This direct media link does not contain multiple quality streams.",
+                                style: TextStyle(color: Colors.white60, fontSize: 11),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   )
                 else
-                  ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: _parsedQualities.length,
-                    separatorBuilder: (_, index) =>
-                        const Divider(color: AppColors.glassBorder, height: 1),
-                    itemBuilder: (context, index) {
-                      final label = _parsedQualities.keys.elementAt(index);
-                      final url = _parsedQualities[label]!;
-                      final isSelected = _selectedQuality == label;
+                  Flexible(
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      itemCount: _parsedQualities.length,
+                      itemBuilder: (context, index) {
+                        final label = _parsedQualities.keys.elementAt(index);
+                        final url = _parsedQualities[label]!;
+                        final isSelected = _selectedQuality == label;
 
-                      String detail = "Custom Resolution Stream";
-                      if (label.contains("Auto")) {
-                        detail = "Adaptive bandwidth-managed master playlist";
-                      } else if (label.contains("1080p")) {
-                        detail = "Full HD stream • Crystal Clear";
-                      } else if (label.contains("720p")) {
-                        detail = "HD stream • High definition";
-                      } else if (label.contains("480p")) {
-                        detail = "SD stream • Standard definition";
-                      } else if (label.contains("360p")) {
-                        detail = "Medium quality • Data saver";
-                      } else if (label.contains("240p")) {
-                        detail = "Low quality • Minimal data usage";
-                      }
+                        String detail = "Custom Resolution Stream";
+                        if (label.contains("Auto")) {
+                          detail = "Adaptive bandwidth master playlist";
+                        } else if (label.contains("1080p")) {
+                          detail = "Full HD stream • Crystal Clear";
+                        } else if (label.contains("720p")) {
+                          detail = "HD stream • High definition";
+                        } else if (label.contains("480p")) {
+                          detail = "SD stream • Standard definition";
+                        } else if (label.contains("360p")) {
+                          detail = "Medium quality • Data saver";
+                        } else if (label.contains("240p")) {
+                          detail = "Low quality • Minimal data usage";
+                        }
 
-                      return ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 4, vertical: 0),
-                        dense: true,
-                        leading: Icon(
-                          isSelected
-                              ? Icons.radio_button_checked_rounded
-                              : Icons.radio_button_off_rounded,
-                          color: isSelected
-                              ? AppColors.primaryLight
-                              : AppColors.textMuted,
-                          size: 18,
-                        ),
-                        title: Text(
-                          label,
-                          style: TextStyle(
-                            color: isSelected
-                                ? AppColors.primaryLight
-                                : AppColors.textPrimary,
-                            fontWeight: isSelected
-                                ? FontWeight.bold
-                                : FontWeight.w500,
-                            fontSize: 13.5,
+                        return InkWell(
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            _changeQuality(label, url);
+                          },
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            margin: const EdgeInsets.symmetric(vertical: 2.5),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: isSelected ? Colors.white.withValues(alpha: 0.14) : Colors.transparent,
+                              borderRadius: BorderRadius.circular(12),
+                              border: isSelected
+                                  ? Border.all(color: Colors.white38, width: 1.0)
+                                  : Border.all(color: Colors.transparent, width: 1.0),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  isSelected
+                                      ? Icons.check_circle_rounded
+                                      : Icons.radio_button_unchecked_rounded,
+                                  color: isSelected ? Colors.white : Colors.white38,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        label,
+                                        style: TextStyle(
+                                          color: isSelected ? Colors.white : Colors.white70,
+                                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                                          fontSize: 13.5,
+                                        ),
+                                      ),
+                                      Text(
+                                        detail,
+                                        style: TextStyle(
+                                          color: isSelected ? Colors.white70 : Colors.white38,
+                                          fontSize: 10.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (isSelected)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.2),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: const Text(
+                                      "Active",
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
-                        ),
-                        subtitle: Text(
-                          detail,
-                          style: const TextStyle(
-                              color: AppColors.textMuted, fontSize: 10.5),
-                        ),
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          _changeQuality(label, url);
-                        },
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
+                const SizedBox(height: 6),
               ],
             ),
           ),
@@ -2854,7 +2951,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       builder: (ctx) {
         final hasTracks = _parsedAudioTracks.isNotEmpty;
         return Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
             border: Border(top: BorderSide(color: AppColors.glassBorder, width: 1.5)),
@@ -2881,7 +2978,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
               ),
               const SizedBox(height: 16),
               Row(
-                children: const [
+                children: [
                   Icon(Icons.translate_rounded, color: Colors.purpleAccent, size: 20),
                   SizedBox(width: 8),
                   Text(
@@ -2900,11 +2997,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                   contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                   dense: true,
                   leading: const Icon(Icons.radio_button_checked_rounded, color: Colors.purpleAccent, size: 18),
-                  title: const Text(
+                  title: Text(
                     "Auto / Original Stream Audio",
                     style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13.5),
                   ),
-                  subtitle: const Text(
+                  subtitle: Text(
                     "Main audio track (Hindi / English / Dual Audio)",
                     style: TextStyle(color: AppColors.textMuted, fontSize: 11),
                   ),
@@ -2914,7 +3011,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: _parsedAudioTracks.length,
-                  separatorBuilder: (_, ix) => const Divider(color: AppColors.glassBorder, height: 1),
+                  separatorBuilder: (_, ix) => Divider(color: AppColors.glassBorder, height: 1),
                   itemBuilder: (context, index) {
                     final track = _parsedAudioTracks[index];
                     final isSelected = _selectedAudioTrack == track.displayName || _selectedAudioTrack == track.rawName;
@@ -3158,10 +3255,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
         allowedScreenSleep: false,
         allowPlaybackSpeedChanging: true,
         routePageBuilder: (context, animation, secondaryAnimation, controllerProvider) {
-          return FullScreenVideoPlayer(
-            controller: controller,
-            isPortrait: _currentLink.isPortrait,
-          );
+          return _buildFullScreenRoute(context, controller);
         },
         materialProgressColors: ChewieProgressColors(
           playedColor: AppColors.primary,
@@ -3216,7 +3310,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const CircularProgressIndicator(
+                  CircularProgressIndicator(
                     color: AppColors.primary,
                   ),
                   const SizedBox(height: 14),
@@ -3227,7 +3321,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                           ? _statusMessage
                           : "🔍 Extracting direct HD video stream...",
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 13,
                       ),
@@ -3275,7 +3369,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                 child: Text(
                   _statusMessage,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                       color: AppColors.textSecondary, fontSize: 13),
                 ),
               ),
@@ -3294,7 +3388,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.broken_image_outlined,
+              Icon(Icons.broken_image_outlined,
                   color: AppColors.danger, size: 36),
               const SizedBox(height: 8),
               Text(
@@ -3302,7 +3396,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                 textAlign: TextAlign.center,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                     color: AppColors.textSecondary, fontSize: 12),
               ),
               const SizedBox(height: 12),
@@ -3330,10 +3424,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                         );
                       }
                     },
-                    icon: const Icon(Icons.open_in_browser_rounded, size: 16, color: AppColors.primaryLight),
-                    label: const Text("Open in External Browser", style: TextStyle(color: AppColors.primaryLight, fontWeight: FontWeight.w600)),
+                    icon: Icon(Icons.open_in_browser_rounded, size: 16, color: AppColors.primaryLight),
+                    label: Text("Open in External Browser", style: TextStyle(color: AppColors.primaryLight, fontWeight: FontWeight.w600)),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: AppColors.primaryLight),
+                      side: BorderSide(color: AppColors.primaryLight),
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     ),
                   ),
@@ -3353,11 +3447,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const CircularProgressIndicator(color: AppColors.primary),
+              CircularProgressIndicator(color: AppColors.primary),
               const SizedBox(height: 12),
               Text(
                 _statusMessage.isNotEmpty ? _statusMessage : "Initializing video player...",
-                style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
               ),
             ],
           ),
@@ -3367,6 +3461,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
 
     final screenSize = MediaQuery.of(context).size;
     final playerWidget = GestureDetector(
+      onLongPressStart: _onLongPressStart,
+      onLongPressEnd: _onLongPressEnd,
       onDoubleTapDown: (details) => _onDoubleTapDown(details, screenSize.width),
       onHorizontalDragStart: _onHorizontalDragStart,
       onHorizontalDragUpdate: _onHorizontalDragUpdate,
@@ -3385,6 +3481,45 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       alignment: Alignment.center,
       children: [
         playerWidget,
+        if (_isLongPressBoosting)
+          Positioned(
+            top: 14,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.85),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.amberAccent, width: 1.5),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.amberAccent.withValues(alpha: 0.4),
+                      blurRadius: 14,
+                      spreadRadius: 2,
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: const [
+                    Icon(Icons.fast_forward_rounded, color: Colors.amberAccent, size: 16),
+                    SizedBox(width: 6),
+                    Text(
+                      "2X SPEED BOOST ⏩",
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 11.5,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         if (_showDoubleTapLeft)
           Positioned(
             left: 0,
@@ -3396,18 +3531,27 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                 opacity: _showDoubleTapLeft ? 1.0 : 0.0,
                 duration: const Duration(milliseconds: 150),
                 child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.15),
-                    borderRadius: const BorderRadius.horizontal(right: Radius.circular(80)),
+                  decoration: const BoxDecoration(
+                    color: Colors.transparent,
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: const [
-                      Icon(Icons.fast_rewind_rounded, color: Colors.amberAccent, size: 36),
+                      Icon(
+                        Icons.fast_rewind_rounded,
+                        color: Colors.white,
+                        size: 38,
+                        shadows: [Shadow(color: Colors.black54, blurRadius: 10)],
+                      ),
                       SizedBox(height: 4),
                       Text(
                         "-10s",
-                        style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          shadows: [Shadow(color: Colors.black87, blurRadius: 8)],
+                        ),
                       ),
                     ],
                   ),
@@ -3426,18 +3570,27 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                 opacity: _showDoubleTapRight ? 1.0 : 0.0,
                 duration: const Duration(milliseconds: 150),
                 child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.15),
-                    borderRadius: const BorderRadius.horizontal(left: Radius.circular(80)),
+                  decoration: const BoxDecoration(
+                    color: Colors.transparent,
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: const [
-                      Icon(Icons.fast_forward_rounded, color: Colors.amberAccent, size: 36),
+                      Icon(
+                        Icons.fast_forward_rounded,
+                        color: Colors.white,
+                        size: 38,
+                        shadows: [Shadow(color: Colors.black54, blurRadius: 10)],
+                      ),
                       SizedBox(height: 4),
                       Text(
                         "+10s",
-                        style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          shadows: [Shadow(color: Colors.black87, blurRadius: 8)],
+                        ),
                       ),
                     ],
                   ),
@@ -3758,8 +3911,19 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   player,
-                  _buildMetaSection(context, authUser.uid, linkProvider, isSaved),
-                  _buildPlaylistSection(),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildMetaSection(context, authUser.uid, linkProvider, isSaved),
+                          _buildPlaylistSection(),
+                          const SizedBox(height: 30),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               );
             },
@@ -3768,8 +3932,19 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildPlayerViewport(),
-              _buildMetaSection(context, authUser.uid, linkProvider, isSaved),
-              _buildPlaylistSection(),
+              Expanded(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildMetaSection(context, authUser.uid, linkProvider, isSaved),
+                      _buildPlaylistSection(),
+                      const SizedBox(height: 30),
+                    ],
+                  ),
+                ),
+              ),
             ],
           );
 
@@ -3846,7 +4021,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 child: Row(
                   children: [
-                    const Icon(Icons.hd_rounded, color: AppColors.primaryLight, size: 18),
+                    Icon(Icons.hd_rounded, color: AppColors.primaryLight, size: 18),
                     const SizedBox(width: 4),
                     Text(
                       _selectedQuality.contains("Auto")
@@ -3860,7 +4035,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                                       : (_selectedQuality.contains("360")
                                           ? "360p"
                                           : _selectedQuality)))),
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.primaryLight,
                         fontWeight: FontWeight.bold,
                         fontSize: 12.5,
@@ -3891,7 +4066,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                   ),
                 )
               : IconButton(
-                  icon: const Icon(Icons.file_download_rounded,
+                  icon: Icon(Icons.file_download_rounded,
                       color: AppColors.success, size: 24),
                   tooltip: "Download Video to Gallery",
                   onPressed: _downloadVideo,
@@ -3909,10 +4084,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                   _onBackButtonPressed();
                 }
               },
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                child: playerContent,
-              ),
+              child: playerContent,
             ),
 
             // ── Floating Live Download Progress & Cancel Notification Banner ────────────
@@ -3951,7 +4123,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                                 color: AppColors.primary.withValues(alpha: 0.2),
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(Icons.file_download_rounded,
+                              child: Icon(Icons.file_download_rounded,
                                   color: AppColors.primaryLight, size: 18),
                             ),
                             const SizedBox(width: 10),
@@ -3960,7 +4132,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                                 _downloadStatusText,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: AppColors.textPrimary,
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.bold,
@@ -4073,7 +4245,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
           constraints: BoxConstraints(
             maxHeight: MediaQuery.of(ctx).size.height * 0.75,
           ),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
             border: Border(top: BorderSide(color: AppColors.glassBorder, width: 1.5)),
@@ -4096,7 +4268,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   "FULL TITLE & DESCRIPTION",
                   style: TextStyle(
                     color: AppColors.primaryLight,
@@ -4108,7 +4280,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                 const SizedBox(height: 10),
                 SelectableText(
                   _currentLink.title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 17,
                     fontWeight: FontWeight.bold,
@@ -4116,9 +4288,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Divider(color: AppColors.glassBorder, height: 1),
+                Divider(color: AppColors.glassBorder, height: 1),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   "Description / Details",
                   style: TextStyle(
                     color: AppColors.textMuted,
@@ -4151,7 +4323,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                       ),
                       child: Text(
                         _currentLink.category,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.primaryLight,
                           fontWeight: FontWeight.bold,
                           fontSize: 11,
@@ -4161,7 +4333,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                     const Spacer(),
                     Text(
                       "Uploaded by ${_currentLink.userName}",
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 12,
                       ),
@@ -4265,12 +4437,12 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.high_quality_rounded,
+                        Icon(Icons.high_quality_rounded,
                             size: 13, color: AppColors.primaryLight),
                         const SizedBox(width: 4),
                         Text(
                           _selectedQuality,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.primaryLight,
                             fontWeight: FontWeight.bold,
                             fontSize: 11,
@@ -4295,12 +4467,12 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.volume_up_rounded,
+                        Icon(Icons.volume_up_rounded,
                             size: 13, color: AppColors.primaryLight),
                         const SizedBox(width: 4),
                         Text(
                           "Audio: $_selectedAudioTrack",
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.primaryLight,
                             fontWeight: FontWeight.bold,
                             fontSize: 11,
@@ -4349,7 +4521,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                   ),
                   child: Text(
                     _currentLink.isPublic ? "Public" : "Private",
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textSecondary,
                       fontWeight: FontWeight.w600,
                       fontSize: 11,
@@ -4372,7 +4544,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                     _currentLink.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 17,
                       fontWeight: FontWeight.bold,
@@ -4407,7 +4579,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                         _currentLink.userName.isNotEmpty
                             ? _currentLink.userName[0].toUpperCase()
                             : "U",
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.primaryLight,
                           fontWeight: FontWeight.bold,
                           fontSize: 11,
@@ -4418,20 +4590,20 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
               const SizedBox(width: 8),
               Text(
                 _currentLink.userName,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textPrimary,
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
                 ),
               ),
               const Spacer(),
-              const Icon(Icons.calendar_today_rounded, size: 13, color: AppColors.primaryLight),
+              Icon(Icons.calendar_today_rounded, size: 13, color: AppColors.primaryLight),
               const SizedBox(width: 4),
               Text(
                 (_currentLink.videoUploadDate != null && _currentLink.videoUploadDate!.isNotEmpty)
                     ? _currentLink.videoUploadDate!
                     : formattedDate,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -4537,10 +4709,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                             color: AppColors.primaryLight.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Icon(Icons.link_rounded, color: AppColors.primaryLight, size: 16),
+                          child: Icon(Icons.link_rounded, color: AppColors.primaryLight, size: 16),
                         ),
                         const SizedBox(width: 8),
-                        const Text(
+                        Text(
                           "Original Link",
                           style: TextStyle(
                             color: AppColors.textPrimary,
@@ -4562,7 +4734,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(color: AppColors.primaryLight.withValues(alpha: 0.4)),
                           ),
-                          child: const Row(
+                          child: Row(
                             children: [
                               Icon(Icons.content_copy_rounded, color: AppColors.primaryLight, size: 12),
                               SizedBox(width: 4),
@@ -4592,7 +4764,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                   ),
                   child: SelectableText(
                     _currentLink.originalUrl,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 12,
                       height: 1.35,
@@ -4612,7 +4784,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                         color: AppColors.primaryLight.withValues(alpha: 0.4),
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(Icons.open_in_browser_rounded,
@@ -4652,10 +4824,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                       color: AppColors.success.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.security_rounded, color: AppColors.success, size: 16),
+                    child: Icon(Icons.security_rounded, color: AppColors.success, size: 16),
                   ),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -4697,7 +4869,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     "Description / Notes",
                     style: TextStyle(
                       color: AppColors.textMuted,
@@ -4708,7 +4880,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                   const SizedBox(height: 4),
                   Text(
                     _currentLink.description,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 13,
                       height: 1.4,
@@ -4737,12 +4909,12 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
           padding: const EdgeInsets.symmetric(horizontal: 2),
           child: Row(
             children: [
-              const Icon(Icons.playlist_play_rounded,
+              Icon(Icons.playlist_play_rounded,
                   color: AppColors.primaryLight, size: 22),
               const SizedBox(width: 8),
               Text(
                 'Up Next  (${_playlistIndex + 1} / ${_playlist.length})',
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textPrimary,
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
@@ -4802,7 +4974,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                             if (isCurrent)
                               Container(
                                 color: Colors.black45,
-                                child: const Center(
+                                child: Center(
                                   child: Icon(Icons.play_circle_fill_rounded,
                                       color: AppColors.primaryLight, size: 28),
                                 ),
@@ -4833,7 +5005,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                                   color: AppColors.primary.withValues(alpha: 0.18),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
-                                child: const Text(
+                                child: Text(
                                   'NOW PLAYING',
                                   style: TextStyle(
                                     color: AppColors.primaryLight,
@@ -4861,7 +5033,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                             const SizedBox(height: 4),
                             Text(
                               '#${index + 1}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppColors.textMuted,
                                 fontSize: 10,
                               ),
@@ -4871,7 +5043,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                       ),
                     ),
                     if (!isCurrent)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.only(right: 10),
                         child: Icon(Icons.chevron_right_rounded,
                             color: AppColors.textMuted, size: 20),
@@ -4903,4 +5075,3 @@ class HlsAudioTrack {
     this.isDefault = false,
   });
 }
-

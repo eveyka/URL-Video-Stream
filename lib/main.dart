@@ -191,7 +191,7 @@ class _AppLockLifecycleWrapperState extends State<AppLockLifecycleWrapper> with 
     final lockProvider = context.watch<AppLockProvider>();
 
     if (!lockProvider.isInitialized) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: AppColors.background,
         body: Center(child: CircularProgressIndicator(color: AppColors.primaryLight)),
       );
@@ -227,7 +227,7 @@ class AuthWrapper extends StatelessWidget {
     final auth = context.watch<AuthProvider>();
 
     if (!auth.isAuthInitialized) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: AppColors.background,
         body: Center(
           child: CircularProgressIndicator(color: AppColors.primaryLight),

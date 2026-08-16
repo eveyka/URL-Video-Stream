@@ -7,6 +7,7 @@ import '../../models/link_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/link_provider.dart';
 import '../../providers/album_provider.dart';
+import '../../services/duplicate_detector_service.dart';
 import '../../services/r2_storage_service.dart';
 import '../../services/url_extractor_service.dart';
 import '../../services/playback_settings_service.dart';
@@ -15,6 +16,7 @@ import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/create_album_dialog.dart';
 import '../../widgets/bulk_extract_dialog.dart';
+import '../../widgets/duplicate_video_dialog.dart';
 import '../../widgets/edit_link_dialog.dart';
 import '../../widgets/in_app_notification.dart';
 import '../player/video_player_screen.dart';
@@ -56,6 +58,8 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
   String? _extractMessage;
   bool _extractSuccess = false;
   LinkModel? _existingSavedLink;
+  bool _isPortrait = false;
+  bool _isPortraitManuallyChanged = false;
 
   @override
   void initState() {
@@ -74,7 +78,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
     });
   }
 
-  void _handleUrlChange() {
+  void _handleUrlChange() async {
     final text = _urlController.text.trim();
     if (text.isEmpty) {
       if (_existingSavedLink != null) {
@@ -85,13 +89,17 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
       return;
     }
 
-    final linkProvider = Provider.of<LinkProvider>(context, listen: false);
-    final existing = linkProvider.getExistingLink(text);
-    if (existing != _existingSavedLink) {
+    final match = await DuplicateDetectorService.detectDuplicate(
+      context,
+      text,
+      checkRemoteFirestore: false,
+    );
+    final existing = match?.link;
+    if (mounted && existing != _existingSavedLink) {
       setState(() {
         _existingSavedLink = existing;
         if (existing != null) {
-          _extractMessage = "Already saved in your library!";
+          _extractMessage = "Already saved: ${match?.locationDisplay}";
           _extractSuccess = true;
         }
       });
@@ -210,10 +218,32 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
       return;
     }
 
-    final linkProvider = context.read<LinkProvider>();
-    final existingLink = linkProvider.getExistingLink(url);
-    final isAlreadySaved = existingLink != null;
-    _existingSavedLink = existingLink;
+    // 🔍 Deep Duplicate Video Analysis & Instant Pop-up Check
+    final duplicateMatch = await DuplicateDetectorService.detectDuplicate(
+      context,
+      url,
+      mp4Url: _extractedMp4Url,
+    );
+
+    if (duplicateMatch != null) {
+      _existingSavedLink = duplicateMatch.link;
+      if (mounted) {
+        final proceed = await DuplicateVideoDialog.show(
+          context,
+          match: duplicateMatch,
+          inputUrl: url,
+        );
+        if (!proceed) {
+          setState(() {
+            _isExtracting = false;
+            _extractMessage = "Already saved: ${duplicateMatch.locationDisplay}";
+          });
+          return;
+        }
+      }
+    }
+
+    final isAlreadySaved = duplicateMatch != null;
 
     setState(() {
       _isExtracting = true;
@@ -228,6 +258,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
       setState(() => _isExtracting = false);
       final bulkResult = UrlExtractorService.createBulkResultFromUrls(parsedUrls);
       AlbumModel? targetAlbum;
+      if (!mounted) return;
       if (_selectedAlbumId != null && _selectedAlbumId!.isNotEmpty) {
         targetAlbum = context.read<AlbumProvider>().getAlbumById(_selectedAlbumId!);
       }
@@ -318,10 +349,25 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
       );
     }
 
+    final lowerUrl = url.toLowerCase();
+    final lowerCat = autoCat.toLowerCase();
+    final bool isVerticalAuto = lowerUrl.contains('/shorts/') ||
+        lowerUrl.contains('/reel/') ||
+        lowerUrl.contains('tiktok') ||
+        lowerUrl.contains('instagr.am') ||
+        lowerUrl.contains('pinterest') ||
+        lowerUrl.contains('pin.it') ||
+        lowerCat.contains('shorts') ||
+        lowerCat.contains('reels') ||
+        lowerCat.contains('tiktok');
+
     setState(() {
       _isExtracting = false;
       _selectedCategory = autoCat;
       _categoryController.text = autoCat;
+      if (!_isPortraitManuallyChanged) {
+        _isPortrait = isVerticalAuto;
+      }
       _extractSuccess = result.extractedMp4Url != null;
       _extractMessage = isAlreadySaved
           ? "Already saved in your library!"
@@ -348,158 +394,6 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
         _extractedUploadDate = result.videoUploadDate;
       }
     });
-
-    if (existingLink != null) {
-      _showAlreadySavedSheet(existingLink);
-    }
-  }
-
-  void _showAlreadySavedSheet(LinkModel existingLink) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppColors.surface,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-          left: 20.0,
-          right: 20.0,
-          top: 20.0,
-          bottom: MediaQuery.of(ctx).viewInsets.bottom + 24.0,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.textMuted.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.amber.withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.warning_amber_rounded, color: Colors.amber, size: 24),
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Text(
-                    "You Already Saved This Video!",
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.glassBorder),
-              ),
-              child: Row(
-                children: [
-                  if (existingLink.thumbnailUrl.isNotEmpty) ...[
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: Image.network(
-                        existingLink.thumbnailUrl,
-                        width: 50,
-                        height: 50,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const Icon(Icons.movie_rounded, color: AppColors.textMuted),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                  ],
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          existingLink.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          "Category: ${existingLink.category}",
-                          style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(ctx);
-                      _saveLink(forceSave: true);
-                    },
-                    icon: const Icon(Icons.file_upload_outlined, size: 18, color: Colors.amber),
-                    label: const Text("Force Upload"),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.amber,
-                      side: const BorderSide(color: Colors.amber),
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(ctx);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => VideoPlayerScreen(link: existingLink),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.play_arrow_rounded, size: 20),
-                    label: const Text("Play Saved"),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   void _saveLink({bool forceSave = false}) async {
@@ -530,16 +424,26 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
       final linkProvider = context.read<LinkProvider>();
 
       if (!forceSave) {
-        final existingLink = linkProvider.getExistingLink(rawUrl, mp4Url: _extractedMp4Url);
-        if (existingLink != null) {
+        final duplicateMatch = await DuplicateDetectorService.detectDuplicate(
+          context,
+          rawUrl,
+          mp4Url: _extractedMp4Url,
+        );
+        if (duplicateMatch != null) {
           setState(() {
             _isSaving = false;
-            _existingSavedLink = existingLink;
-            _extractMessage = "Already saved in your library!";
+            _existingSavedLink = duplicateMatch.link;
+            _extractMessage = "Already saved: ${duplicateMatch.locationDisplay}";
             _extractSuccess = true;
           });
-          _showAlreadySavedSheet(existingLink);
-          return;
+          if (mounted) {
+            final proceed = await DuplicateVideoDialog.show(
+              context,
+              match: duplicateMatch,
+              inputUrl: rawUrl,
+            );
+            if (!proceed) return;
+          }
         }
       }
 
@@ -576,6 +480,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
           ? _selectedCategory
           : "Movies";
 
+      if (!mounted) return;
       final user = context.read<AuthProvider>().userModel;
       final albumProvider = context.read<AlbumProvider>();
       final isManualCustomThumb = _thumbnailController.text.trim().isNotEmpty &&
@@ -596,6 +501,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
         category: finalCategory,
         isPublic: _isPublic,
         createdAt: DateTime.now(),
+        isPortrait: _isPortrait,
         albumId: _selectedAlbumId,
         albumName: _selectedAlbumName,
         hasCustomThumbnail: isManualCustomThumb,
@@ -690,7 +596,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
           const SizedBox(width: 10),
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.textPrimary,
               fontWeight: FontWeight.bold,
               fontSize: 14.5,
@@ -748,7 +654,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                         coverUrl.trim(),
                         headers: AppConstants.imageHeaders,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Center(
+                        errorBuilder: (context, error, stackTrace) => Center(
                           child: Icon(icon, color: iconColor, size: 20),
                         ),
                       )
@@ -778,7 +684,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: AppColors.textMuted, fontSize: 11),
                   ),
                 ],
@@ -789,7 +695,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
               Container(
                 width: 22,
                 height: 22,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppColors.primaryLight,
                   shape: BoxShape.circle,
                 ),
@@ -826,7 +732,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Row(
+        title: Row(
           children: [
             Icon(Icons.add_link_rounded, color: AppColors.primaryLight, size: 18),
             SizedBox(width: 8),
@@ -891,11 +797,11 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                           color: AppColors.primaryLight.withValues(alpha: 0.15),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.auto_awesome_rounded,
+                        child: Icon(Icons.auto_awesome_rounded,
                             color: AppColors.primaryLight, size: 18),
                       ),
                       const SizedBox(width: 10),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           "Paste any YouTube, Instagram Reel, or MP4 link to auto-extract stream & category.",
                           style: TextStyle(
@@ -935,7 +841,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                         suffixIcon: Container(
                           margin: const EdgeInsets.only(right: 6),
                           child: IconButton(
-                            icon: const Icon(Icons.content_paste_rounded,
+                            icon: Icon(Icons.content_paste_rounded,
                                 color: AppColors.primaryLight, size: 20),
                             tooltip: "Paste Clipboard Link",
                             onPressed: _pasteFromClipboard,
@@ -982,19 +888,19 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                             onPressed: _isExtracting ? null : _extractMp4Url,
                             style: OutlinedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-                              side: const BorderSide(color: AppColors.glassBorder),
+                              side: BorderSide(color: AppColors.glassBorder),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
                             ),
                             child: _isExtracting
-                                ? const SizedBox(
+                                ? SizedBox(
                                     width: 16,
                                     height: 16,
                                     child: CircularProgressIndicator(
                                         strokeWidth: 2, color: AppColors.primaryLight),
                                   )
-                                : const Icon(Icons.flash_on_rounded,
+                                : Icon(Icons.flash_on_rounded,
                                     color: AppColors.primaryLight, size: 18),
                           ),
                         ],
@@ -1094,11 +1000,11 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                                                     width: 65,
                                                     height: 65,
                                                     fit: BoxFit.cover,
-                                                    errorBuilder: (_, __, ___) => Container(
+                                                    errorBuilder: (context, error, stackTrace) => Container(
                                                       width: 65,
                                                       height: 65,
                                                       color: AppColors.surfaceLight,
-                                                      child: const Icon(Icons.movie_rounded, color: AppColors.textMuted),
+                                                      child: Icon(Icons.movie_rounded, color: AppColors.textMuted),
                                                     ),
                                                   ),
                                                 ),
@@ -1131,7 +1037,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                                                           ),
                                                           child: Text(
                                                             existingSaved.category,
-                                                            style: const TextStyle(color: AppColors.primaryLight, fontSize: 10, fontWeight: FontWeight.bold),
+                                                            style: TextStyle(color: AppColors.primaryLight, fontSize: 10, fontWeight: FontWeight.bold),
                                                           ),
                                                         ),
                                                         if (existingSaved.albumName != null && existingSaved.albumName!.isNotEmpty)
@@ -1217,7 +1123,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                                         "Direct MP4: $_extractedMp4Url",
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                             color: AppColors.textMuted, fontSize: 11),
                                       ),
                                     ],
@@ -1279,7 +1185,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
+                                Text(
                                   "Custom Cover Thumbnail",
                                   style: TextStyle(
                                     color: AppColors.textPrimary,
@@ -1316,7 +1222,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                                   ),
                                 ),
                                 child: _isUploadingThumbnail
-                                    ? const Center(
+                                    ? Center(
                                         child: Column(
                                           mainAxisAlignment: MainAxisAlignment.center,
                                           children: [
@@ -1341,7 +1247,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                                                   _thumbnailController.text.trim(),
                                                   fit: BoxFit.cover,
                                                   errorBuilder: (context, error, stackTrace) =>
-                                                      const Center(
+                                                      Center(
                                                           child: Text("Invalid Image URL",
                                                               style: TextStyle(color: AppColors.textMuted))),
                                                 ),
@@ -1372,7 +1278,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                                               ],
                                             ),
                                           )
-                                        : const Column(
+                                        : Column(
                                             mainAxisAlignment: MainAxisAlignment.center,
                                             children: [
                                               Icon(Icons.add_a_photo_rounded,
@@ -1407,6 +1313,10 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                           ],
                         ),
                       ),
+                      const SizedBox(height: 12),
+
+                      // Portrait / Vertical Cover vs Landscape Switch
+                      _buildOrientationToggle(),
                       const SizedBox(height: 14),
 
                       CustomTextField(
@@ -1442,7 +1352,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
+                          Text(
                             "Select Category",
                             style: TextStyle(
                               color: AppColors.textPrimary,
@@ -1458,7 +1368,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                             ),
                             child: Text(
                               "Selected: $_selectedCategory",
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppColors.primaryLight,
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.bold,
@@ -1491,7 +1401,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                                 value: currentVal,
                                 isExpanded: true,
                                 dropdownColor: AppColors.surface,
-                                icon: const Icon(Icons.keyboard_arrow_down_rounded,
+                                icon: Icon(Icons.keyboard_arrow_down_rounded,
                                     color: AppColors.primaryLight),
                                 items: presetList.map((cat) {
                                   return DropdownMenuItem<String>(
@@ -1593,7 +1503,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
+                          Text(
                             "Album / Collection",
                             style: TextStyle(
                               color: AppColors.textPrimary,
@@ -1611,7 +1521,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                                 });
                               }
                             },
-                            child: const Row(
+                            child: Row(
                               children: [
                                 Icon(Icons.add_circle_outline_rounded,
                                     color: AppColors.primaryLight, size: 15),
@@ -1650,15 +1560,15 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                                 style: const TextStyle(color: Colors.white, fontSize: 12.5),
                                 decoration: InputDecoration(
                                   hintText: "Search album collection by title...",
-                                  hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 12),
-                                  prefixIcon: const Icon(Icons.search_rounded, color: AppColors.primaryLight, size: 18),
+                                  hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                                  prefixIcon: Icon(Icons.search_rounded, color: AppColors.primaryLight, size: 18),
                                   suffixIcon: _albumSearchController.text.isNotEmpty
                                       ? GestureDetector(
                                           onTap: () {
                                             _albumSearchController.clear();
                                             setState(() {});
                                           },
-                                          child: const Icon(Icons.clear_rounded, color: AppColors.textMuted, size: 16),
+                                          child: Icon(Icons.clear_rounded, color: AppColors.textMuted, size: 16),
                                         )
                                       : null,
                                   contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 10),
@@ -1777,7 +1687,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                                   allAlbums.isEmpty
                                       ? "No albums created yet. Tap '+ Create Album' above."
                                       : "No albums match '${query.isNotEmpty ? query : _selectedAlbumAlphabet}'",
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: AppColors.textMuted,
                                     fontSize: 12,
                                   ),
@@ -1891,7 +1801,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                                           children: [
                                             Text(
                                               _isPublic ? "Public Feed" : "Private Link",
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 color: AppColors.textPrimary,
                                                 fontWeight: FontWeight.bold,
                                                 fontSize: 13.5,
@@ -1927,7 +1837,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                                               : "Only visible in your private collection",
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             color: AppColors.textMuted,
                                             fontSize: 11,
                                           ),
@@ -1956,6 +1866,118 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
                       ),
                     ],
                   ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOrientationToggle() {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: _isPortrait ? AppColors.primaryLight : AppColors.glassBorder,
+          width: _isPortrait ? 1.5 : 1.0,
+        ),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () {
+            setState(() {
+              _isPortrait = !_isPortrait;
+              _isPortraitManuallyChanged = true;
+            });
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: _isPortrait
+                        ? AppColors.primary.withValues(alpha: 0.2)
+                        : Colors.white.withValues(alpha: 0.05),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    _isPortrait
+                        ? Icons.crop_portrait_rounded
+                        : Icons.crop_landscape_rounded,
+                    color: _isPortrait
+                        ? AppColors.primaryLight
+                        : AppColors.textSecondary,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            _isPortrait
+                                ? "Portrait / Vertical Cover"
+                                : "Landscape / Horizontal Cover",
+                            style: TextStyle(
+                              color: _isPortrait
+                                  ? AppColors.primaryLight
+                                  : AppColors.textPrimary,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                            decoration: BoxDecoration(
+                              color: (_isPortrait ? AppColors.primaryLight : AppColors.textMuted).withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              _isPortrait ? "3:4 Tall" : "16:9 Wide",
+                              style: TextStyle(
+                                color: _isPortrait ? AppColors.primaryLight : AppColors.textMuted,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        _isPortrait
+                            ? "Card will show as tall vertical poster (for Reels, Shorts, Posters)"
+                            : "Card will show as standard wide horizontal card (for Movies, YouTube)",
+                        style: TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Switch(
+                  value: _isPortrait,
+                  onChanged: (v) {
+                    setState(() {
+                      _isPortrait = v;
+                      _isPortraitManuallyChanged = true;
+                    });
+                  },
+                  activeThumbColor: AppColors.primaryLight,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
               ],
             ),

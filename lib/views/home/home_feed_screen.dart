@@ -147,11 +147,11 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
         ),
         content: Text(
           "Are you sure you want to delete '${item.title}'? This action cannot be undone.",
-          style: const TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(color: AppColors.textSecondary),
         ),
         actions: [
           TextButton(
-            child: const Text("Cancel", style: TextStyle(color: AppColors.textMuted)),
+            child: Text("Cancel", style: TextStyle(color: AppColors.textMuted)),
             onPressed: () => Navigator.pop(ctx),
           ),
           ElevatedButton(
@@ -160,17 +160,16 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
             child: const Text("Delete", style: TextStyle(color: Colors.white)),
-            onPressed: () async {
+            onPressed: () {
               Navigator.pop(ctx);
-              await context.read<LinkProvider>().deleteLink(item.id);
-              if (context.mounted) {
-                InAppNotification.show(
-                  context,
-                  title: "Link Deleted",
-                  message: "Link has been deleted from public feed.",
-                  type: NotificationType.info,
-                );
-              }
+              context.read<LinkProvider>().deleteLink(item.id);
+              context.read<AlbumProvider>().removeCachedLinkFromAlbums(item.id);
+              InAppNotification.show(
+                context,
+                title: "Link Deleted",
+                message: "Link has been deleted from public feed.",
+                type: NotificationType.info,
+              );
             },
           ),
         ],
@@ -192,10 +191,23 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
     final bool isSearchActive = linkProvider.searchQuery.isNotEmpty ||
         (_isSearching && _searchController.text.trim().isNotEmpty);
 
-    return Scaffold(
-      backgroundColor: theme.backgroundColor,
-      body: SafeArea(
-        child: Stack(
+    return PopScope(
+      canPop: !_isSearching && linkProvider.searchQuery.isEmpty && _searchController.text.trim().isEmpty,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (_isSearching || linkProvider.searchQuery.isNotEmpty || _searchController.text.trim().isNotEmpty) {
+          FocusScope.of(context).unfocus();
+          setState(() {
+            _isSearching = false;
+            _searchController.clear();
+          });
+          linkProvider.setSearchQuery("");
+        }
+      },
+      child: Scaffold(
+        backgroundColor: theme.backgroundColor,
+        body: SafeArea(
+          child: Stack(
           children: [
             // ── Scrollable Feed ──────────────────────────────────────────
             NotificationListener<ScrollNotification>(
@@ -212,11 +224,11 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                 return false;
               },
               child: CustomScrollView(
-                controller: _scrollController,
                 cacheExtent: 1000.0,
+                controller: _scrollController,
                 slivers: [
                 // Spacer for floating header
-                const SliverToBoxAdapter(child: SizedBox(height: 115)),
+                SliverToBoxAdapter(child: SizedBox(height: _isSearching ? 75 : 115)),
 
                 // ── Instagram-Style Story Bar (YouTube & Live TV Channels) ──
                 if (!isSearchActive)
@@ -417,7 +429,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                           child: Center(
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
-                              children: const [
+                              children: [
                                 Icon(Icons.video_library_outlined,
                                     size: 56, color: AppColors.textMuted),
                                 SizedBox(height: 14),
@@ -545,7 +557,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                               opacity: animation,
                               child: SizeTransition(
                                 sizeFactor: animation,
-                                axisAlignment: -1.0,
+                                axisAlignment: 0.0,
                                 child: child,
                               ),
                             );
@@ -557,7 +569,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                                     padding: const EdgeInsets.symmetric(vertical: 2),
                                     child: Row(
                                       children: [
-                                        const Icon(
+                                        Icon(
                                           Icons.search_rounded,
                                           color: AppColors.primaryLight,
                                           size: 20,
@@ -581,12 +593,12 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                                                 );
                                               }
                                             },
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               color: AppColors.textPrimary,
                                               fontSize: 13.5,
                                               fontWeight: FontWeight.w500,
                                             ),
-                                            decoration: const InputDecoration(
+                                            decoration: InputDecoration(
                                               hintText: "Search videos, MP4 links, albums...",
                                               hintStyle: TextStyle(
                                                 color: AppColors.textMuted,
@@ -607,7 +619,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                                               linkProvider.setSearchQuery("");
                                               setState(() {});
                                             },
-                                            child: const Padding(
+                                            child: Padding(
                                               padding: EdgeInsets.symmetric(horizontal: 6),
                                               child: Icon(
                                                 Icons.close_rounded,
@@ -636,7 +648,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                                                 color: AppColors.primaryLight.withValues(alpha: 0.4),
                                               ),
                                             ),
-                                            child: const Text(
+                                            child: Text(
                                               "Cancel",
                                               style: TextStyle(
                                                 color: AppColors.primaryLight,
@@ -664,7 +676,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                                         ),
                                       ),
                                       const SizedBox(width: 9),
-                                      const Text(
+                                      Text(
                                         AppConstants.appName,
                                         style: TextStyle(
                                           fontWeight: FontWeight.bold,
@@ -692,7 +704,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                                               width: 1,
                                             ),
                                           ),
-                                          child: const Row(
+                                          child: Row(
                                             children: [
                                               Icon(Icons.search_rounded,
                                                   color: AppColors.primaryLight, size: 15),
@@ -714,59 +726,61 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                                 ),
                         ),
 
-                        const SizedBox(height: 8),
+                        if (!_isSearching) ...[
+                          const SizedBox(height: 8),
 
-                        // Category Pills
-                        SizedBox(
-                          height: 34,
-                          child: ListView.builder(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: AppConstants.categories.length,
-                            itemBuilder: (context, index) {
-                              final cat = AppConstants.categories[index];
-                              final isSelected =
-                                  linkProvider.selectedCategory == cat;
-                              return GestureDetector(
-                                onTap: () => linkProvider.setCategory(cat),
-                                child: AnimatedContainer(
-                                  duration:
-                                      const Duration(milliseconds: 180),
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 12, vertical: 5),
-                                  margin: const EdgeInsets.only(right: 6),
-                                  decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? AppColors.primary
-                                        : AppColors.background
-                                            .withValues(alpha: 0.6),
-                                    borderRadius:
-                                        BorderRadius.circular(16),
-                                    border: Border.all(
+                          // Category Pills
+                          SizedBox(
+                            height: 34,
+                            child: ListView.builder(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: AppConstants.categories.length,
+                              itemBuilder: (context, index) {
+                                final cat = AppConstants.categories[index];
+                                final isSelected =
+                                    linkProvider.selectedCategory == cat;
+                                return GestureDetector(
+                                  onTap: () => linkProvider.setCategory(cat),
+                                  child: AnimatedContainer(
+                                    duration:
+                                        const Duration(milliseconds: 180),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 5),
+                                    margin: const EdgeInsets.only(right: 6),
+                                    decoration: BoxDecoration(
                                       color: isSelected
-                                          ? AppColors.secondary
-                                          : AppColors.glassBorder,
-                                      width: isSelected ? 1.4 : 0.8,
-                                    ),
-                                  ),
-                                  child: Center(
-                                    child: Text(
-                                      cat,
-                                      style: TextStyle(
+                                          ? AppColors.primary
+                                          : AppColors.background
+                                              .withValues(alpha: 0.6),
+                                      borderRadius:
+                                          BorderRadius.circular(16),
+                                      border: Border.all(
                                         color: isSelected
-                                            ? Colors.white
-                                            : AppColors.textSecondary,
-                                        fontWeight: isSelected
-                                            ? FontWeight.bold
-                                            : FontWeight.w500,
-                                        fontSize: 12,
+                                            ? AppColors.secondary
+                                            : AppColors.glassBorder,
+                                        width: isSelected ? 1.4 : 0.8,
+                                      ),
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        cat,
+                                        style: TextStyle(
+                                          color: isSelected
+                                              ? Colors.white
+                                              : AppColors.textSecondary,
+                                          fontWeight: isSelected
+                                              ? FontWeight.bold
+                                              : FontWeight.w500,
+                                          fontSize: 12,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              );
-                            },
+                                );
+                              },
+                            ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ),
@@ -776,8 +790,9 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   void _togglePinFeedItem(BuildContext context, String itemId) async {
     try {
@@ -903,7 +918,7 @@ class _SectionHeader extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textPrimary,
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
@@ -1244,7 +1259,7 @@ class _FavChannelCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
@@ -1308,7 +1323,7 @@ class _HomeNavigationGrid extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            children: const [
+            children: [
               Icon(Icons.widgets_rounded, color: AppColors.primaryLight, size: 16),
               SizedBox(width: 6),
               Text(
@@ -1555,6 +1570,7 @@ class _InstagramStoryBarState extends State<_InstagramStoryBar> {
         channelMap[c.name.toLowerCase()] = c;
       }
 
+      if (!mounted) return;
       final favProvider = context.read<FavouriteChannelsProvider>();
       final favList = favProvider.favourites;
 
@@ -1796,7 +1812,7 @@ class _StoryAvatarState extends State<_StoryAvatar> with SingleTickerProviderSta
                     ),
                     child: Container(
                       padding: const EdgeInsets.all(2.5),
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: AppColors.background,
                       ),

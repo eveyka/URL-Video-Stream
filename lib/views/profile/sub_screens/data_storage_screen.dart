@@ -22,17 +22,17 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppConstants.borderRadius),
-          side: const BorderSide(color: AppColors.glassBorder),
+          side: BorderSide(color: AppColors.glassBorder),
         ),
-        title: const Text("Clear Media Cache?", style: TextStyle(color: AppColors.textPrimary)),
-        content: const Text(
+        title: Text("Clear Media Cache?", style: TextStyle(color: AppColors.textPrimary)),
+        content: Text(
           "This will clear cached thumbnails and video buffer headers. Saved links will not be deleted.",
           style: TextStyle(color: AppColors.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text("Cancel", style: TextStyle(color: AppColors.textMuted)),
+            child: Text("Cancel", style: TextStyle(color: AppColors.textMuted)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -97,7 +97,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               "STORAGE BREAKDOWN",
               style: TextStyle(
                 color: AppColors.primaryAccent,
@@ -124,7 +124,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
                     count: "$uploadedCount items",
                     size: "~${(uploadedCount * 1.5).toStringAsFixed(1)} KB",
                   ),
-                  const Divider(color: AppColors.glassBorder, height: 24),
+                  Divider(color: AppColors.glassBorder, height: 24),
                   _StorageItemRow(
                     icon: Icons.bookmark_rounded,
                     color: AppColors.secondary,
@@ -132,7 +132,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
                     count: "$savedCount items",
                     size: "~${(savedCount * 1.2).toStringAsFixed(1)} KB",
                   ),
-                  const Divider(color: AppColors.glassBorder, height: 24),
+                  Divider(color: AppColors.glassBorder, height: 24),
                   _StorageItemRow(
                     icon: Icons.cached_rounded,
                     color: AppColors.warningYellow,
@@ -145,7 +145,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
             ),
 
             const SizedBox(height: 24),
-            const Text(
+            Text(
               "DATA BACKUP & EXPORT",
               style: TextStyle(
                 color: AppColors.primaryAccent,
@@ -165,24 +165,24 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
               child: Column(
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.ios_share_rounded, color: AppColors.primaryLight),
-                    title: const Text("Export All Links (JSON)", style: TextStyle(color: AppColors.textPrimary)),
-                    subtitle: const Text(
+                    leading: Icon(Icons.ios_share_rounded, color: AppColors.primaryLight),
+                    title: Text("Export All Links (JSON)", style: TextStyle(color: AppColors.textPrimary)),
+                    subtitle: Text(
                       "Copy all title, URL, and category data to clipboard",
                       style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                     ),
-                    trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppColors.textMuted),
+                    trailing: Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppColors.textMuted),
                     onTap: () => _exportLinks(context),
                   ),
-                  const Divider(color: AppColors.glassBorder, height: 1),
+                  Divider(color: AppColors.glassBorder, height: 1),
                   ListTile(
-                    leading: const Icon(Icons.file_download_rounded, color: AppColors.secondary),
-                    title: const Text("Import Links Backup", style: TextStyle(color: AppColors.textPrimary)),
-                    subtitle: const Text(
+                    leading: Icon(Icons.file_download_rounded, color: AppColors.secondary),
+                    title: Text("Import Links Backup", style: TextStyle(color: AppColors.textPrimary)),
+                    subtitle: Text(
                       "Restore links from a exported JSON text block",
                       style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                     ),
-                    trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppColors.textMuted),
+                    trailing: Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppColors.textMuted),
                     onTap: () {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
@@ -196,7 +196,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
             ),
 
             const SizedBox(height: 24),
-            const Text(
+            Text(
               "CACHE & CLEANUP",
               style: TextStyle(
                 color: AppColors.primaryAccent,
@@ -214,11 +214,11 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
                 border: Border.all(color: AppColors.glassBorder),
               ),
               child: ListTile(
-                leading: const Icon(Icons.delete_sweep_rounded, color: AppColors.accentPink),
+                leading: Icon(Icons.delete_sweep_rounded, color: AppColors.accentPink),
                 title: const Text("Clear Media & Thumbnail Cache", style: TextStyle(color: AppColors.accentPink, fontWeight: FontWeight.bold)),
                 subtitle: Text(
                   "Frees up ${_cacheSizeMb.toStringAsFixed(1)} MB space",
-                  style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                 ),
                 onTap: _clearCache,
               ),
@@ -262,9 +262,9 @@ class _StorageItemRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
+              Text(title, style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
               const SizedBox(height: 2),
-              Text(count, style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+              Text(count, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
             ],
           ),
         ),

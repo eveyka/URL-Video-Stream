@@ -80,7 +80,7 @@ class EpgGuideCard extends StatelessWidget {
                     currentProg.category.toUpperCase(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.primaryLight,
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
@@ -98,7 +98,7 @@ class EpgGuideCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
-                      children: const [
+                      children: [
                         Text(
                           "Full Schedule",
                           style: TextStyle(
@@ -124,7 +124,7 @@ class EpgGuideCard extends StatelessWidget {
             currentProg.title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.textPrimary,
               fontSize: 16,
               fontWeight: FontWeight.bold,
@@ -135,7 +135,7 @@ class EpgGuideCard extends StatelessWidget {
             currentProg.description,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.textMuted,
               fontSize: 12,
               height: 1.3,
@@ -153,13 +153,13 @@ class EpgGuideCard extends StatelessWidget {
                   "${timeFormat.format(currentProg.startTime)} - ${timeFormat.format(currentProg.endTime)}",
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5, fontWeight: FontWeight.w500),
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 11.5, fontWeight: FontWeight.w500),
                 ),
               ),
               const SizedBox(width: 8),
               Text(
                 minsLeft > 0 ? "$minsLeft mins left" : "Ending soon",
-                style: const TextStyle(color: AppColors.secondary, fontSize: 11.5, fontWeight: FontWeight.bold),
+                style: TextStyle(color: AppColors.secondary, fontSize: 11.5, fontWeight: FontWeight.bold),
               ),
             ],
           ),
@@ -171,7 +171,7 @@ class EpgGuideCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: progressVal,
               backgroundColor: AppColors.glassBorder,
-              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primaryLight),
+              valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryLight),
               minHeight: 5,
             ),
           ),
@@ -179,13 +179,13 @@ class EpgGuideCard extends StatelessWidget {
           // ── Up Next Preview ──────────────────────────────────────────────
           if (nextProg != null) ...[
             const SizedBox(height: 14),
-            const Divider(color: AppColors.glassBorder, height: 1),
+            Divider(color: AppColors.glassBorder, height: 1),
             const SizedBox(height: 10),
             Row(
               children: [
-                const Icon(Icons.skip_next_rounded, color: AppColors.textMuted, size: 16),
+                Icon(Icons.skip_next_rounded, color: AppColors.textMuted, size: 16),
                 const SizedBox(width: 6),
-                const Text(
+                Text(
                   "UP NEXT:",
                   style: TextStyle(
                     color: AppColors.textMuted,
@@ -200,7 +200,7 @@ class EpgGuideCard extends StatelessWidget {
                     "${nextProg.title} (${timeFormat.format(nextProg.startTime)})",
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -237,7 +237,7 @@ class EpgScheduleSheet extends StatelessWidget {
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.75,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -271,7 +271,7 @@ class EpgScheduleSheet extends StatelessWidget {
                       width: 44,
                       height: 44,
                       color: AppColors.glassBorder,
-                      child: const Icon(Icons.live_tv_rounded, color: AppColors.primaryLight, size: 24),
+                      child: Icon(Icons.live_tv_rounded, color: AppColors.primaryLight, size: 24),
                     ),
                   ),
                 ),
@@ -284,7 +284,7 @@ class EpgScheduleSheet extends StatelessWidget {
                         channel.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: 17,
                           fontWeight: FontWeight.bold,
@@ -293,13 +293,13 @@ class EpgScheduleSheet extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         "Today's 24-Hour EPG Schedule • ${channel.genre}",
-                        style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                        style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                       ),
                     ],
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                  icon: Icon(Icons.close_rounded, color: AppColors.textSecondary),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
@@ -307,7 +307,7 @@ class EpgScheduleSheet extends StatelessWidget {
           ),
 
           const SizedBox(height: 12),
-          const Divider(color: AppColors.glassBorder, height: 1),
+          Divider(color: AppColors.glassBorder, height: 1),
 
           // Schedule Timeline List
           Expanded(
@@ -353,7 +353,7 @@ class EpgScheduleSheet extends StatelessWidget {
                             ),
                             Text(
                               "to ${timeFormat.format(program.endTime)}",
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppColors.textMuted,
                                 fontSize: 10.5,
                               ),
@@ -394,7 +394,7 @@ class EpgScheduleSheet extends StatelessWidget {
                                     ),
                                   )
                                 else if (isPast)
-                                  const Icon(Icons.check_circle_rounded, color: AppColors.textMuted, size: 16),
+                                  Icon(Icons.check_circle_rounded, color: AppColors.textMuted, size: 16),
                               ],
                             ),
                             const SizedBox(height: 4),
@@ -414,7 +414,7 @@ class EpgScheduleSheet extends StatelessWidget {
                                 child: LinearProgressIndicator(
                                   value: program.progress,
                                   backgroundColor: AppColors.glassBorder,
-                                  valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primaryLight),
+                                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryLight),
                                   minHeight: 4,
                                 ),
                               ),

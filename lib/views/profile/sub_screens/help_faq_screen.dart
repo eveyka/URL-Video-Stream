@@ -205,7 +205,7 @@ class _HelpFaqScreenState extends State<HelpFaqScreen> {
             SliverToBoxAdapter(
               child: Container(
                 padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppColors.surface,
                   border: Border(bottom: BorderSide(color: AppColors.glassBorder)),
                 ),
@@ -215,7 +215,7 @@ class _HelpFaqScreenState extends State<HelpFaqScreen> {
                       children: [
                         IconButton(
                           onPressed: () => Navigator.pop(context),
-                          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+                          icon: Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
                         ),
                         const SizedBox(width: 4),
                         Container(
@@ -224,11 +224,11 @@ class _HelpFaqScreenState extends State<HelpFaqScreen> {
                             color: AppColors.primary.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(Icons.quiz_rounded,
+                          child: Icon(Icons.quiz_rounded,
                               color: AppColors.primaryLight, size: 20),
                         ),
                         const SizedBox(width: 10),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -257,14 +257,14 @@ class _HelpFaqScreenState extends State<HelpFaqScreen> {
                     // Search Box
                     TextField(
                       onChanged: (val) => setState(() => _searchQuery = val),
-                      style: const TextStyle(color: AppColors.textPrimary, fontSize: 13.5),
+                      style: TextStyle(color: AppColors.textPrimary, fontSize: 13.5),
                       decoration: InputDecoration(
                         hintText: "Search topics, stream extraction, Live TV, 18+ filters...",
-                        hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 12),
-                        prefixIcon: const Icon(Icons.search_rounded, color: AppColors.primaryLight),
+                        hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                        prefixIcon: Icon(Icons.search_rounded, color: AppColors.primaryLight),
                         suffixIcon: _searchQuery.isNotEmpty
                             ? IconButton(
-                                icon: const Icon(Icons.close_rounded,
+                                icon: Icon(Icons.close_rounded,
                                     color: AppColors.textMuted, size: 18),
                                 onPressed: () => setState(() => _searchQuery = ""),
                               )
@@ -275,11 +275,11 @@ class _HelpFaqScreenState extends State<HelpFaqScreen> {
                             const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: AppColors.glassBorder),
+                          borderSide: BorderSide(color: AppColors.glassBorder),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: AppColors.primaryLight),
+                          borderSide: BorderSide(color: AppColors.primaryLight),
                         ),
                       ),
                     ),
@@ -334,11 +334,11 @@ class _HelpFaqScreenState extends State<HelpFaqScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.find_in_page_outlined, size: 56, color: AppColors.textMuted),
+                      Icon(Icons.find_in_page_outlined, size: 56, color: AppColors.textMuted),
                       const SizedBox(height: 12),
                       Text(
                         "No matching questions found for '$_searchQuery'",
-                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 13.5),
+                        style: TextStyle(color: AppColors.textSecondary, fontSize: 13.5),
                       ),
                       const SizedBox(height: 10),
                       TextButton.icon(
@@ -398,7 +398,7 @@ class _HelpFaqScreenState extends State<HelpFaqScreen> {
                             collapsedIconColor: AppColors.textMuted,
                             title: Text(
                               item["question"] as String,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppColors.textPrimary,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13.5,
@@ -420,7 +420,7 @@ class _HelpFaqScreenState extends State<HelpFaqScreen> {
                                       ),
                                       child: Text(
                                         item["answer"] as String,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: AppColors.textSecondary,
                                           fontSize: 12.5,
                                           height: 1.45,
@@ -432,7 +432,7 @@ class _HelpFaqScreenState extends State<HelpFaqScreen> {
                                     // Was this helpful feedback row
                                     Row(
                                       children: [
-                                        const Text(
+                                        Text(
                                           "Was this helpful?",
                                           style: TextStyle(
                                             color: AppColors.textMuted,
@@ -554,7 +554,7 @@ class _HelpFaqScreenState extends State<HelpFaqScreen> {
                       child: const Icon(Icons.support_agent_rounded, color: Colors.white, size: 24),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

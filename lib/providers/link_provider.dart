@@ -18,6 +18,9 @@ class LinkProvider extends ChangeNotifier {
   String _currentUserId = '';
 
   List<LinkModel> _watchHistoryLinks = [];
+  final Set<String> _deletedLinkIds = {};
+
+  bool isLinkDeleted(String id) => _deletedLinkIds.contains(id);
 
   List<LinkModel> get publicLinks => _publicLinks;
   List<LinkModel> get uploadedLinks => _uploadedLinks;
@@ -398,6 +401,12 @@ class LinkProvider extends ChangeNotifier {
         title: newTitle,
         category: newCategory,
         thumbnailUrl: newThumbnailUrl,
+        duration: (result.duration != null && result.duration!.isNotEmpty)
+            ? result.duration
+            : link.duration,
+        videoUploadDate: (result.videoUploadDate != null && result.videoUploadDate!.isNotEmpty)
+            ? result.videoUploadDate
+            : link.videoUploadDate,
         hasCustomThumbnail: link.hasCustomThumbnail,
         hasCustomTitle: link.hasCustomTitle,
         extractedAt: DateTime.now(),
@@ -412,11 +421,19 @@ class LinkProvider extends ChangeNotifier {
       final pIdx = _publicLinks.indexWhere((item) => item.id == link.id);
       if (pIdx != -1) _publicLinks[pIdx] = updatedLink;
 
-      await _firestoreService.updateLink(updatedLink);
+      final wIdx = _watchHistoryLinks.indexWhere((item) => item.id == link.id);
+      if (wIdx != -1) _watchHistoryLinks[wIdx] = updatedLink;
+
+      _isLoading = false;
+      notifyListeners();
+
+      WatchHistoryService.updateEntryLink(updatedLink);
+      _firestoreService.updateLink(updatedLink);
+    } else {
+      _isLoading = false;
+      notifyListeners();
     }
 
-    _isLoading = false;
-    notifyListeners();
     return result;
   }
 
@@ -491,6 +508,7 @@ class LinkProvider extends ChangeNotifier {
 
   // Delete Link
   Future<void> deleteLink(String linkId) async {
+    _deletedLinkIds.add(linkId);
     _uploadedLinks.removeWhere((item) => item.id == linkId);
     _savedLinks.removeWhere((item) => item.id == linkId);
     _publicLinks.removeWhere((item) => item.id == linkId);

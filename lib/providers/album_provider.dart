@@ -38,6 +38,38 @@ class AlbumProvider extends ChangeNotifier {
     if (updated) notifyListeners();
   }
 
+  /// Live remove link inside in-memory album cache & notify instantly (0ms)
+  void removeCachedLinkFromAlbums(String linkId) {
+    bool updated = false;
+    for (final albumId in _albumLinksCache.keys) {
+      final list = _albumLinksCache[albumId];
+      if (list != null) {
+        final initialLength = list.length;
+        list.removeWhere((l) => l.id == linkId);
+        if (list.length != initialLength) {
+          updated = true;
+        }
+      }
+    }
+    for (int i = 0; i < _userAlbums.length; i++) {
+      if (_userAlbums[i].linkIds.contains(linkId)) {
+        _userAlbums[i] = _userAlbums[i].copyWith(
+          linkIds: _userAlbums[i].linkIds.where((id) => id != linkId).toList(),
+        );
+        updated = true;
+      }
+    }
+    for (int i = 0; i < _publicAlbums.length; i++) {
+      if (_publicAlbums[i].linkIds.contains(linkId)) {
+        _publicAlbums[i] = _publicAlbums[i].copyWith(
+          linkIds: _publicAlbums[i].linkIds.where((id) => id != linkId).toList(),
+        );
+        updated = true;
+      }
+    }
+    if (updated) notifyListeners();
+  }
+
   /// Background pre-fetch links for an album so opening is 100% instant (0ms)
   Future<void> prefetchAlbumLinks(AlbumModel album) async {
     if (_albumLinksCache.containsKey(album.id) && _albumLinksCache[album.id]!.isNotEmpty) {

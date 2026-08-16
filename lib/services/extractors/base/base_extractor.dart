@@ -1,8 +1,3 @@
-import 'dart:convert';
-import 'package:flutter/foundation.dart';
-import '../models/bulk_media_item.dart';
-import '../models/bulk_extraction_result.dart';
-import '../models/extraction_result.dart';
 
 class BaseExtractor {
   static final Map<String, String> defaultHeaders = {
@@ -70,7 +65,7 @@ class BaseExtractor {
       String name = Uri.decodeComponent(rawSegment);
       name = name.replaceAll(RegExp(r'\.[a-zA-Z0-9]+$'), '');
       name = name.replaceAll(RegExp(r'-xh[a-zA-Z0-9]+$', caseSensitive: false), '');
-      name = name.replaceAll(RegExp(r'-[a-zA-Z0-9]{7,12}$'), '');
+      name = name.replaceAll(RegExp(r'-\d{4,12}$'), '');
       final clean = name.replaceAll('-', ' ').replaceAll('_', ' ').trim();
 
       if (clean.isNotEmpty && clean.toLowerCase() != 'view video php') {
@@ -145,12 +140,17 @@ class BaseExtractor {
       final mins = int.tryParse(match.group(2) ?? '0') ?? 0;
       final secs = int.tryParse(match.group(3) ?? '0') ?? 0;
 
-      if (hours == 0 && mins == 0 && secs == 0) return null;
+      final totalSecs = (hours * 3600) + (mins * 60) + secs;
+      if (totalSecs <= 0) return null;
 
-      if (hours > 0) {
-        return "$hours:${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}";
+      final h = totalSecs ~/ 3600;
+      final m = (totalSecs % 3600) ~/ 60;
+      final s = totalSecs % 60;
+
+      if (h > 0) {
+        return "$h:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}";
       }
-      return "${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}";
+      return "${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}";
     }
 
     return null;

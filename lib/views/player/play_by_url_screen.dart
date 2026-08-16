@@ -8,9 +8,11 @@ import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 import '../../models/link_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/link_provider.dart';
+import '../../services/duplicate_detector_service.dart';
 import '../../services/url_extractor_service.dart';
 import '../../services/playback_settings_service.dart';
 import '../../utils/constants.dart';
+import '../../widgets/duplicate_video_dialog.dart';
 import 'video_player_screen.dart';
 
 class RecentStreamItem {
@@ -292,6 +294,24 @@ class _PlayByUrlScreenState extends State<PlayByUrlScreen>
     _focusNode.unfocus();
 
     try {
+      final duplicateMatch = await DuplicateDetectorService.detectDuplicate(
+        context,
+        url,
+      );
+
+      if (duplicateMatch != null && mounted) {
+        final proceed = await DuplicateVideoDialog.show(
+          context,
+          match: duplicateMatch,
+          inputUrl: url,
+        );
+        if (!proceed) {
+          setState(() => _isSaving = false);
+          return;
+        }
+      }
+
+      if (!mounted) return;
       final user = context.read<AuthProvider>().userModel;
       final linkProvider = context.read<LinkProvider>();
 
@@ -424,7 +444,7 @@ class _PlayByUrlScreenState extends State<PlayByUrlScreen>
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(color: AppColors.glassBorder),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.arrow_back_rounded,
                             color: AppColors.textPrimary,
                             size: 20,
@@ -439,7 +459,7 @@ class _PlayByUrlScreenState extends State<PlayByUrlScreen>
                           children: [
                             Row(
                               children: [
-                                const Text(
+                                Text(
                                   "Play Instant & Stream",
                                   style: TextStyle(
                                     color: AppColors.textPrimary,
@@ -455,7 +475,7 @@ class _PlayByUrlScreenState extends State<PlayByUrlScreen>
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(color: AppColors.secondary.withValues(alpha: 0.4)),
                                   ),
-                                  child: const Text(
+                                  child: Text(
                                     "INSTANT",
                                     style: TextStyle(
                                       color: AppColors.secondary,
@@ -468,7 +488,7 @@ class _PlayByUrlScreenState extends State<PlayByUrlScreen>
                               ],
                             ),
                             const SizedBox(height: 2),
-                            const Text(
+                            Text(
                               "Paste any video link to play or save privately",
                               style: TextStyle(
                                 color: AppColors.textSecondary,
@@ -536,10 +556,10 @@ class _PlayByUrlScreenState extends State<PlayByUrlScreen>
                                 children: [
                                   Row(
                                     children: [
-                                      const Icon(Icons.link_rounded,
+                                      Icon(Icons.link_rounded,
                                           color: AppColors.secondary, size: 20),
                                       const SizedBox(width: 8),
-                                      const Text(
+                                      Text(
                                         "Enter Stream URL",
                                         style: TextStyle(
                                           color: AppColors.textPrimary,
@@ -590,11 +610,11 @@ class _PlayByUrlScreenState extends State<PlayByUrlScreen>
                                           child: TextField(
                                             controller: _urlController,
                                             focusNode: _focusNode,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               color: AppColors.textPrimary,
                                               fontSize: 13.5,
                                             ),
-                                            decoration: const InputDecoration(
+                                            decoration: InputDecoration(
                                               hintText: "https://youtube.com/... or mp4/eporner link",
                                               hintStyle: TextStyle(
                                                 color: AppColors.textMuted,
@@ -616,7 +636,7 @@ class _PlayByUrlScreenState extends State<PlayByUrlScreen>
                                         ),
                                         if (_urlController.text.isNotEmpty)
                                           IconButton(
-                                            icon: const Icon(Icons.clear_rounded,
+                                            icon: Icon(Icons.clear_rounded,
                                                 color: AppColors.textMuted, size: 18),
                                             onPressed: () => setState(() {
                                               _urlController.clear();
@@ -632,13 +652,13 @@ class _PlayByUrlScreenState extends State<PlayByUrlScreen>
                                     const SizedBox(height: 8),
                                     Row(
                                       children: [
-                                        const Icon(Icons.error_outline_rounded,
+                                        Icon(Icons.error_outline_rounded,
                                             color: AppColors.danger, size: 14),
                                         const SizedBox(width: 6),
                                         Expanded(
                                           child: Text(
                                             _errorMessage!,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               color: AppColors.danger,
                                               fontSize: 12,
                                             ),
@@ -695,7 +715,7 @@ class _PlayByUrlScreenState extends State<PlayByUrlScreen>
                                         child: OutlinedButton.icon(
                                           onPressed: _isSaving ? null : () => _saveUrlToLibrary(),
                                           icon: _isSaving
-                                              ? const SizedBox(
+                                              ? SizedBox(
                                                   width: 16,
                                                   height: 16,
                                                   child: CircularProgressIndicator(
@@ -744,7 +764,7 @@ class _PlayByUrlScreenState extends State<PlayByUrlScreen>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Row(
+                              Row(
                                 children: [
                                   Icon(Icons.video_library_rounded,
                                       color: AppColors.secondary, size: 16),
@@ -781,7 +801,7 @@ class _PlayByUrlScreenState extends State<PlayByUrlScreen>
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
+                              Text(
                                 "Recent Stream Links",
                                 style: TextStyle(
                                   color: AppColors.textPrimary,
@@ -794,7 +814,7 @@ class _PlayByUrlScreenState extends State<PlayByUrlScreen>
                                   setState(() => _recentItems.clear());
                                   _saveRecentStreamItems();
                                 },
-                                child: const Text("Clear All", style: TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
+                                child: Text("Clear All", style: TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
                               ),
                             ],
                           ),
@@ -863,7 +883,7 @@ class _PlayByUrlScreenState extends State<PlayByUrlScreen>
                     item.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
@@ -880,7 +900,7 @@ class _PlayByUrlScreenState extends State<PlayByUrlScreen>
                         ),
                         child: Text(
                           item.category,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.primaryLight,
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
@@ -893,7 +913,7 @@ class _PlayByUrlScreenState extends State<PlayByUrlScreen>
                           hostName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textMuted,
                             fontSize: 11,
                           ),
@@ -910,12 +930,12 @@ class _PlayByUrlScreenState extends State<PlayByUrlScreen>
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  icon: const Icon(Icons.lock_outline_rounded, color: AppColors.secondary, size: 20),
+                  icon: Icon(Icons.lock_outline_rounded, color: AppColors.secondary, size: 20),
                   tooltip: "Save to Private Library",
                   onPressed: () => _saveUrlToLibrary(item.url),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.play_circle_fill_rounded, color: AppColors.primaryLight, size: 28),
+                  icon: Icon(Icons.play_circle_fill_rounded, color: AppColors.primaryLight, size: 28),
                   tooltip: "Play Instant",
                   onPressed: () => _playUrl(item.url),
                 ),

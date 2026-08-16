@@ -53,7 +53,7 @@ class _UserCouponsScreenState extends State<UserCouponsScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Row(
+                  Row(
                     children: [
                       Icon(Icons.local_offer_rounded,
                           color: AppColors.primaryLight, size: 22),
@@ -69,7 +69,7 @@ class _UserCouponsScreenState extends State<UserCouponsScreen> {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     "User coupons MUST start with 'US' (e.g. US50OFF). Applicable only to your own albums.",
                     style: TextStyle(color: AppColors.textMuted, fontSize: 11.5),
                   ),
@@ -99,7 +99,7 @@ class _UserCouponsScreenState extends State<UserCouponsScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               "Discount Type",
                               style: TextStyle(
                                 color: AppColors.textPrimary,
@@ -120,7 +120,7 @@ class _UserCouponsScreenState extends State<UserCouponsScreen> {
                                   value: discountType,
                                   isExpanded: true,
                                   dropdownColor: AppColors.surface,
-                                  items: const [
+                                  items: [
                                     DropdownMenuItem(
                                       value: 'percentage',
                                       child: Text("Percentage (% OFF)",
@@ -238,10 +238,10 @@ class _UserCouponsScreenState extends State<UserCouponsScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+          icon: Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Row(
+        title: Row(
           children: [
             Icon(Icons.local_offer_rounded, color: AppColors.primaryLight, size: 20),
             SizedBox(width: 8),
@@ -262,10 +262,10 @@ class _UserCouponsScreenState extends State<UserCouponsScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.local_offer_outlined,
+                    Icon(Icons.local_offer_outlined,
                         size: 56, color: AppColors.textMuted),
                     const SizedBox(height: 14),
-                    const Text(
+                    Text(
                       "No Coupons Created Yet",
                       style: TextStyle(
                         color: AppColors.textPrimary,
@@ -274,7 +274,7 @@ class _UserCouponsScreenState extends State<UserCouponsScreen> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
+                    Text(
                       "Create discount coupons (starting with 'US') to offer discounts on your paid albums!",
                       textAlign: TextAlign.center,
                       style: TextStyle(color: AppColors.textMuted, fontSize: 13),
@@ -293,7 +293,7 @@ class _UserCouponsScreenState extends State<UserCouponsScreen> {
                   margin: const EdgeInsets.only(bottom: 12),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
-                    side: const BorderSide(color: AppColors.glassBorder),
+                    side: BorderSide(color: AppColors.glassBorder),
                   ),
                   child: ListTile(
                     leading: Container(
@@ -302,12 +302,12 @@ class _UserCouponsScreenState extends State<UserCouponsScreen> {
                         color: AppColors.primary.withValues(alpha: 0.2),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.local_offer_rounded,
+                      child: Icon(Icons.local_offer_rounded,
                           color: AppColors.primaryLight, size: 20),
                     ),
                     title: Text(
                       c.code,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textPrimary,
                         fontWeight: FontWeight.bold,
                         fontSize: 16,
@@ -317,7 +317,7 @@ class _UserCouponsScreenState extends State<UserCouponsScreen> {
                     subtitle: Text(
                       "${c.discountType == 'percentage' ? '${c.discountValue.toStringAsFixed(0)}% OFF' : '₹${c.discountValue} OFF'} | Used: ${c.usedCount}/${c.maxUses}",
                       style:
-                          const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                          TextStyle(color: AppColors.textMuted, fontSize: 12),
                     ),
                     trailing: Container(
                       padding:

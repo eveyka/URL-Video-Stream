@@ -90,18 +90,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
+        title: Text(
           "Clear History?",
           style: TextStyle(color: AppColors.textPrimary, fontSize: 16),
         ),
-        content: const Text(
+        content: Text(
           "All watch history will be deleted. This cannot be undone.",
           style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text("Cancel",
+            child: Text("Cancel",
                 style: TextStyle(color: AppColors.textSecondary)),
           ),
           TextButton(
@@ -134,7 +134,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         _entries.removeWhere((e) => e.linkId == entry.linkId);
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text("Removed from History"),
           backgroundColor: AppColors.surface,
           behavior: SnackBarBehavior.floating,
@@ -307,7 +307,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         backgroundColor: AppColors.surface,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
+          icon: Icon(Icons.arrow_back_ios_new_rounded,
               color: AppColors.textPrimary, size: 18),
           onPressed: () => Navigator.pop(context),
         ),
@@ -319,14 +319,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 color: AppColors.primary.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Icon(Icons.history_rounded,
+              child: Icon(Icons.history_rounded,
                   color: AppColors.primary, size: 16),
             ),
             const SizedBox(width: 10),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   "Watch History",
                   style: TextStyle(
                     color: AppColors.textPrimary,
@@ -350,7 +350,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           if (validEntries.isNotEmpty)
             TextButton.icon(
               onPressed: _clearHistory,
-              icon: const Icon(Icons.delete_sweep_rounded,
+              icon: Icon(Icons.delete_sweep_rounded,
                   color: AppColors.danger, size: 20),
               label: const Text(
                 "Clear All",
@@ -382,7 +382,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           size: 52,
                           color: AppColors.primary.withValues(alpha: 0.3)),
                       const SizedBox(height: 14),
-                      const Text(
+                      Text(
                         "No watch history yet",
                         style: TextStyle(
                           color: AppColors.textSecondary,
@@ -391,7 +391,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      const Text(
+                      Text(
                         "Play a video to see it here",
                         style: TextStyle(
                             color: AppColors.textMuted, fontSize: 12),
@@ -406,7 +406,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
                         color: AppColors.surface.withValues(alpha: 0.5),
-                        border: const Border(
+                        border: Border(
                           bottom: BorderSide(color: AppColors.glassBorder, width: 0.5),
                         ),
                       ),
@@ -518,12 +518,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  const Icon(Icons.filter_alt_off_rounded,
+                                  Icon(Icons.filter_alt_off_rounded,
                                       size: 42, color: AppColors.textMuted),
                                   const SizedBox(height: 10),
                                   Text(
                                     "No history found for $_selectedDayFilter / $_selectedTimeFilter",
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: AppColors.textSecondary,
                                       fontSize: 13,
                                     ),
@@ -565,7 +565,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                           const SizedBox(width: 6),
                                           Text(
                                             dayGroup.key,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               color: AppColors.textPrimary,
                                               fontSize: 14,
                                               fontWeight: FontWeight.bold,
@@ -611,7 +611,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                               ),
                                               child: Text(
                                                 "${timeGroup.value.length}",
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   color: AppColors.primaryLight,
                                                   fontSize: 10,
                                                   fontWeight: FontWeight.bold,
@@ -764,7 +764,7 @@ class _HistoryCard extends StatelessWidget {
                       link.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
@@ -774,13 +774,13 @@ class _HistoryCard extends StatelessWidget {
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        const Icon(Icons.access_time_rounded,
+                        Icon(Icons.access_time_rounded,
                             size: 11,
                             color: AppColors.textMuted),
                         const SizedBox(width: 4),
                         Text(
                           timeStr,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textMuted,
                             fontSize: 10.5,
                           ),
@@ -857,7 +857,7 @@ class _HistoryCard extends StatelessWidget {
                               color: AppColors.primary.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(4),
                             ),
-                            child: const Text(
+                            child: Text(
                               "MP4",
                               style: TextStyle(
                                 color: AppColors.primary,
@@ -879,13 +879,13 @@ class _HistoryCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, color: AppColors.textMuted, size: 18),
+                  icon: Icon(Icons.close_rounded, color: AppColors.textMuted, size: 18),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                   onPressed: onDelete,
                   tooltip: "Remove from History",
                 ),
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(right: 10),
                   child: Icon(Icons.chevron_right_rounded,
                       color: AppColors.textMuted, size: 20),

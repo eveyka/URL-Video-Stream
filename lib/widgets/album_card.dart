@@ -838,7 +838,7 @@ class _AlbumCardState extends State<AlbumCard> {
                           widget.album.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textPrimary,
                             fontWeight: FontWeight.bold,
                             fontSize: 15,
@@ -849,7 +849,7 @@ class _AlbumCardState extends State<AlbumCard> {
                           'By ${widget.album.userName} • ${widget.album.isPublic ? 'Public' : 'Private'} Collection',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textMuted,
                             fontSize: 11.5,
                           ),
@@ -860,7 +860,7 @@ class _AlbumCardState extends State<AlbumCard> {
                             widget.album.description,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.textSecondary,
                               fontSize: 11,
                             ),
@@ -877,7 +877,7 @@ class _AlbumCardState extends State<AlbumCard> {
                       color: AppColors.primary.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.chevron_right_rounded,
                       color: AppColors.primaryLight,
                       size: 18,
@@ -1202,7 +1202,7 @@ class _AlbumCardState extends State<AlbumCard> {
       backgroundColor: Colors.transparent,
       builder: (sheetCtx) => Container(
         padding: const EdgeInsets.all(20),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.cardBg,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           border: Border(top: BorderSide(color: AppColors.glassBorder)),
@@ -1221,7 +1221,7 @@ class _AlbumCardState extends State<AlbumCard> {
                       color: AppColors.primary.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.folder_special_rounded, color: AppColors.primaryLight, size: 22),
+                    child: Icon(Icons.folder_special_rounded, color: AppColors.primaryLight, size: 22),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -1232,7 +1232,7 @@ class _AlbumCardState extends State<AlbumCard> {
                           widget.album.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textPrimary,
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -1240,7 +1240,7 @@ class _AlbumCardState extends State<AlbumCard> {
                         ),
                         Text(
                           "Created by ${widget.album.userName.isNotEmpty ? widget.album.userName : 'Anonymous'}",
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textMuted,
                             fontSize: 12,
                           ),
@@ -1251,7 +1251,7 @@ class _AlbumCardState extends State<AlbumCard> {
                 ],
               ),
               const SizedBox(height: 16),
-              const Divider(color: AppColors.glassBorder),
+              Divider(color: AppColors.glassBorder),
               const SizedBox(height: 8),
 
               // Bookmark Option
@@ -1262,7 +1262,7 @@ class _AlbumCardState extends State<AlbumCard> {
                 ),
                 title: Text(
                   isBookmarked ? "Remove Bookmark" : "Bookmark Album",
-                  style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600),
+                  style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600),
                 ),
                 onTap: () {
                   Navigator.pop(sheetCtx);
@@ -1285,7 +1285,7 @@ class _AlbumCardState extends State<AlbumCard> {
                     widget.isPublicPinned
                         ? "Remove this public album from top of Public Feed"
                         : "Pin this public album to the very top of Public Feed",
-                    style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 11),
                   ),
                   onTap: () {
                     Navigator.pop(sheetCtx);
@@ -1296,9 +1296,9 @@ class _AlbumCardState extends State<AlbumCard> {
               // Sequence & Reorder Items Option
               if (isOwner)
                 ListTile(
-                  leading: const Icon(Icons.swap_vert_rounded, color: AppColors.primaryLight),
-                  title: const Text("Sequence & Reorder Items", style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
-                  subtitle: const Text("Choose which sub-album, video & photo appears at top", style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
+                  leading: Icon(Icons.swap_vert_rounded, color: AppColors.primaryLight),
+                  title: Text("Sequence & Reorder Items", style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
+                  subtitle: Text("Choose which sub-album, video & photo appears at top", style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
                   onTap: () async {
                     Navigator.pop(sheetCtx);
                     final albumProvider = context.read<AlbumProvider>();
@@ -1324,8 +1324,8 @@ class _AlbumCardState extends State<AlbumCard> {
               if (isOwner)
                 ListTile(
                   leading: const Icon(Icons.edit_rounded, color: Colors.amber),
-                  title: const Text("Edit Collection Details", style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600)),
-                  subtitle: const Text("Change title, description or cover image", style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
+                  title: Text("Edit Collection Details", style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600)),
+                  subtitle: Text("Change title, description or cover image", style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
                   onTap: () {
                     Navigator.pop(sheetCtx);
                     showCreateAlbumDialog(context, albumToEdit: widget.album);
@@ -1337,7 +1337,7 @@ class _AlbumCardState extends State<AlbumCard> {
                 ListTile(
                   leading: const Icon(Icons.delete_forever_rounded, color: Colors.redAccent),
                   title: const Text("Delete Collection", style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
-                  subtitle: const Text("Permanently delete this album collection", style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
+                  subtitle: Text("Permanently delete this album collection", style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
                   onTap: () {
                     Navigator.pop(sheetCtx);
                     _confirmDeleteAlbum(context);

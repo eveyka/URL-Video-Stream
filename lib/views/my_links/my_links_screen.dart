@@ -151,7 +151,7 @@ class _MyLinksScreenState extends State<MyLinksScreen> {
                         _selectedSubTab == 0
                             ? "${savedLinks.length} Bookmarked Videos"
                             : "${bookmarkedAlbums.length} Bookmarked Albums",
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.textPrimary,
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
@@ -317,7 +317,7 @@ class _MyLinksScreenState extends State<MyLinksScreen> {
             const SizedBox(height: 14),
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textPrimary,
                 fontWeight: FontWeight.bold,
                 fontSize: 16,
@@ -327,7 +327,7 @@ class _MyLinksScreenState extends State<MyLinksScreen> {
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textMuted,
                 fontSize: 13,
               ),

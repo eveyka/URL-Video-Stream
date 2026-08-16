@@ -36,7 +36,7 @@ class ViewAllLinksScreen extends StatelessWidget {
         backgroundColor: AppColors.surface,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
+          icon: Icon(Icons.arrow_back_ios_new_rounded,
               color: AppColors.textPrimary, size: 18),
           onPressed: () => Navigator.pop(context),
         ),
@@ -56,7 +56,7 @@ class ViewAllLinksScreen extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
@@ -91,14 +91,14 @@ class ViewAllLinksScreen extends StatelessWidget {
                   const SizedBox(height: 14),
                   Text(
                     "No $title yet",
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     "Play some videos to see them here",
                     style: TextStyle(
                       color: AppColors.textMuted,
@@ -189,7 +189,7 @@ class _ViewAllCard extends StatelessWidget {
                         link.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
@@ -204,7 +204,7 @@ class _ViewAllCard extends StatelessWidget {
                               size: 11,
                               color: AppColors.textMuted),
                           const SizedBox(width: 3),
-                          const Text(
+                          Text(
                             "Private",
                             style: TextStyle(
                               color: AppColors.textMuted,
@@ -216,7 +216,7 @@ class _ViewAllCard extends StatelessWidget {
                               size: 11,
                               color: AppColors.textMuted),
                           const SizedBox(width: 3),
-                          const Text(
+                          Text(
                             "Public",
                             style: TextStyle(
                               color: AppColors.textMuted,

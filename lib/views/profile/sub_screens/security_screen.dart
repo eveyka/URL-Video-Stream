@@ -43,14 +43,14 @@ class SecurityScreen extends StatelessWidget {
                 children: [
                   Container(
                     padding: const EdgeInsets.all(10),
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: AppColors.successGreen,
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(Icons.shield_rounded, color: Colors.white, size: 24),
                   ),
                   const SizedBox(width: 14),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -75,7 +75,7 @@ class SecurityScreen extends StatelessWidget {
             ),
 
             const SizedBox(height: 24),
-            const Text(
+            Text(
               "ACTIVE SESSION DETAILS",
               style: TextStyle(
                 color: AppColors.primaryAccent,
@@ -95,9 +95,9 @@ class SecurityScreen extends StatelessWidget {
               child: Column(
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.phonelink_setup_rounded, color: AppColors.secondary),
-                    title: const Text("Current Session", style: TextStyle(color: AppColors.textPrimary)),
-                    subtitle: const Text("Active on this Mobile Device", style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                    leading: Icon(Icons.phonelink_setup_rounded, color: AppColors.secondary),
+                    title: Text("Current Session", style: TextStyle(color: AppColors.textPrimary)),
+                    subtitle: Text("Active on this Mobile Device", style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                     trailing: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
@@ -110,13 +110,13 @@ class SecurityScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Divider(color: AppColors.glassBorder, height: 1),
+                  Divider(color: AppColors.glassBorder, height: 1),
                   ListTile(
-                    leading: const Icon(Icons.badge_rounded, color: AppColors.primaryLight),
-                    title: const Text("Auth Provider", style: TextStyle(color: AppColors.textPrimary)),
+                    leading: Icon(Icons.badge_rounded, color: AppColors.primaryLight),
+                    title: Text("Auth Provider", style: TextStyle(color: AppColors.textPrimary)),
                     subtitle: Text(
                       isGuest ? "Guest Anonymous Mode" : "Google OAuth 2.0 (${user.email})",
-                      style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                      style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                     ),
                   ),
                 ],
@@ -124,7 +124,7 @@ class SecurityScreen extends StatelessWidget {
             ),
 
             const SizedBox(height: 24),
-            const Text(
+            Text(
               "DATA PRIVACY GUARANTEES",
               style: TextStyle(
                 color: AppColors.primaryAccent,
@@ -193,9 +193,9 @@ class _SecurityFeatureTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
+              Text(title, style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
               const SizedBox(height: 2),
-              Text(description, style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+              Text(description, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
             ],
           ),
         ),

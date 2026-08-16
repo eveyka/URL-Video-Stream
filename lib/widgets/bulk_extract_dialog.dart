@@ -153,12 +153,12 @@ class _BulkExtractDialogState extends State<BulkExtractDialog> {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.category_rounded, color: AppColors.primaryLight, size: 20),
+                  Icon(Icons.category_rounded, color: AppColors.primaryLight, size: 20),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       "Set Category for '${widget.extractionResult.items[index].title}'",
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textPrimary,
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
@@ -275,7 +275,7 @@ class _BulkExtractDialogState extends State<BulkExtractDialog> {
                   child: const Icon(Icons.warning_amber_rounded, color: Colors.amber, size: 24),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Text(
                     "Duplicate Videos Detected!",
                     style: TextStyle(
@@ -290,7 +290,7 @@ class _BulkExtractDialogState extends State<BulkExtractDialog> {
             const SizedBox(height: 12),
             Text(
               "$duplicateCount of $totalCount selected videos are already saved in your collection.",
-              style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 20),
             Row(
@@ -301,11 +301,11 @@ class _BulkExtractDialogState extends State<BulkExtractDialog> {
                       Navigator.pop(ctx);
                       _saveBulkItems(skipDuplicates: true);
                     },
-                    icon: const Icon(Icons.fast_forward_rounded, size: 18, color: AppColors.primaryLight),
+                    icon: Icon(Icons.fast_forward_rounded, size: 18, color: AppColors.primaryLight),
                     label: Text("Skip Duplicates (${totalCount - duplicateCount})"),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.primaryLight,
-                      side: const BorderSide(color: AppColors.primaryLight),
+                      side: BorderSide(color: AppColors.primaryLight),
                       padding: const EdgeInsets.symmetric(vertical: 13),
                     ),
                   ),
@@ -597,7 +597,7 @@ class _BulkExtractDialogState extends State<BulkExtractDialog> {
                   color: AppColors.primary.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.collections_bookmark_rounded,
+                child: Icon(Icons.collections_bookmark_rounded,
                     color: AppColors.primaryLight, size: 22),
               ),
               const SizedBox(width: 12),
@@ -605,7 +605,7 @@ class _BulkExtractDialogState extends State<BulkExtractDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       "Bulk Album Extractor",
                       style: TextStyle(
                         color: AppColors.textPrimary,
@@ -615,7 +615,7 @@ class _BulkExtractDialogState extends State<BulkExtractDialog> {
                     ),
                     Text(
                       "${widget.extractionResult.videoCount} Videos • ${widget.extractionResult.imageCount} Images",
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 13,
                       ),
@@ -625,7 +625,7 @@ class _BulkExtractDialogState extends State<BulkExtractDialog> {
               ),
               IconButton(
                 onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
+                icon: Icon(Icons.close_rounded, color: AppColors.textMuted),
               ),
             ],
           ),
@@ -646,7 +646,7 @@ class _BulkExtractDialogState extends State<BulkExtractDialog> {
                 children: [
                   Text(
                     "Target Album: '${widget.targetAlbum!.title}'",
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.primaryLight,
                       fontWeight: FontWeight.bold,
                       fontSize: 13,
@@ -710,12 +710,12 @@ class _BulkExtractDialogState extends State<BulkExtractDialog> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.check_circle_outline_rounded, color: AppColors.primaryLight, size: 18),
+                          Icon(Icons.check_circle_outline_rounded, color: AppColors.primaryLight, size: 18),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               "Items will be saved directly inside '${widget.targetAlbum!.title}'",
-                              style: const TextStyle(color: AppColors.textPrimary, fontSize: 12.5),
+                              style: TextStyle(color: AppColors.textPrimary, fontSize: 12.5),
                             ),
                           ),
                         ],
@@ -786,7 +786,7 @@ class _BulkExtractDialogState extends State<BulkExtractDialog> {
                         fillColor: AppColors.surface,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.glassBorder),
+                          borderSide: BorderSide(color: AppColors.glassBorder),
                         ),
                       ),
                       dropdownColor: AppColors.surface,
@@ -795,7 +795,7 @@ class _BulkExtractDialogState extends State<BulkExtractDialog> {
                           value: album,
                           child: Text(
                             album.title,
-                            style: const TextStyle(color: AppColors.textPrimary),
+                            style: TextStyle(color: AppColors.textPrimary),
                           ),
                         );
                       }).toList(),
@@ -873,7 +873,7 @@ class _BulkExtractDialogState extends State<BulkExtractDialog> {
                       ),
                       Text(
                         _isPublic ? "Visible to public feeds" : "Only visible in your private library",
-                        style: const TextStyle(color: AppColors.textMuted, fontSize: 10.5),
+                        style: TextStyle(color: AppColors.textMuted, fontSize: 10.5),
                       ),
                     ],
                   ),
@@ -901,9 +901,9 @@ class _BulkExtractDialogState extends State<BulkExtractDialog> {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.category_rounded, color: AppColors.primaryLight, size: 18),
+                    Icon(Icons.category_rounded, color: AppColors.primaryLight, size: 18),
                     const SizedBox(width: 8),
-                    const Text(
+                    Text(
                       "Category for Bulk Items",
                       style: TextStyle(
                         color: AppColors.textPrimary,
@@ -921,7 +921,7 @@ class _BulkExtractDialogState extends State<BulkExtractDialog> {
                       ),
                       child: Text(
                         _selectedCategory,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.primaryLight,
                           fontWeight: FontWeight.bold,
                           fontSize: 11,
@@ -942,11 +942,11 @@ class _BulkExtractDialogState extends State<BulkExtractDialog> {
                     fillColor: AppColors.surface,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.glassBorder),
+                      borderSide: BorderSide(color: AppColors.glassBorder),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.glassBorder),
+                      borderSide: BorderSide(color: AppColors.glassBorder),
                     ),
                   ),
                   dropdownColor: AppColors.surface,
@@ -955,7 +955,7 @@ class _BulkExtractDialogState extends State<BulkExtractDialog> {
                       value: cat,
                       child: Text(
                         cat,
-                        style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+                        style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
                       ),
                     );
                   }).toList(),
@@ -1040,7 +1040,7 @@ class _BulkExtractDialogState extends State<BulkExtractDialog> {
             children: [
               Text(
                 "Extracted Items (${_selectedIndices.length} / $totalItems)",
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textPrimary,
                   fontWeight: FontWeight.w600,
                   fontSize: 14,
@@ -1055,7 +1055,7 @@ class _BulkExtractDialogState extends State<BulkExtractDialog> {
                 ),
                 label: Text(
                   isAllSelected ? "Deselect All" : "Select All",
-                  style: const TextStyle(color: AppColors.primaryLight, fontSize: 13),
+                  style: TextStyle(color: AppColors.primaryLight, fontSize: 13),
                 ),
               ),
             ],
@@ -1110,13 +1110,13 @@ class _BulkExtractDialogState extends State<BulkExtractDialog> {
                                 ? Image.network(
                                     item.thumbnailUrl,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (_, _, _) => const Center(
+                                    errorBuilder: (_, _, _) => Center(
                                       child: Icon(Icons.image_rounded, color: AppColors.textMuted),
                                     ),
                                   )
                                 : Container(
                                     color: AppColors.surface,
-                                    child: const Center(
+                                    child: Center(
                                       child: Icon(Icons.videocam_rounded, color: AppColors.textMuted),
                                     ),
                                   ),
@@ -1241,13 +1241,13 @@ class _BulkExtractDialogState extends State<BulkExtractDialog> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.label_rounded, size: 10, color: AppColors.primaryLight),
+                                  Icon(Icons.label_rounded, size: 10, color: AppColors.primaryLight),
                                   const SizedBox(width: 3),
                                   ConstrainedBox(
                                     constraints: const BoxConstraints(maxWidth: 75),
                                     child: Text(
                                       item.category,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: AppColors.primaryLight,
                                         fontSize: 9,
                                         fontWeight: FontWeight.w600,
@@ -1256,7 +1256,7 @@ class _BulkExtractDialogState extends State<BulkExtractDialog> {
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
-                                  const Icon(Icons.arrow_drop_down_rounded, size: 12, color: AppColors.primaryLight),
+                                  Icon(Icons.arrow_drop_down_rounded, size: 12, color: AppColors.primaryLight),
                                 ],
                               ),
                             ),
@@ -1301,4 +1301,3 @@ class _BulkExtractDialogState extends State<BulkExtractDialog> {
     );
   }
 }
-

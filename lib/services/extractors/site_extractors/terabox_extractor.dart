@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../base/base_extractor.dart';
 import '../models/extraction_result.dart';

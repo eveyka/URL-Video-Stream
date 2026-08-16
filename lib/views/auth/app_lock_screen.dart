@@ -338,7 +338,7 @@ class _AppLockScreenState extends State<AppLockScreen> with SingleTickerProvider
                           height: 72,
                           child: IconButton(
                             onPressed: _tryBiometricAuth,
-                            icon: const Icon(Icons.fingerprint_rounded, color: AppColors.primaryLight, size: 36),
+                            icon: Icon(Icons.fingerprint_rounded, color: AppColors.primaryLight, size: 36),
                           ),
                         )
                       else

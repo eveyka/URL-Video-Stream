@@ -199,20 +199,29 @@ class SkeletonChannelCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: AppColors.cardBg,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.glassBorder),
       ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: const [
-          ShimmerBox(width: 50, height: 50, borderRadius: 14),
-          SizedBox(height: 10),
-          ShimmerBox(width: 80, height: 12, borderRadius: 6),
-          SizedBox(height: 6),
-          ShimmerBox(width: 50, height: 9, borderRadius: 4),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(15)),
+            child: ShimmerBox(width: double.infinity, height: 110, borderRadius: 0),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(10, 8, 10, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ShimmerBox(width: 100, height: 12, borderRadius: 6),
+                SizedBox(height: 6),
+                ShimmerBox(width: 60, height: 10, borderRadius: 4),
+              ],
+            ),
+          ),
         ],
       ),
     );

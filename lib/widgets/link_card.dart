@@ -6,6 +6,7 @@ import '../utils/constants.dart';
 import '../utils/content_filter_util.dart';
 import '../providers/auth_provider.dart';
 import '../providers/link_provider.dart';
+import '../providers/album_provider.dart';
 import '../providers/theme_provider.dart';
 import '../views/player/video_player_screen.dart';
 import '../views/player/image_viewer_screen.dart';
@@ -102,7 +103,10 @@ class _LinkCardState extends State<LinkCard> {
   @override
   void didUpdateWidget(covariant LinkCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.link.thumbnailUrl != widget.link.thumbnailUrl ||
+    if (oldWidget.link != widget.link ||
+        oldWidget.link.thumbnailUrl != widget.link.thumbnailUrl ||
+        oldWidget.link.title != widget.link.title ||
+        oldWidget.link.duration != widget.link.duration ||
         oldWidget.link.originalUrl != widget.link.originalUrl) {
       _checkAndAutoFetchThumbnail();
     }
@@ -259,18 +263,25 @@ class _LinkCardState extends State<LinkCard> {
           thumbnailUrl: newThumb,
           title: newTitle,
           category: newCategory,
+          duration: (result.duration != null && result.duration!.isNotEmpty)
+              ? result.duration
+              : targetLink.duration,
+          videoUploadDate: (result.videoUploadDate != null && result.videoUploadDate!.isNotEmpty)
+              ? result.videoUploadDate
+              : targetLink.videoUploadDate,
           hasCustomThumbnail: targetLink.hasCustomThumbnail,
           hasCustomTitle: targetLink.hasCustomTitle,
           extractedAt: DateTime.now(),
         );
 
         if (context.mounted) {
-          if (shouldUpdateThumb) {
-            setState(() {
-              _liveThumbnailUrl = result.thumbnailUrl;
-            });
-          }
+          setState(() {
+            _liveThumbnailUrl = newThumb;
+          });
           await context.read<LinkProvider>().updateLink(updatedLink);
+          if (context.mounted) {
+            context.read<AlbumProvider>().updateCachedLinkInAlbums(updatedLink);
+          }
           if (context.mounted) {
             InAppNotification.show(
               context,
@@ -354,9 +365,17 @@ class _LinkCardState extends State<LinkCard> {
         urlLower.contains('/reel/') ||
         urlLower.contains('tiktok.com');
 
-    bool isVerticalMedia = isShortsOrReels;
+    final bool isUrlVertical = isShortsOrReels ||
+        urlLower.contains('pinterest') ||
+        urlLower.contains('pin.it') ||
+        urlLower.contains('instagr.am') ||
+        urlLower.contains('instagram.com/reel');
 
-    if (cachedRatio != null) {
+    bool isVerticalMedia = widget.link.isPortrait || isUrlVertical;
+
+    if (widget.link.isPortrait) {
+      isVerticalMedia = true;
+    } else if (cachedRatio != null) {
       if (cachedRatio < 0.95) {
         // Portrait / Vertical Media
         isVerticalMedia = true;
@@ -454,7 +473,7 @@ class _LinkCardState extends State<LinkCard> {
                   children: [
                     // 1. THUMBNAIL VIEWPORT (Occupies 90% visual height)
               ClipRRect(
-                borderRadius: const BorderRadius.only(
+                borderRadius: BorderRadius.only(
                   topLeft: Radius.circular(AppConstants.borderRadius),
                   topRight: Radius.circular(AppConstants.borderRadius),
                 ),
@@ -718,45 +737,84 @@ class _LinkCardState extends State<LinkCard> {
                           ),
                         ),
 
-                      // Duration Pill Badge (Bottom Right of Thumbnail)
-                      if (!link.isImage && link.duration != null && link.duration!.trim().isNotEmpty)
-                        Positioned(
-                          bottom: 8,
-                          right: 8,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.82),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: Colors.white24, width: 0.6),
-                              boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 4)],
+                      // Date & Duration Pill Badge (Bottom Right of Thumbnail)
+                      Builder(
+                        builder: (context) {
+                          final String cardDate = (link.videoUploadDate != null && link.videoUploadDate!.trim().isNotEmpty)
+                              ? link.videoUploadDate!.trim()
+                              : _formatCardDate(link.createdAt);
+                          final bool hasDuration = !link.isImage && link.duration != null && link.duration!.trim().isNotEmpty;
+                          final bool hasDate = cardDate.trim().isNotEmpty;
+
+                          if (!hasDate && !hasDuration) return const SizedBox.shrink();
+
+                          return Positioned(
+                            bottom: 8,
+                            right: 8,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.82),
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(color: Colors.white24, width: 0.6),
+                                boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 4)],
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (hasDate) ...[
+                                    Icon(Icons.calendar_today_rounded, color: Colors.white.withValues(alpha: 0.9), size: 10),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      cardDate,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        letterSpacing: 0.2,
+                                      ),
+                                    ),
+                                  ],
+                                  if (hasDuration) ...[
+                                    if (hasDate) ...[
+                                      const SizedBox(width: 5),
+                                      Container(
+                                        width: 3,
+                                        height: 3,
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withValues(alpha: 0.6),
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 5),
+                                    ],
+                                    const Icon(Icons.timer_outlined, color: Colors.white, size: 10.5),
+                                    const SizedBox(width: 3.5),
+                                    Text(
+                                      link.duration!.trim(),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        letterSpacing: 0.2,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.timer_outlined, color: Colors.white, size: 10.5),
-                                const SizedBox(width: 3.5),
-                                Text(
-                                  link.duration!.trim(),
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 0.3,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
+                          );
+                        },
+                      ),
 
                       // Top Header Bar (Category & Tags on Left, Save & 3-Dot Icons on Right)
                       Positioned(
-                        top: 3,
+                        top: 8,
                         left: 8,
                         right: 8,
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
                               children: [
@@ -932,25 +990,10 @@ class _LinkCardState extends State<LinkCard> {
                                 cardColor: AppColors.surface,
                               ),
                               child: PopupMenuButton<String>(
-                                icon: Container(
-                                  padding: const EdgeInsets.all(5.5),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: 0.65),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(color: Colors.white30, width: 0.8),
-                                    boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 4)],
-                                  ),
-                                  child: const Icon(
-                                    Icons.more_vert_rounded,
-                                    color: Colors.white,
-                                    size: 16,
-                                  ),
-                                ),
-                                padding: EdgeInsets.zero,
                                 offset: const Offset(0, 36),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(14),
-                                  side: const BorderSide(color: AppColors.glassBorder),
+                                  side: BorderSide(color: AppColors.glassBorder),
                                 ),
                                 onSelected: (value) {
                                   if (value == 'toggle_demo' && widget.onToggleDemo != null) {
@@ -1010,7 +1053,7 @@ class _LinkCardState extends State<LinkCard> {
                                     ),
 
                                   // Option 3: Re-extract Stream
-                                  const PopupMenuItem<String>(
+                                  PopupMenuItem<String>(
                                     value: 'reextract',
                                     child: Row(
                                       children: [
@@ -1062,7 +1105,7 @@ class _LinkCardState extends State<LinkCard> {
 
                                   // Option 6: Edit Link Details
                                   if (widget.onEditTap != null)
-                                    const PopupMenuItem<String>(
+                                    PopupMenuItem<String>(
                                       value: 'edit',
                                       child: Row(
                                         children: [
@@ -1086,6 +1129,20 @@ class _LinkCardState extends State<LinkCard> {
                                       ),
                                     ),
                                 ],
+                                child: Container(
+                                  padding: const EdgeInsets.all(5.5),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.65),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: Colors.white30, width: 0.8),
+                                    boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 4)],
+                                  ),
+                                  child: const Icon(
+                                    Icons.more_vert_rounded,
+                                    color: Colors.white,
+                                    size: 16,
+                                  ),
+                                ),
                               ),
                             ),
                           ],
@@ -1131,7 +1188,7 @@ class _LinkCardState extends State<LinkCard> {
                             link.title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.textPrimary,
                               fontWeight: FontWeight.bold,
                               fontSize: 14,
@@ -1141,49 +1198,10 @@ class _LinkCardState extends State<LinkCard> {
                       ],
                     ),
 
-                    // Date & Duration Sub-Row
-                    const SizedBox(height: 5),
-                    Row(
-                      children: [
-                        Icon(Icons.calendar_today_rounded, size: 11, color: AppColors.textMuted.withValues(alpha: 0.8)),
-                        const SizedBox(width: 4),
-                        Text(
-                          (link.videoUploadDate != null && link.videoUploadDate!.trim().isNotEmpty)
-                              ? link.videoUploadDate!.trim()
-                              : _formatCardDate(link.createdAt),
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppColors.textMuted.withValues(alpha: 0.85),
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        if (!link.isImage && link.duration != null && link.duration!.trim().isNotEmpty) ...[
-                          const SizedBox(width: 6),
-                          Container(
-                            width: 3,
-                            height: 3,
-                            decoration: BoxDecoration(
-                              color: AppColors.textMuted.withValues(alpha: 0.6),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Icon(Icons.timer_outlined, size: 11.5, color: Colors.purpleAccent.shade100),
-                          const SizedBox(width: 3),
-                          Text(
-                            link.duration!.trim(),
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: Colors.purpleAccent.shade100,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
+
                     if (showManagementOptions && isOwner) ...[
                       const SizedBox(height: 6),
-                      const Divider(color: AppColors.glassBorder, height: 1),
+                      Divider(color: AppColors.glassBorder, height: 1),
                       const SizedBox(height: 6),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1271,7 +1289,7 @@ class _LinkCardState extends State<LinkCard> {
             const SizedBox(height: 6),
             Text(
               widget.link.isImage ? "Image Preview" : "LinkStream Player",
-              style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+              style: TextStyle(color: AppColors.textMuted, fontSize: 12),
             ),
           ],
         ),

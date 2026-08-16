@@ -54,7 +54,7 @@ class _WalletScreenState extends State<WalletScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Row(
+                  Row(
                     children: [
                       Icon(Icons.add_card_rounded,
                           color: AppColors.primaryLight, size: 22),
@@ -100,7 +100,7 @@ class _WalletScreenState extends State<WalletScreen> {
                           ),
                           child: Text(
                             "+₹$amt",
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.primaryLight,
                               fontWeight: FontWeight.bold,
                               fontSize: 11.5,
@@ -212,7 +212,7 @@ class _WalletScreenState extends State<WalletScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Row(
+                        Row(
                           children: [
                             Icon(Icons.send_rounded,
                                 color: Colors.amber, size: 22),
@@ -229,7 +229,7 @@ class _WalletScreenState extends State<WalletScreen> {
                         ),
                         Text(
                           "Avail: ₹${maxAmount.toStringAsFixed(0)}",
-                          style: const TextStyle(
+                          style: TextStyle(
                               color: AppColors.successGreen,
                               fontWeight: FontWeight.bold,
                               fontSize: 12),
@@ -267,10 +267,10 @@ class _WalletScreenState extends State<WalletScreen> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text("Withdrawal Requested:",
+                                  Text("Withdrawal Requested:",
                                       style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                                   Text("₹${reqAmt.toStringAsFixed(2)}",
-                                      style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 12.5)),
+                                      style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 12.5)),
                                 ],
                               ),
                               const SizedBox(height: 4),
@@ -280,14 +280,14 @@ class _WalletScreenState extends State<WalletScreen> {
                                   const Text("Platform Fee (15%):",
                                       style: TextStyle(color: AppColors.danger, fontSize: 12)),
                                   Text("-₹${fee.toStringAsFixed(2)}",
-                                      style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.bold, fontSize: 12.5)),
+                                      style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.bold, fontSize: 12.5)),
                                 ],
                               ),
-                              const Divider(color: AppColors.glassBorder, height: 14),
+                              Divider(color: AppColors.glassBorder, height: 14),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text("Net Amount You Will Receive:",
+                                  Text("Net Amount You Will Receive:",
                                       style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 12.5)),
                                   Text("₹${netReceived.toStringAsFixed(2)}",
                                       style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.bold, fontSize: 15)),
@@ -324,7 +324,7 @@ class _WalletScreenState extends State<WalletScreen> {
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: AppColors.primaryLight.withValues(alpha: 0.3)),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
                           Icon(Icons.info_outline_rounded, color: AppColors.primaryLight, size: 16),
                           SizedBox(width: 8),
@@ -390,7 +390,7 @@ class _WalletScreenState extends State<WalletScreen> {
                         if (ok && mounted) {
                           navigator.pop();
                           messenger.showSnackBar(
-                            const SnackBar(
+                            SnackBar(
                               content: Text(
                                   "Withdrawal request submitted! Admin will process payment."),
                               backgroundColor: AppColors.primary,
@@ -423,10 +423,10 @@ class _WalletScreenState extends State<WalletScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+          icon: Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Row(
+        title: Row(
           children: [
             Icon(Icons.account_balance_wallet_rounded,
                 color: AppColors.primaryLight, size: 20),
@@ -592,7 +592,7 @@ class _WalletScreenState extends State<WalletScreen> {
             const SizedBox(height: 18),
 
             // ── 2. Structured Quick Action Cards (Fixed 2x2 Grid, Height 76) ──
-            const Text(
+            Text(
               "Quick Actions",
               style: TextStyle(
                 color: AppColors.textPrimary,
@@ -671,7 +671,7 @@ class _WalletScreenState extends State<WalletScreen> {
             const SizedBox(height: 22),
 
             // ── 3. Structured Recent Transactions List (Fixed Tiles) ──
-            const Row(
+            Row(
               children: [
                 Icon(Icons.history_rounded,
                     color: AppColors.primaryLight, size: 18),
@@ -698,7 +698,7 @@ class _WalletScreenState extends State<WalletScreen> {
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: AppColors.glassBorder),
                     ),
-                    child: const Column(
+                    child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(Icons.receipt_long_rounded,
@@ -761,7 +761,7 @@ class _WalletScreenState extends State<WalletScreen> {
                                     tx.title,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: AppColors.textPrimary,
                                       fontWeight: FontWeight.bold,
                                       fontSize: 13.5,
@@ -772,7 +772,7 @@ class _WalletScreenState extends State<WalletScreen> {
                                     tx.description,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                         color: AppColors.textMuted, fontSize: 11),
                                   ),
                                 ],
@@ -852,7 +852,7 @@ class _QuickActionCard extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textPrimary,
                       fontWeight: FontWeight.bold,
                       fontSize: 13,
@@ -863,7 +863,7 @@ class _QuickActionCard extends StatelessWidget {
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: AppColors.textMuted, fontSize: 10.5),
                   ),
                 ],

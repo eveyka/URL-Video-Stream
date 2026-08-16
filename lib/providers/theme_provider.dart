@@ -128,7 +128,53 @@ class ThemeProvider extends ChangeNotifier {
     ),
   ];
 
+  // Static Active Properties for instant AppColors & AppConstants binding
+  static Color currentBackground = const Color(0xFF26282B);
+  static Color currentSurface = const Color(0xFF353941);
+  static Color currentSurfaceLight = const Color(0xFF424752);
+  static Color currentCardBg = const Color(0xFF353941);
+  static Color currentGlassBorder = const Color(0xFF424752);
+  static Color currentNavBarBg = const Color(0xD926282B);
+
+  static Color currentPrimary = const Color(0xFF5F85DB);
+  static Color currentPrimaryLight = const Color(0xFF90B8F8);
+  static Color currentPrimaryAccent = const Color(0xFFA5C4F9);
+  static Color currentSecondary = const Color(0xFF90B8F8);
+
+  static Color currentTextPrimary = const Color(0xFFF8FAFC);
+  static Color currentTextSecondary = const Color(0xFF90B8F8);
+  static Color currentTextMuted = const Color(0xFF8E96A4);
+
+  static double currentCornerRadius = 14.0;
+  static bool currentEnableAnimations = true;
+
+  void _syncStaticValues() {
+    final theme = currentThemePreset;
+    final accent = currentColorPreset;
+    final isLight = isLightTheme;
+
+    currentBackground = theme.background;
+    currentSurface = theme.surface;
+    currentSurfaceLight = isLight ? const Color(0xFFE2E8F0) : (Color.lerp(theme.surface, Colors.white, 0.08) ?? const Color(0xFF3E434E));
+    currentCardBg = theme.cardBg;
+    currentGlassBorder = theme.glassBorder;
+    currentNavBarBg = isLight ? const Color(0xF0FFFFFF) : theme.surface.withValues(alpha: 0.88);
+
+    currentPrimary = accent.primary;
+    currentPrimaryLight = accent.primaryLight;
+    currentPrimaryAccent = Color.lerp(accent.primaryLight, Colors.white, 0.15) ?? accent.primaryLight;
+    currentSecondary = accent.primaryLight;
+
+    currentTextPrimary = isLight ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
+    currentTextSecondary = isLight ? const Color(0xFF475569) : accent.primaryLight;
+    currentTextMuted = isLight ? const Color(0xFF94A3B8) : const Color(0xFF8E96A4);
+
+    currentCornerRadius = _cornerRadius;
+    currentEnableAnimations = _enableAnimations;
+  }
+
   ThemeProvider() {
+    _syncStaticValues();
     _loadFromPrefs();
   }
 
@@ -147,9 +193,9 @@ class ThemeProvider extends ChangeNotifier {
 
   bool get isLightTheme => _selectedThemeIndex == 4;
 
-  Color get textPrimaryColor => isLightTheme ? const Color(0xFF0F172A) : AppColors.textPrimary;
-  Color get textSecondaryColor => isLightTheme ? const Color(0xFF475569) : AppColors.textSecondary;
-  Color get textMutedColor => isLightTheme ? const Color(0xFF94A3B8) : AppColors.textMuted;
+  Color get textPrimaryColor => isLightTheme ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
+  Color get textSecondaryColor => isLightTheme ? const Color(0xFF475569) : currentColorPreset.primaryLight;
+  Color get textMutedColor => isLightTheme ? const Color(0xFF94A3B8) : const Color(0xFF8E96A4);
 
   Future<void> _loadFromPrefs() async {
     try {
@@ -166,6 +212,7 @@ class ThemeProvider extends ChangeNotifier {
       } else {
         _themeMode = ThemeMode.dark;
       }
+      _syncStaticValues();
       notifyListeners();
     } catch (e) {
       debugPrint("Error loading theme prefs: $e");
@@ -175,6 +222,7 @@ class ThemeProvider extends ChangeNotifier {
   Future<void> setThemeIndex(int index) async {
     if (index < 0 || index >= themes.length) return;
     _selectedThemeIndex = index;
+    _syncStaticValues();
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_prefThemeKey, index);
@@ -183,6 +231,7 @@ class ThemeProvider extends ChangeNotifier {
   Future<void> setColorIndex(int index) async {
     if (index < 0 || index >= colorPresets.length) return;
     _selectedColorIndex = index;
+    _syncStaticValues();
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_prefColorKey, index);
@@ -190,6 +239,7 @@ class ThemeProvider extends ChangeNotifier {
 
   Future<void> setEnableAnimations(bool enable) async {
     _enableAnimations = enable;
+    _syncStaticValues();
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_prefAnimKey, enable);
@@ -197,6 +247,7 @@ class ThemeProvider extends ChangeNotifier {
 
   Future<void> setCornerRadius(double radius) async {
     _cornerRadius = radius;
+    _syncStaticValues();
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setDouble(_prefCornerRadiusKey, radius);
@@ -204,6 +255,7 @@ class ThemeProvider extends ChangeNotifier {
 
   Future<void> setThemeMode(ThemeMode mode) async {
     _themeMode = mode;
+    _syncStaticValues();
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_prefThemeModeKey, mode.name);

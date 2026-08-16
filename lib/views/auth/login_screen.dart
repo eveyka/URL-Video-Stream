@@ -190,7 +190,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(color: AppColors.glassBorder),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.auto_awesome_rounded, size: 14, color: AppColors.secondary),
@@ -226,7 +226,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
+                    Text(
                       "Extract Stream Links • Watch In-App • Live IPTV",
                       textAlign: TextAlign.center,
                       style: TextStyle(
@@ -299,7 +299,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                             children: [
                                               Text(
                                                 item['title'] as String,
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   color: AppColors.textPrimary,
                                                   fontWeight: FontWeight.bold,
                                                   fontSize: 16,
@@ -323,7 +323,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     const SizedBox(height: 12),
                                     Text(
                                       item['subtitle'] as String,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: AppColors.textSecondary,
                                         fontSize: 12.5,
                                         height: 1.35,
@@ -410,7 +410,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         shadowColor: AppColors.primary.withValues(alpha: 0.3),
                       ),
                       child: authProvider.isLoading
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 24,
                               height: 24,
                               child: CircularProgressIndicator(
@@ -447,7 +447,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           borderRadius: BorderRadius.circular(16),
                         ),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(Icons.explore_rounded, size: 18, color: AppColors.secondary),
@@ -468,7 +468,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     // 🛡️ Footer Note
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
-                      children: const [
+                      children: [
                         Icon(Icons.shield_rounded, size: 14, color: AppColors.successGreen),
                         SizedBox(width: 6),
                         Text(
@@ -491,4 +491,3 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
-

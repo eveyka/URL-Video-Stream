@@ -177,7 +177,7 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
                     color: Colors.white, size: 22),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -197,7 +197,7 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.close_rounded,
+                icon: Icon(Icons.close_rounded,
                     color: AppColors.textMuted, size: 20),
                 onPressed: () => Navigator.pop(context),
               ),
@@ -260,17 +260,17 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
             child: TextButton.icon(
               onPressed: _isUploading ? null : _pickAndCompressProfileImage,
               icon: _isUploading
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 14,
                       height: 14,
                       child: CircularProgressIndicator(
                           strokeWidth: 2, color: AppColors.primaryLight),
                     )
-                  : const Icon(Icons.photo_library_rounded,
+                  : Icon(Icons.photo_library_rounded,
                       size: 16, color: AppColors.primaryLight),
               label: Text(
                 _isUploading ? "Compressing & Uploading..." : "Upload New Photo (Compressed)",
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.primaryLight,
                   fontSize: 12.5,
                   fontWeight: FontWeight.bold,
@@ -281,7 +281,7 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
           const SizedBox(height: 16),
 
           // Display Name Field
-          const Text(
+          Text(
             "Display Name",
             style: TextStyle(
               color: AppColors.textPrimary,
@@ -292,28 +292,28 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
           const SizedBox(height: 6),
           TextField(
             controller: _nameController,
-            style: const TextStyle(color: AppColors.textPrimary, fontSize: 14),
+            style: TextStyle(color: AppColors.textPrimary, fontSize: 14),
             decoration: InputDecoration(
               hintText: "Enter your display name",
-              hintStyle: const TextStyle(color: AppColors.textMuted),
-              prefixIcon: const Icon(Icons.person_rounded,
+              hintStyle: TextStyle(color: AppColors.textMuted),
+              prefixIcon: Icon(Icons.person_rounded,
                   color: AppColors.primaryLight, size: 18),
               filled: true,
               fillColor: AppColors.background,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppColors.glassBorder),
+                borderSide: BorderSide(color: AppColors.glassBorder),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppColors.primaryLight),
+                borderSide: BorderSide(color: AppColors.primaryLight),
               ),
             ),
           ),
           const SizedBox(height: 14),
 
           // Photo URL Paste Field
-          const Text(
+          Text(
             "Photo URL (Optional)",
             style: TextStyle(
               color: AppColors.textPrimary,
@@ -324,21 +324,21 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
           const SizedBox(height: 6),
           TextField(
             controller: _photoUrlController,
-            style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+            style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
             decoration: InputDecoration(
               hintText: "Or paste image URL here...",
-              hintStyle: const TextStyle(color: AppColors.textMuted),
-              prefixIcon: const Icon(Icons.link_rounded,
+              hintStyle: TextStyle(color: AppColors.textMuted),
+              prefixIcon: Icon(Icons.link_rounded,
                   color: AppColors.primaryLight, size: 18),
               filled: true,
               fillColor: AppColors.background,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppColors.glassBorder),
+                borderSide: BorderSide(color: AppColors.glassBorder),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppColors.primaryLight),
+                borderSide: BorderSide(color: AppColors.primaryLight),
               ),
             ),
             onChanged: (val) => setState(() {}),

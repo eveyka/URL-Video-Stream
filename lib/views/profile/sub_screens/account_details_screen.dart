@@ -75,7 +75,7 @@ class _AccountDetailsScreenState extends State<AccountDetailsScreen> {
                   const SizedBox(height: 12),
                   Text(
                     user.displayName,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
@@ -84,7 +84,7 @@ class _AccountDetailsScreenState extends State<AccountDetailsScreen> {
                   const SizedBox(height: 4),
                   Text(
                     user.email,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textMuted,
                       fontSize: 14,
                     ),
@@ -94,7 +94,7 @@ class _AccountDetailsScreenState extends State<AccountDetailsScreen> {
             ),
             const SizedBox(height: 28),
 
-            const Text(
+            Text(
               "PERSONAL INFORMATION",
               style: TextStyle(
                 color: AppColors.primaryAccent,
@@ -115,30 +115,30 @@ class _AccountDetailsScreenState extends State<AccountDetailsScreen> {
               child: Column(
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.person_rounded, color: AppColors.secondary),
-                    title: const Text("Full Name", style: TextStyle(color: AppColors.textPrimary)),
-                    subtitle: Text(user.displayName, style: const TextStyle(color: AppColors.textSecondary)),
+                    leading: Icon(Icons.person_rounded, color: AppColors.secondary),
+                    title: Text("Full Name", style: TextStyle(color: AppColors.textPrimary)),
+                    subtitle: Text(user.displayName, style: TextStyle(color: AppColors.textSecondary)),
                     trailing: IconButton(
-                      icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.primaryLight),
+                      icon: Icon(Icons.edit_outlined, size: 20, color: AppColors.primaryLight),
                       onPressed: () => showEditProfileDialog(context),
                     ),
                   ),
-                  const Divider(color: AppColors.glassBorder, height: 1),
+                  Divider(color: AppColors.glassBorder, height: 1),
                   ListTile(
-                    leading: const Icon(Icons.email_rounded, color: AppColors.secondary),
-                    title: const Text("Email Address", style: TextStyle(color: AppColors.textPrimary)),
-                    subtitle: Text(user.email, style: const TextStyle(color: AppColors.textSecondary)),
+                    leading: Icon(Icons.email_rounded, color: AppColors.secondary),
+                    title: Text("Email Address", style: TextStyle(color: AppColors.textPrimary)),
+                    subtitle: Text(user.email, style: TextStyle(color: AppColors.textSecondary)),
                   ),
-                  const Divider(color: AppColors.glassBorder, height: 1),
+                  Divider(color: AppColors.glassBorder, height: 1),
                   ListTile(
-                    leading: const Icon(Icons.fingerprint_rounded, color: AppColors.secondary),
-                    title: const Text("Account UID", style: TextStyle(color: AppColors.textPrimary)),
+                    leading: Icon(Icons.fingerprint_rounded, color: AppColors.secondary),
+                    title: Text("Account UID", style: TextStyle(color: AppColors.textPrimary)),
                     subtitle: Text(
                       user.uid,
-                      style: const TextStyle(color: AppColors.textMuted, fontSize: 12, fontFamily: 'monospace'),
+                      style: TextStyle(color: AppColors.textMuted, fontSize: 12, fontFamily: 'monospace'),
                     ),
                     trailing: IconButton(
-                      icon: const Icon(Icons.copy_rounded, size: 18, color: AppColors.textMuted),
+                      icon: Icon(Icons.copy_rounded, size: 18, color: AppColors.textMuted),
                       onPressed: () {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
@@ -149,18 +149,18 @@ class _AccountDetailsScreenState extends State<AccountDetailsScreen> {
                       },
                     ),
                   ),
-                  const Divider(color: AppColors.glassBorder, height: 1),
+                  Divider(color: AppColors.glassBorder, height: 1),
                   ListTile(
-                    leading: const Icon(Icons.calendar_today_rounded, color: AppColors.secondary),
-                    title: const Text("Member Since", style: TextStyle(color: AppColors.textPrimary)),
-                    subtitle: Text(formattedDate, style: const TextStyle(color: AppColors.textSecondary)),
+                    leading: Icon(Icons.calendar_today_rounded, color: AppColors.secondary),
+                    title: Text("Member Since", style: TextStyle(color: AppColors.textPrimary)),
+                    subtitle: Text(formattedDate, style: TextStyle(color: AppColors.textSecondary)),
                   ),
                 ],
               ),
             ),
 
             const SizedBox(height: 24),
-            const Text(
+            Text(
               "AUTHENTICATION TYPE",
               style: TextStyle(
                 color: AppColors.primaryAccent,
@@ -201,7 +201,7 @@ class _AccountDetailsScreenState extends State<AccountDetailsScreen> {
                       children: [
                         Text(
                           isGuest ? "Guest Mode Account" : "Google Authentication Verified",
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textPrimary,
                             fontWeight: FontWeight.bold,
                             fontSize: 15,
@@ -212,7 +212,7 @@ class _AccountDetailsScreenState extends State<AccountDetailsScreen> {
                           isGuest
                               ? "Data stored locally. Connect Google account for cloud sync."
                               : "Connected to ${user.email}",
-                          style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                          style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                         ),
                       ],
                     ),

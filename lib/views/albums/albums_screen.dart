@@ -160,7 +160,7 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
         actions: [
           // ── Create Album Quick Action ──────────────────────────────
           IconButton(
-            icon: const Icon(
+            icon: Icon(
               Icons.add_circle_outline_rounded,
               color: AppColors.primaryLight,
               size: 24,
@@ -194,7 +194,7 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.search_rounded,
                       color: AppColors.primaryLight,
                       size: 20,
@@ -203,14 +203,14 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
                     Expanded(
                       child: TextField(
                         controller: _searchController,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: 13.5,
                         ),
                         onChanged: (val) {
                           setState(() => _searchQuery = val.trim());
                         },
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           hintText: "Search albums by title or creator...",
                           hintStyle: TextStyle(
                             color: AppColors.textMuted,
@@ -234,7 +234,7 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
                             color: Colors.white10,
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.close_rounded,
                             color: AppColors.textMuted,
                             size: 16,
@@ -301,7 +301,7 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
                                       : (_selectedFilter == 'My Albums'
                                           ? "No Albums Created Yet"
                                           : "No Albums Found"),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: AppColors.textPrimary,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 16,
@@ -315,7 +315,7 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
                                           ? "Create your first album collection to group and share your saved links."
                                           : "Try searching with another keyword or change your category filter."),
                                   textAlign: TextAlign.center,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: AppColors.textMuted,
                                     fontSize: 12.5,
                                     height: 1.4,
@@ -344,6 +344,7 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
                           ),
                         )
                       : ListView.builder(
+                          key: const PageStorageKey('albums_list_view'),
                           padding: const EdgeInsets.fromLTRB(14, 4, 14, 90),
                           itemCount: filteredAlbums.length,
                           itemBuilder: (context, index) {

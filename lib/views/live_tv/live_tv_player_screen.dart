@@ -449,7 +449,7 @@ class _LiveTvPlayerScreenState extends State<LiveTvPlayerScreen> with WidgetsBin
                 fit: BoxFit.contain,
                 errorBuilder: (context, error, stack) => Container(
                   alignment: Alignment.center,
-                  decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
+                  decoration: BoxDecoration(gradient: AppColors.primaryGradient),
                   child: Text(
                     initials.isNotEmpty ? initials : "TV",
                     style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: size * 0.4),
@@ -458,7 +458,7 @@ class _LiveTvPlayerScreenState extends State<LiveTvPlayerScreen> with WidgetsBin
               )
             : Container(
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
+                decoration: BoxDecoration(gradient: AppColors.primaryGradient),
                 child: Text(
                   initials.isNotEmpty ? initials : "TV",
                   style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: size * 0.4),
@@ -679,7 +679,7 @@ class _LiveTvPlayerScreenState extends State<LiveTvPlayerScreen> with WidgetsBin
                                   const SizedBox(width: 8),
                                   Text(
                                     channel.country.isNotEmpty ? "[${channel.country}]" : "[IN]",
-                                    style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+                                    style: TextStyle(color: AppColors.textMuted, fontSize: 11),
                                   ),
                                 ],
                               ),
@@ -687,7 +687,7 @@ class _LiveTvPlayerScreenState extends State<LiveTvPlayerScreen> with WidgetsBin
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.share_outlined, color: AppColors.textSecondary),
+                          icon: Icon(Icons.share_outlined, color: AppColors.textSecondary),
                           onPressed: () {
                             Clipboard.setData(ClipboardData(text: channel.streamUrl));
                             ScaffoldMessenger.of(context).showSnackBar(
@@ -699,7 +699,7 @@ class _LiveTvPlayerScreenState extends State<LiveTvPlayerScreen> with WidgetsBin
                     ),
 
                     const SizedBox(height: 16),
-                    const Divider(color: AppColors.glassBorder),
+                    Divider(color: AppColors.glassBorder),
                     const SizedBox(height: 10),
 
                     // Quick Stream Info Row with Smart VPN Status Badge
@@ -752,7 +752,7 @@ class _LiveTvPlayerScreenState extends State<LiveTvPlayerScreen> with WidgetsBin
                           ),
                           child: Text(
                             channel.quality,
-                            style: const TextStyle(color: AppColors.textSecondary, fontSize: 10, fontWeight: FontWeight.bold),
+                            style: TextStyle(color: AppColors.textSecondary, fontSize: 10, fontWeight: FontWeight.bold),
                           ),
                         ),
                       ],
@@ -769,7 +769,7 @@ class _LiveTvPlayerScreenState extends State<LiveTvPlayerScreen> with WidgetsBin
                     // Quick Channel Switcher (If channels list provided)
                     if (widget.channelList.isNotEmpty) ...[
                       const SizedBox(height: 24),
-                      const Text(
+                      Text(
                         "MORE LIVE CHANNELS",
                         style: TextStyle(
                           color: AppColors.primaryAccent,
@@ -826,14 +826,14 @@ class _LiveTvPlayerScreenState extends State<LiveTvPlayerScreen> with WidgetsBin
                     ],
 
                     const SizedBox(height: 20),
-                    const Text(
+                    Text(
                       "Stream URL:",
                       style: TextStyle(color: AppColors.textMuted, fontSize: 12, fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 4),
                     SelectableText(
                       channel.streamUrl,
-                      style: const TextStyle(color: AppColors.primaryLight, fontSize: 12),
+                      style: TextStyle(color: AppColors.primaryLight, fontSize: 12),
                     ),
                   ],
                 ),

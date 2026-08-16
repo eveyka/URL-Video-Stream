@@ -326,7 +326,7 @@ class _InAppMiniPlayerBarState extends State<InAppMiniPlayerBar> {
           else
             Container(
               color: AppColors.surface,
-              child: const Center(
+              child: Center(
                 child: Icon(Icons.video_library_rounded, color: AppColors.textMuted, size: 24),
               ),
             ),
@@ -334,7 +334,7 @@ class _InAppMiniPlayerBarState extends State<InAppMiniPlayerBar> {
             Positioned.fill(
               child: Container(
                 color: Colors.black45,
-                child: const Center(
+                child: Center(
                   child: SizedBox(
                     width: 20,
                     height: 20,
@@ -351,4 +351,3 @@ class _InAppMiniPlayerBarState extends State<InAppMiniPlayerBar> {
     }
   }
 }
-

@@ -170,7 +170,7 @@ class _ReorderAlbumItemsSheetState extends State<ReorderAlbumItemsSheet>
 
     return Container(
       height: screenHeight * 0.88,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.cardBg,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         border: Border(top: BorderSide(color: AppColors.glassBorder)),
@@ -202,14 +202,14 @@ class _ReorderAlbumItemsSheetState extends State<ReorderAlbumItemsSheet>
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: AppColors.primaryLight.withValues(alpha: 0.3)),
                     ),
-                    child: const Icon(Icons.swap_vert_rounded, color: AppColors.primaryLight, size: 22),
+                    child: Icon(Icons.swap_vert_rounded, color: AppColors.primaryLight, size: 22),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           "Sequence Album Items",
                           style: TextStyle(
                             color: AppColors.textPrimary,
@@ -255,7 +255,7 @@ class _ReorderAlbumItemsSheetState extends State<ReorderAlbumItemsSheet>
                 indicatorSize: TabBarIndicatorSize.tab,
                 indicatorPadding: EdgeInsets.zero,
                 indicator: BoxDecoration(
-                  gradient: const LinearGradient(
+                  gradient: LinearGradient(
                     colors: [AppColors.primary, AppColors.primaryLight],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
@@ -336,7 +336,7 @@ class _ReorderAlbumItemsSheetState extends State<ReorderAlbumItemsSheet>
             // Footer Save Button
             Container(
               padding: const EdgeInsets.all(16),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.surface,
                 border: Border(top: BorderSide(color: AppColors.glassBorder)),
               ),
@@ -385,7 +385,7 @@ class _ReorderAlbumItemsSheetState extends State<ReorderAlbumItemsSheet>
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AppColors.glassBorder),
           ),
-          child: const Column(
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -542,7 +542,7 @@ class _ReorderAlbumItemsSheetState extends State<ReorderAlbumItemsSheet>
                       ),
                     ),
                   const SizedBox(width: 10),
-                  const Icon(Icons.drag_handle_rounded, color: AppColors.textMuted, size: 24),
+                  Icon(Icons.drag_handle_rounded, color: AppColors.textMuted, size: 24),
                 ],
               ),
             ],
@@ -563,7 +563,7 @@ class _ReorderAlbumItemsSheetState extends State<ReorderAlbumItemsSheet>
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AppColors.glassBorder),
           ),
-          child: const Column(
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -637,7 +637,7 @@ class _ReorderAlbumItemsSheetState extends State<ReorderAlbumItemsSheet>
                             )
                           : Container(
                               color: AppColors.background,
-                              child: const Icon(Icons.play_circle_fill_rounded, color: AppColors.primaryLight, size: 28),
+                              child: Icon(Icons.play_circle_fill_rounded, color: AppColors.primaryLight, size: 28),
                             ),
                       if (video.thumbnailUrl.isNotEmpty)
                         Center(
@@ -740,7 +740,7 @@ class _ReorderAlbumItemsSheetState extends State<ReorderAlbumItemsSheet>
                       ),
                     ),
                   const SizedBox(width: 10),
-                  const Icon(Icons.drag_handle_rounded, color: AppColors.textMuted, size: 24),
+                  Icon(Icons.drag_handle_rounded, color: AppColors.textMuted, size: 24),
                 ],
               ),
             ],
@@ -761,7 +761,7 @@ class _ReorderAlbumItemsSheetState extends State<ReorderAlbumItemsSheet>
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AppColors.glassBorder),
           ),
-          child: const Column(
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -833,7 +833,7 @@ class _ReorderAlbumItemsSheetState extends State<ReorderAlbumItemsSheet>
                         )
                       : Container(
                           color: AppColors.background,
-                          child: const Icon(Icons.image_rounded, color: AppColors.success, size: 28),
+                          child: Icon(Icons.image_rounded, color: AppColors.success, size: 28),
                         ),
                 ),
               ),
@@ -923,7 +923,7 @@ class _ReorderAlbumItemsSheetState extends State<ReorderAlbumItemsSheet>
                       ),
                     ),
                   const SizedBox(width: 10),
-                  const Icon(Icons.drag_handle_rounded, color: AppColors.textMuted, size: 24),
+                  Icon(Icons.drag_handle_rounded, color: AppColors.textMuted, size: 24),
                 ],
               ),
             ],

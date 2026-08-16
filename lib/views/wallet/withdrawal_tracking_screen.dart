@@ -51,10 +51,10 @@ class _WithdrawalTrackingScreenState extends State<WithdrawalTrackingScreen>
         elevation: 0,
         leading: IconButton(
           icon:
-              const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+              Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Row(
+        title: Row(
           children: [
             Icon(Icons.track_changes_rounded,
                 color: AppColors.primaryLight, size: 22),
@@ -142,7 +142,7 @@ class _WithdrawalTrackingScreenState extends State<WithdrawalTrackingScreen>
               Icon(icon, color: color, size: 14),
               const SizedBox(width: 4),
               Text(label,
-                  style: const TextStyle(
+                  style: TextStyle(
                       color: AppColors.textMuted, fontSize: 11)),
             ],
           ),
@@ -169,7 +169,7 @@ class _WithdrawalTrackingScreenState extends State<WithdrawalTrackingScreen>
             Icon(Icons.history_toggle_off_rounded,
                 size: 54, color: AppColors.textMuted.withValues(alpha: 0.4)),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               "No withdrawal requests found",
               style: TextStyle(color: AppColors.textMuted, fontSize: 14),
             ),
@@ -246,7 +246,7 @@ class _WithdrawalTrackingScreenState extends State<WithdrawalTrackingScreen>
                 const Spacer(),
                 Text(
                   dateStr,
-                  style: const TextStyle(color: AppColors.textMuted, fontSize: 10.5),
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 10.5),
                 ),
               ],
             ),
@@ -264,13 +264,13 @@ class _WithdrawalTrackingScreenState extends State<WithdrawalTrackingScreen>
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text("Requested Amount",
+                        Text("Requested Amount",
                             style: TextStyle(
                                 color: AppColors.textMuted, fontSize: 11)),
                         const SizedBox(height: 2),
                         Text(
                           "₹${req.amount.toStringAsFixed(2)}",
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textPrimary,
                             fontWeight: FontWeight.bold,
                             fontSize: 20,
@@ -281,7 +281,7 @@ class _WithdrawalTrackingScreenState extends State<WithdrawalTrackingScreen>
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        const Text("Net Payable (-15% Fee)",
+                        Text("Net Payable (-15% Fee)",
                             style: TextStyle(
                                 color: AppColors.textMuted, fontSize: 11)),
                         const SizedBox(height: 2),
@@ -299,7 +299,7 @@ class _WithdrawalTrackingScreenState extends State<WithdrawalTrackingScreen>
                 ),
 
                 const SizedBox(height: 12),
-                const Divider(color: AppColors.glassBorder, height: 1),
+                Divider(color: AppColors.glassBorder, height: 1),
                 const SizedBox(height: 12),
 
                 // Payout Details Target
@@ -316,7 +316,7 @@ class _WithdrawalTrackingScreenState extends State<WithdrawalTrackingScreen>
                     Expanded(
                       child: Text(
                         req.formattedPayoutTarget,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.textPrimary,
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
@@ -342,7 +342,7 @@ class _WithdrawalTrackingScreenState extends State<WithdrawalTrackingScreen>
                       children: [
                         Row(
                           children: [
-                            const Icon(Icons.info_outline_rounded,
+                            Icon(Icons.info_outline_rounded,
                                 color: AppColors.danger, size: 18),
                             const SizedBox(width: 8),
                             const Text(
@@ -377,7 +377,7 @@ class _WithdrawalTrackingScreenState extends State<WithdrawalTrackingScreen>
                           req.rejectionReason.isNotEmpty
                               ? req.rejectionReason
                               : "The withdrawal request was declined by admin.",
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textPrimary,
                             fontSize: 12,
                             height: 1.3,
@@ -386,7 +386,7 @@ class _WithdrawalTrackingScreenState extends State<WithdrawalTrackingScreen>
                         const SizedBox(height: 6),
                         Text(
                           "✓ ₹${req.amount.toStringAsFixed(2)} has been refunded back into your wallet balance.",
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.successGreen,
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
@@ -481,7 +481,7 @@ class _WithdrawalTrackingScreenState extends State<WithdrawalTrackingScreen>
                 fontWeight: FontWeight.bold,
                 fontSize: 10)),
         Text(subtitle,
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 9)),
+            style: TextStyle(color: AppColors.textMuted, fontSize: 9)),
       ],
     );
   }

@@ -180,7 +180,7 @@ class _YouTubeBrowserScreenState extends State<YouTubeBrowserScreen> {
         backgroundColor: AppColors.surface,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+          icon: Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
           onPressed: () async {
             if (await _controller.canGoBack()) {
               _controller.goBack();
@@ -194,7 +194,7 @@ class _YouTubeBrowserScreenState extends State<YouTubeBrowserScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Row(
-              children: const [
+              children: [
                 Icon(Icons.play_circle_fill_rounded, color: Color(0xFFFF0000), size: 18),
                 SizedBox(width: 6),
                 Text(
@@ -211,7 +211,7 @@ class _YouTubeBrowserScreenState extends State<YouTubeBrowserScreen> {
               _currentUrl.replaceAll("https://", "").replaceAll("http://", ""),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textMuted,
                 fontSize: 11,
               ),
@@ -220,14 +220,14 @@ class _YouTubeBrowserScreenState extends State<YouTubeBrowserScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.home_rounded, color: AppColors.textPrimary),
+            icon: Icon(Icons.home_rounded, color: AppColors.textPrimary),
             tooltip: "YouTube Home",
             onPressed: () {
               _controller.loadRequest(Uri.parse("https://m.youtube.com"));
             },
           ),
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: AppColors.textPrimary),
+            icon: Icon(Icons.refresh_rounded, color: AppColors.textPrimary),
             tooltip: "Refresh Page",
             onPressed: () {
               _controller.reload();
@@ -254,7 +254,7 @@ class _YouTubeBrowserScreenState extends State<YouTubeBrowserScreen> {
                   children: [
                     const Icon(Icons.sync_problem_rounded, color: Colors.amber, size: 54),
                     const SizedBox(height: 16),
-                    const Text(
+                    Text(
                       "Full App Restart Required",
                       style: TextStyle(
                         color: AppColors.textPrimary,
@@ -263,7 +263,7 @@ class _YouTubeBrowserScreenState extends State<YouTubeBrowserScreen> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    const Text(
+                    Text(
                       "A new native WebView plugin was installed. Flutter requires a full app restart/rebuild to register native Android Method Channels.\n\nPlease STOP the app and run it again (flutter run).",
                       textAlign: TextAlign.center,
                       style: TextStyle(color: AppColors.textMuted, fontSize: 13, height: 1.4),
@@ -324,7 +324,7 @@ class _YouTubeBrowserScreenState extends State<YouTubeBrowserScreen> {
       ),
       bottomNavigationBar: Container(
         height: 48,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.surface,
           border: Border(top: BorderSide(color: AppColors.glassBorder)),
         ),
@@ -348,13 +348,13 @@ class _YouTubeBrowserScreenState extends State<YouTubeBrowserScreen> {
               onPressed: _canGoForward ? () => _controller.goForward() : null,
             ),
             IconButton(
-              icon: const Icon(Icons.search_rounded, size: 22, color: AppColors.primaryLight),
+              icon: Icon(Icons.search_rounded, size: 22, color: AppColors.primaryLight),
               onPressed: () {
                 _controller.loadRequest(Uri.parse("https://m.youtube.com/results?search_query="));
               },
             ),
             IconButton(
-              icon: const Icon(Icons.account_circle_rounded, size: 22, color: AppColors.textPrimary),
+              icon: Icon(Icons.account_circle_rounded, size: 22, color: AppColors.textPrimary),
               tooltip: "Google Account Login",
               onPressed: () {
                 _controller.loadRequest(Uri.parse("https://accounts.google.com/ServiceLogin?service=youtube"));

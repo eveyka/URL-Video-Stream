@@ -18,6 +18,8 @@ import '../../services/firestore_service.dart';
 import '../../services/playback_settings_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/content_filter_util.dart';
+import '../../services/duplicate_detector_service.dart';
+import '../../widgets/duplicate_video_dialog.dart';
 import '../../widgets/link_card.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
@@ -31,7 +33,6 @@ import '../../widgets/fast_network_image.dart';
 import '../../widgets/album_card.dart';
 import '../../widgets/reorder_album_items_sheet.dart';
 import '../profile/public_profile_screen.dart';
-import '../player/video_player_screen.dart';
 import '../player/image_viewer_screen.dart';
 
 class AlbumDetailScreen extends StatefulWidget {
@@ -51,19 +52,14 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
   final TextEditingController _albumSearchController = TextEditingController();
   String _albumSearchQuery = '';
   int _selectedCategoryFilter = 0; // 0 = All, 1 = Sub Albums, 2 = Videos, 3 = Images
-  bool _isBriefLoading = true;
-  int _visibleSubAlbumsLimit = 4;
-  int _visibleVideosLimit = 4;
-  int _visibleImagesLimit = 4;
-  bool _isLoadingMoreSubAlbums = false;
-  bool _isLoadingMoreVideos = false;
-  bool _isLoadingMoreImages = false;
-
   String _currentSortMode = 'default';
-  bool _isBatchLoading = false;
-  int _totalSubAlbumsCount = 0;
-  int _totalVideosCount = 0;
-  int _totalImagesCount = 0;
+  final Set<String> _deletedLinkIdsLocally = {};
+
+  // Progressive On-Demand Lazy Loading Limits (Instant Open + Load on Demand)
+  int _visibleVideoCount = 10;
+  int _visibleImageCount = 12;
+  int _visibleSubAlbumCount = 10;
+  final bool _isLoadingMore = false;
 
   int _parseDurationSeconds(String? dur) {
     if (dur == null || dur.trim().isEmpty) return 0;
@@ -76,41 +72,6 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
       return parts[0];
     }
     return 0;
-  }
-
-  bool _hasMoreToLoad() {
-    return _visibleSubAlbumsLimit < _totalSubAlbumsCount ||
-        _visibleVideosLimit < _totalVideosCount ||
-        _visibleImagesLimit < _totalImagesCount;
-  }
-
-  void _onScroll() {
-    if (_scrollController.hasClients && !_isBatchLoading && _hasMoreToLoad()) {
-      final maxScroll = _scrollController.position.maxScrollExtent;
-      final currentScroll = _scrollController.position.pixels;
-      // When scrolling down near the bottom (within 350px of max extent), load next batch of +10 items smoothly
-      if (maxScroll - currentScroll <= 350) {
-        _loadNextBatch();
-      }
-    }
-  }
-
-  void _loadNextBatch() {
-    if (_isBatchLoading || !_hasMoreToLoad()) return;
-    _isBatchLoading = true;
-    setState(() {
-      _visibleSubAlbumsLimit += 10;
-      _visibleVideosLimit += 10;
-      _visibleImagesLimit += 10;
-    });
-
-    Future.delayed(const Duration(milliseconds: 300), () {
-      if (mounted) {
-        setState(() {
-          _isBatchLoading = false;
-        });
-      }
-    });
   }
 
   void _showSortFilterBottomSheet() {
@@ -200,10 +161,10 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                         color: AppColors.primary.withValues(alpha: 0.2),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.tune_rounded, color: AppColors.primaryLight, size: 20),
+                      child: Icon(Icons.tune_rounded, color: AppColors.primaryLight, size: 20),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -229,7 +190,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                   child: ListView.separated(
                     shrinkWrap: true,
                     itemCount: sortOptions.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (ctx, idx) {
                       final opt = sortOptions[idx];
                       final String id = opt['id'] as String;
@@ -279,13 +240,13 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                     const SizedBox(height: 2),
                                     Text(
                                       subtitle,
-                                      style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                                      style: TextStyle(fontSize: 11, color: AppColors.textMuted),
                                     ),
                                   ],
                                 ),
                               ),
                               if (isSelected)
-                                const Icon(Icons.check_circle_rounded, color: AppColors.primaryLight, size: 20),
+                                Icon(Icons.check_circle_rounded, color: AppColors.primaryLight, size: 20),
                             ],
                           ),
                         ),
@@ -356,7 +317,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                             });
                           },
                           style: const TextStyle(color: Colors.white, fontSize: 13.5),
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             hintText: "Search items inside this album...",
                             hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 13),
                             border: InputBorder.none,
@@ -428,7 +389,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                         Container(
                           width: 6,
                           height: 6,
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             color: AppColors.primaryLight,
                             shape: BoxShape.circle,
                           ),
@@ -449,7 +410,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: filters.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (context, index) {
               final f = filters[index];
               final int id = f['id'] as int;
@@ -538,38 +499,73 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
   void initState() {
     super.initState();
     _currentAlbum = widget.album;
-    _isBriefLoading = true;
-    _scrollController.addListener(_onScroll);
+    _scrollController.addListener(_onScrollAutoLoadMore);
 
-    Future.delayed(const Duration(milliseconds: 400), () {
-      if (mounted) {
-        setState(() {
-          _isBriefLoading = false;
-        });
-      }
-    });
+    final albumProvider = context.read<AlbumProvider>();
+    final linkProvider = context.read<LinkProvider>();
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final cached = context.read<AlbumProvider>().getCachedLinks(_currentAlbum.id);
-      if (cached != null && cached.isNotEmpty) {
-        setState(() {
-          _fetchLinksFuture = Future.value(cached);
-        });
-      }
-    });
-    _subAlbumsFuture = FirestoreService().fetchAllSubAlbumsRecursive(_currentAlbum);
-    _fetchLinksFuture = FirestoreService().getLinksForAlbum(_currentAlbum).then((links) {
+    final cachedLinks = albumProvider.getCachedLinks(_currentAlbum.id);
+    final inMemoryLinks = [
+      ...linkProvider.savedLinks,
+      ...linkProvider.uploadedLinks,
+      ...linkProvider.publicLinks,
+      ...?cachedLinks,
+    ].where((l) => l.albumId == _currentAlbum.id || _currentAlbum.linkIds.contains(l.id)).toList();
+
+    final inMemorySubAlbums = albumProvider.accessibleAlbums
+        .where((a) => a.parentAlbumId == _currentAlbum.id || _currentAlbum.subAlbumIds.contains(a.id))
+        .toList();
+
+    // 0ms instant display from in-memory cache
+    _fetchLinksFuture = inMemoryLinks.isNotEmpty
+        ? Future.value(inMemoryLinks)
+        : FirestoreService().getLinksForAlbum(_currentAlbum);
+    _subAlbumsFuture = inMemorySubAlbums.isNotEmpty
+        ? Future.value(inMemorySubAlbums)
+        : FirestoreService().fetchAllSubAlbumsRecursive(_currentAlbum);
+
+    // Silently fetch and update fresh data in the background
+    FirestoreService().getLinksForAlbum(_currentAlbum).then((links) {
       if (mounted && links.isNotEmpty) {
-        context.read<AlbumProvider>().cacheAlbumLinks(_currentAlbum.id, links);
+        albumProvider.cacheAlbumLinks(_currentAlbum.id, links);
+        setState(() {
+          _fetchLinksFuture = Future.value(links);
+        });
       }
       return links;
+    });
+
+    FirestoreService().fetchAllSubAlbumsRecursive(_currentAlbum).then((subs) {
+      if (mounted && subs.isNotEmpty) {
+        setState(() {
+          _subAlbumsFuture = Future.value(subs);
+        });
+      }
+      return subs;
+    });
+  }
+
+  void _onScrollAutoLoadMore() {
+    if (!_scrollController.hasClients) return;
+    final maxScroll = _scrollController.position.maxScrollExtent;
+    final currentScroll = _scrollController.position.pixels;
+    if (currentScroll >= maxScroll - 350) {
+      _loadMoreItems();
+    }
+  }
+
+  void _loadMoreItems() {
+    if (_isLoadingMore) return;
+    setState(() {
+      _visibleVideoCount += 10;
+      _visibleImageCount += 12;
+      _visibleSubAlbumCount += 8;
     });
   }
 
   @override
   void dispose() {
-    _scrollController.removeListener(_onScroll);
+    _scrollController.removeListener(_onScrollAutoLoadMore);
     _scrollController.dispose();
     _albumSearchController.dispose();
     super.dispose();
@@ -718,7 +714,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Row(
+                        Row(
                           children: [
                             Icon(Icons.tune_rounded,
                                 color: AppColors.primaryLight, size: 22),
@@ -735,7 +731,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                         ),
                         IconButton(
                           onPressed: () => Navigator.pop(context),
-                          icon: const Icon(Icons.close_rounded,
+                          icon: Icon(Icons.close_rounded,
                               color: AppColors.textMuted, size: 20),
                           visualDensity: VisualDensity.compact,
                         ),
@@ -768,12 +764,12 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                       coverUrlController.text.trim(),
                                       fit: BoxFit.cover,
                                       errorBuilder: (context, error, stackTrace) =>
-                                          const Icon(Icons.image_rounded,
+                                          Icon(Icons.image_rounded,
                                               color: AppColors.primaryLight,
                                               size: 28),
                                     ),
                                   )
-                                : const Icon(Icons.image_rounded,
+                                : Icon(Icons.image_rounded,
                                     color: AppColors.primaryLight, size: 28),
                           ),
                           const SizedBox(width: 12),
@@ -781,7 +777,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
+                                Text(
                                   "Album Cover Photo",
                                   style: TextStyle(
                                     color: AppColors.textPrimary,
@@ -790,7 +786,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 2),
-                                const Text(
+                                Text(
                                   "Upload custom cover image or paste URL",
                                   style: TextStyle(
                                     color: AppColors.textMuted,
@@ -891,7 +887,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                     children: [
                                       Text(
                                         isPublic ? "Public Album" : "Private Album",
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: AppColors.textPrimary,
                                           fontWeight: FontWeight.bold,
                                           fontSize: 14,
@@ -901,7 +897,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                         isPublic
                                             ? "Visible to all app users"
                                             : "Only visible to you",
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: AppColors.textMuted,
                                           fontSize: 11,
                                         ),
@@ -921,12 +917,12 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                             ],
                           ),
                           if (isPublic) ...[
-                            const Divider(
+                            Divider(
                                 color: AppColors.glassBorder, height: 20),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Row(
+                                Row(
                                   children: [
                                     Icon(Icons.workspace_premium_rounded,
                                         color: Colors.amber, size: 20),
@@ -979,7 +975,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                         keyboardType: TextInputType.number,
                       ),
                       const SizedBox(height: 14),
-                      const Text(
+                      Text(
                         "Free Demo Videos Preview",
                         style: TextStyle(
                           color: AppColors.textPrimary,
@@ -988,7 +984,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      const Text(
+                      Text(
                         "Check videos that non-buyers can preview for free:",
                         style: TextStyle(
                           color: AppColors.textMuted,
@@ -997,7 +993,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                       ),
                       const SizedBox(height: 8),
                       if (albumLinks.isEmpty)
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.symmetric(vertical: 8),
                           child: Text(
                             "No videos in this album yet. Add videos to set free demo previews.",
@@ -1109,7 +1105,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                           setState(() => _currentAlbum = updated);
                           navigator.pop();
                           messenger.showSnackBar(
-                            const SnackBar(
+                            SnackBar(
                               content: Text("Album updated successfully!"),
                               backgroundColor: AppColors.primary,
                               behavior: SnackBarBehavior.floating,
@@ -1208,14 +1204,14 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                             children: [
                               Text(
                                 isPaid ? "Edit Album Pricing Plans" : "Publish Album for Sale",
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: AppColors.textPrimary,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 17,
                                 ),
                               ),
                               const SizedBox(height: 2),
-                              const Text(
+                              Text(
                                 "Monetize this album. Users can purchase lifetime or subscription access.",
                                 style: TextStyle(color: AppColors.textMuted, fontSize: 11.5),
                               ),
@@ -1234,8 +1230,8 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                       ),
                       child: SwitchListTile(
                         value: isPaid,
-                        activeColor: Colors.amber,
-                        title: const Text(
+                        activeThumbColor: Colors.amber,
+                        title: Text(
                           "Put Album On Sale (Paid Album)",
                           style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13.5),
                         ),
@@ -1415,7 +1411,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
           backgroundColor: AppColors.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: AppColors.glassBorder),
+            side: BorderSide(color: AppColors.glassBorder),
           ),
           content: Padding(
             padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
@@ -1448,7 +1444,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   "Deleting from cloud storage. Please wait...",
                   textAlign: TextAlign.center,
                   style: TextStyle(
@@ -1479,35 +1475,42 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
         ),
         content: Text(
           "Are you sure you want to delete '${link.title}'?",
-          style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+          style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text("Cancel", style: TextStyle(color: AppColors.textMuted)),
+            child: Text("Cancel", style: TextStyle(color: AppColors.textMuted)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.danger,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
-            onPressed: () async {
-              Navigator.pop(ctx); // Close confirmation alert
-              _showDeletingDialog(context, "Deleting Link..."); // Show buffering indicator
+            onPressed: () {
+              Navigator.pop(ctx);
 
-              final linkProvider = context.read<LinkProvider>();
-              final messenger = ScaffoldMessenger.of(context);
-              await linkProvider.deleteLink(link.id);
+              final linkId = link.id;
+              final linkTitle = link.title;
 
-              if (mounted) {
-                Navigator.pop(context); // Close buffering dialog
-                messenger.showSnackBar(
-                  const SnackBar(
-                    content: Text("Link deleted successfully."),
-                    backgroundColor: AppColors.textMuted,
-                  ),
+              setState(() {
+                _deletedLinkIdsLocally.add(linkId);
+                _currentAlbum = _currentAlbum.copyWith(
+                  linkIds: _currentAlbum.linkIds.where((id) => id != linkId).toList(),
                 );
-              }
+              });
+
+              context.read<LinkProvider>().deleteLink(linkId);
+              context.read<AlbumProvider>().removeCachedLinkFromAlbums(linkId);
+
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text("'$linkTitle' deleted."),
+                  backgroundColor: AppColors.textMuted,
+                  duration: const Duration(seconds: 2),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
             },
             child: const Text("Delete", style: TextStyle(color: Colors.white)),
           ),
@@ -1657,7 +1660,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(10),
                                 child: targetAlbum.coverUrl.isNotEmpty
-                                    ? Image.network(targetAlbum.coverUrl, width: 48, height: 48, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(width: 48, height: 48, color: Colors.amber.withValues(alpha: 0.2), child: const Icon(Icons.folder_special_rounded, color: Colors.amber)))
+                                    ? Image.network(targetAlbum.coverUrl, width: 48, height: 48, fit: BoxFit.cover, errorBuilder: (_, _, _) => Container(width: 48, height: 48, color: Colors.amber.withValues(alpha: 0.2), child: const Icon(Icons.folder_special_rounded, color: Colors.amber)))
                                     : Container(width: 48, height: 48, color: Colors.amber.withValues(alpha: 0.2), child: const Icon(Icons.folder_special_rounded, color: Colors.amber)),
                               ),
                               const SizedBox(width: 12),
@@ -1669,7 +1672,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                       targetAlbum.title,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: AppColors.textPrimary,
                                         fontWeight: FontWeight.bold,
                                         fontSize: 15.5,
@@ -1678,7 +1681,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                     const SizedBox(height: 2),
                                     Text(
                                       "Creator: ${targetAlbum.userName}",
-                                      style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5),
+                                      style: TextStyle(color: AppColors.textMuted, fontSize: 11.5),
                                     ),
                                   ],
                                 ),
@@ -1715,7 +1718,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                 ),
                                 child: Row(
                                   children: [
-                                    const Icon(Icons.video_library_rounded, color: AppColors.primaryLight, size: 11.5),
+                                    Icon(Icons.video_library_rounded, color: AppColors.primaryLight, size: 11.5),
                                     const SizedBox(width: 4),
                                     Text(
                                       "$totalVideos Videos",
@@ -1734,7 +1737,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                 ),
                                 child: Row(
                                   children: [
-                                    const Icon(Icons.photo_library_rounded, color: AppColors.success, size: 11.5),
+                                    Icon(Icons.photo_library_rounded, color: AppColors.success, size: 11.5),
                                     const SizedBox(width: 4),
                                     Text(
                                       "$totalPhotos Photos",
@@ -1813,7 +1816,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                     const SizedBox(height: 18),
 
                     // 1. SELECT DURATION PLAN
-                    const Text(
+                    Text(
                       "1. CHOOSE ACCESS PLAN",
                       style: TextStyle(
                         color: AppColors.primaryLight,
@@ -1914,8 +1917,8 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                 Expanded(
                                   child: TextField(
                                     controller: couponController,
-                                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
-                                    decoration: const InputDecoration(
+                                    style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
+                                    decoration: InputDecoration(
                                       hintText: "Enter Coupon Code (e.g. US50OFF)",
                                       hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12),
                                       border: InputBorder.none,
@@ -1972,7 +1975,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                     const SizedBox(height: 18),
 
                     // 3. PAYMENT METHOD SELECTION
-                    const Text(
+                    Text(
                       "2. SELECT PAYMENT METHOD",
                       style: TextStyle(
                         color: AppColors.primaryLight,
@@ -2005,13 +2008,13 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                               activeColor: AppColors.primaryLight,
                               onChanged: (v) => setModalState(() => selectedPaymentMethod = v!),
                             ),
-                            const Icon(Icons.account_balance_wallet_rounded, color: AppColors.primaryLight, size: 22),
+                            Icon(Icons.account_balance_wallet_rounded, color: AppColors.primaryLight, size: 22),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text("Pay via In-App Wallet", style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13.5)),
+                                  Text("Pay via In-App Wallet", style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13.5)),
                                   Text(
                                     "Balance: ₹${balance.toStringAsFixed(2)} ${!hasEnoughWallet ? '(Insufficient Balance)' : ''}",
                                     style: TextStyle(
@@ -2053,7 +2056,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                             ),
                             const Icon(Icons.payment_rounded, color: Colors.amber, size: 22),
                             const SizedBox(width: 10),
-                            const Expanded(
+                            Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -2109,7 +2112,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                       );
                                     });
                                     messenger.showSnackBar(
-                                      const SnackBar(
+                                      SnackBar(
                                         content: Text("🎉 Album unlocked & added to your collection!"),
                                         backgroundColor: AppColors.primary,
                                         behavior: SnackBarBehavior.floating,
@@ -2238,10 +2241,10 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                       color: AppColors.primary.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.add_link_rounded, color: AppColors.primaryLight, size: 22),
+                    child: Icon(Icons.add_link_rounded, color: AppColors.primaryLight, size: 22),
                   ),
                   const SizedBox(width: 12),
-                  const Column(
+                  Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
@@ -2310,7 +2313,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                         child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 22),
                       ),
                       const SizedBox(width: 14),
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -2370,7 +2373,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
+                          gradient: LinearGradient(
                             colors: [AppColors.primary, AppColors.primaryLight],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
@@ -2387,7 +2390,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                         child: const Icon(Icons.link_rounded, color: Colors.white, size: 22),
                       ),
                       const SizedBox(width: 14),
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -2447,7 +2450,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
+                          gradient: LinearGradient(
                             colors: [AppColors.successGreen, Color(0xFF34D399)],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
@@ -2465,7 +2468,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                             color: Colors.white, size: 22),
                       ),
                       const SizedBox(width: 14),
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -2548,7 +2551,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Row(
+                      Row(
                         children: [
                           Icon(Icons.playlist_add_check_rounded,
                               color: AppColors.primaryLight, size: 22),
@@ -2565,7 +2568,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                       ),
                       Text(
                         "${selectedLinkIds.length} Selected",
-                        style: const TextStyle(
+                        style: TextStyle(
                             color: AppColors.primaryLight,
                             fontWeight: FontWeight.bold,
                             fontSize: 13),
@@ -2573,7 +2576,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     "Check existing links you want to include in this album",
                     style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                   ),
@@ -2581,7 +2584,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
 
                   Expanded(
                     child: availableLinks.isEmpty
-                        ? const Center(
+                        ? Center(
                             child: Text(
                               "No saved or uploaded links found.",
                               style: TextStyle(color: AppColors.textMuted),
@@ -2602,7 +2605,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                   link.title,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: AppColors.textPrimary,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 14,
@@ -2612,7 +2615,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                   link.originalUrl,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                       color: AppColors.textMuted, fontSize: 11),
                                 ),
                                 secondary: ClipRRect(
@@ -2625,10 +2628,10 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                           height: 40,
                                           fit: BoxFit.cover,
                                           errorBuilder: (context, error, stackTrace) =>
-                                              const Icon(Icons.link_rounded,
+                                              Icon(Icons.link_rounded,
                                                   color: AppColors.primaryLight),
                                         )
-                                      : const Icon(Icons.link_rounded,
+                                      : Icon(Icons.link_rounded,
                                           color: AppColors.primaryLight),
                                 ),
                                 onChanged: (val) {
@@ -2668,7 +2671,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                         });
                         navigator.pop();
                         messenger.showSnackBar(
-                          const SnackBar(
+                          SnackBar(
                             content: Text("Album links updated successfully!"),
                             backgroundColor: AppColors.primary,
                             behavior: SnackBarBehavior.floating,
@@ -2755,7 +2758,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                 padding: const EdgeInsets.symmetric(vertical: 11),
                                 decoration: BoxDecoration(
                                   gradient: !bulkMode
-                                      ? const LinearGradient(
+                                      ? LinearGradient(
                                           colors: [AppColors.primary, AppColors.primaryLight],
                                           begin: Alignment.topLeft,
                                           end: Alignment.bottomRight,
@@ -2871,7 +2874,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                             bulkMode
                                 ? "Bulk Extract Album / Multi-Links"
                                 : "Add Direct Link to Album",
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.textPrimary,
                               fontWeight: FontWeight.bold,
                               fontSize: 16.5,
@@ -2885,7 +2888,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                       bulkMode
                           ? "Paste Web Album URL (e.g. hotpic.me/album/...) or paste multiple links line-by-line"
                           : "Paste a URL and extract media details before adding it to this album",
-                      style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5),
+                      style: TextStyle(color: AppColors.textMuted, fontSize: 11.5),
                     ),
                     const SizedBox(height: 14),
 
@@ -2929,7 +2932,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                   urlController.text = data.text!.trim();
                                 }
                               },
-                              icon: const Icon(Icons.content_paste_rounded,
+                              icon: Icon(Icons.content_paste_rounded,
                                   color: AppColors.primaryLight, size: 20),
                               tooltip: "Paste from Clipboard",
                             ),
@@ -2957,6 +2960,24 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                               ),
                             );
                             return;
+                          }
+
+                          // 🔍 Deep Duplicate Video Analysis & Pop-up
+                          final duplicateMatch = await DuplicateDetectorService.detectDuplicate(
+                            context,
+                            rawUrl,
+                          );
+
+                          if (duplicateMatch != null && mounted) {
+                            final proceed = await DuplicateVideoDialog.show(
+                              context,
+                              match: duplicateMatch,
+                              inputUrl: rawUrl,
+                            );
+                            if (!proceed) {
+                              setModalState(() => isExtracting = false);
+                              return;
+                            }
                           }
 
                           setModalState(() {
@@ -3055,13 +3076,13 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                           children: [
                             Row(
                               children: [
-                                const Icon(Icons.check_circle_rounded,
+                                Icon(Icons.check_circle_rounded,
                                     color: AppColors.successGreen, size: 20),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
                                     extractMsg ?? "Extracted Successfully!",
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: AppColors.successGreen,
                                       fontWeight: FontWeight.bold,
                                       fontSize: 12.5,
@@ -3113,7 +3134,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
+                                Text(
                                   "Select Category",
                                   style: TextStyle(
                                     color: AppColors.textPrimary,
@@ -3129,7 +3150,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                   ),
                                   child: Text(
                                     "Selected: $selectedCategory",
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: AppColors.primaryLight,
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.bold,
@@ -3162,7 +3183,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                       value: currentVal,
                                       isExpanded: true,
                                       dropdownColor: AppColors.surface,
-                                      icon: const Icon(Icons.keyboard_arrow_down_rounded,
+                                      icon: Icon(Icons.keyboard_arrow_down_rounded,
                                           color: AppColors.primaryLight),
                                       items: presetList.map((cat) {
                                         return DropdownMenuItem<String>(
@@ -3293,7 +3314,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                       children: [
                                         Text(
                                           isPublicLink ? "Public Feed" : "Private Link",
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             color: AppColors.textPrimary,
                                             fontWeight: FontWeight.bold,
                                             fontSize: 13.5,
@@ -3305,7 +3326,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                               : "Only visible in your private collection",
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             color: AppColors.textMuted,
                                             fontSize: 11,
                                           ),
@@ -3397,7 +3418,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                             setModalState(() => isSaving = false);
                             navigator.pop();
                             messenger.showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                 content: Text("Extracted link added to album!"),
                                 backgroundColor: AppColors.primary,
                                 behavior: SnackBarBehavior.floating,
@@ -3497,14 +3518,14 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                             color: AppColors.primary.withValues(alpha: 0.15),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(Icons.tune_rounded, color: AppColors.primaryLight, size: 22),
+                          child: Icon(Icons.tune_rounded, color: AppColors.primaryLight, size: 22),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 "Manage Album Settings",
                                 style: TextStyle(
                                   color: AppColors.textPrimary,
@@ -3516,7 +3537,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                 _currentAlbum.title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                                style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                               ),
                             ],
                           ),
@@ -3524,7 +3545,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    const Divider(color: AppColors.glassBorder),
+                    Divider(color: AppColors.glassBorder),
                     const SizedBox(height: 12),
 
                     // ── 0. EDIT TITLE, COVER & DESCRIPTION OPTION ──────────
@@ -3541,7 +3562,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(color: AppColors.primaryLight.withValues(alpha: 0.5)),
                         ),
-                        child: const Row(
+                        child: Row(
                           children: [
                             Icon(Icons.edit_note_rounded, color: AppColors.primaryLight, size: 22),
                             SizedBox(width: 12),
@@ -3596,7 +3617,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                 children: [
                                   Text(
                                     isPublic ? "Public Collection" : "Private Collection",
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: AppColors.textPrimary,
                                       fontWeight: FontWeight.bold,
                                       fontSize: 14,
@@ -3606,7 +3627,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                     isPublic
                                         ? "Visible in Search & Explore Feed"
                                         : "Only visible to you in your library",
-                                    style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+                                    style: TextStyle(color: AppColors.textMuted, fontSize: 11),
                                   ),
                                 ],
                               ),
@@ -3614,7 +3635,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                           ),
                           Switch(
                             value: isPublic,
-                            activeColor: AppColors.primaryLight,
+                            activeThumbColor: AppColors.primaryLight,
                             onChanged: (val) {
                               setModalState(() {
                                 isPublic = val;
@@ -3668,7 +3689,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                         isPublic
                                             ? "Monetize & charge users for access"
                                             : "Must enable Public first to monetize",
-                                        style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+                                        style: TextStyle(color: AppColors.textMuted, fontSize: 11),
                                       ),
                                     ],
                                   ),
@@ -3676,7 +3697,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                               ),
                               Switch(
                                 value: isPaid,
-                                activeColor: Colors.amber,
+                                activeThumbColor: Colors.amber,
                                 onChanged: isPublic
                                     ? (val) {
                                         setModalState(() {
@@ -3729,8 +3750,8 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                       ),
                       child: SwitchListTile(
                         value: is18Plus,
-                        activeColor: Colors.amber,
-                        title: const Row(
+                        activeThumbColor: Colors.amber,
+                        title: Row(
                           children: [
                             Icon(Icons.explicit_rounded, color: Colors.amber, size: 20),
                             SizedBox(width: 8),
@@ -3746,7 +3767,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                             ),
                           ],
                         ),
-                        subtitle: const Text(
+                        subtitle: Text(
                           "Tag this album as adult content so it hides when 18+ filter is active.",
                           style: TextStyle(color: AppColors.textMuted, fontSize: 11),
                         ),
@@ -3815,7 +3836,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                   });
                                   Navigator.pop(modalCtx);
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
+                                    SnackBar(
                                       content: Text("Album settings saved successfully!"),
                                       backgroundColor: AppColors.primary,
                                       behavior: SnackBarBehavior.floating,
@@ -3861,13 +3882,13 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                             );
                           }
                         },
-                        icon: const Icon(Icons.swap_vert_rounded, color: AppColors.primaryLight, size: 20),
-                        label: const Text(
+                        icon: Icon(Icons.swap_vert_rounded, color: AppColors.primaryLight, size: 20),
+                        label: Text(
                           "Sequence & Rearrange Order 🔀",
                           style: TextStyle(color: AppColors.primaryLight, fontWeight: FontWeight.bold),
                         ),
                         style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: AppColors.primaryLight, width: 1.2),
+                          side: BorderSide(color: AppColors.primaryLight, width: 1.2),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
@@ -3921,7 +3942,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
           backgroundColor: AppColors.surface,
           elevation: 0,
         ),
-        body: const Center(
+        body: Center(
           child: Padding(
             padding: EdgeInsets.all(24),
             child: Column(
@@ -4012,7 +4033,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
           ),
           if (isOwner) ...[
             IconButton(
-              icon: const Icon(Icons.swap_vert_rounded, color: AppColors.primaryLight),
+              icon: Icon(Icons.swap_vert_rounded, color: AppColors.primaryLight),
               tooltip: "Sequence Album Items",
               onPressed: () async {
                 final subAlbums = await _subAlbumsFuture;
@@ -4029,7 +4050,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
               },
             ),
             IconButton(
-              icon: const Icon(Icons.tune_rounded, color: AppColors.textPrimary),
+              icon: Icon(Icons.tune_rounded, color: AppColors.textPrimary),
               tooltip: "Manage Album Settings",
               onPressed: _showManageAlbumBottomSheet,
             ),
@@ -4041,39 +4062,58 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
       body: FutureBuilder<List<LinkModel>>(
         future: _fetchLinksFuture,
         builder: (context, snapshot) {
+          final albumProvider = context.watch<AlbumProvider>();
+          final cachedAlbumLinks = albumProvider.getCachedLinks(_currentAlbum.id) ?? [];
+
           final localLinks = [
             ...linkProvider.savedLinks,
             ...linkProvider.uploadedLinks,
             ...linkProvider.publicLinks,
+            ...cachedAlbumLinks,
           ].where((l) => l.albumId == _currentAlbum.id || _currentAlbum.linkIds.contains(l.id)).toList();
 
-          final bool isMediaLoading = _isBriefLoading || (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData && localLinks.isEmpty);
+          final bool isMediaLoading = snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData && localLinks.isEmpty;
           final fetchedAlbumLinks = snapshot.data ?? [];
-          final Set<String> fetchedIds = fetchedAlbumLinks.map((e) => e.id).toSet();
-          final Set<String> seen = {};
-          final List<LinkModel> allLinks = [
-            ...fetchedAlbumLinks,
-            ...linkProvider.savedLinks,
-            ...linkProvider.uploadedLinks,
-            ...linkProvider.publicLinks,
-          ];
 
+          final Map<String, LinkModel> liveLinkMap = {
+            for (final l in [
+              ...linkProvider.uploadedLinks,
+              ...linkProvider.savedLinks,
+              ...linkProvider.publicLinks,
+              ...linkProvider.watchHistoryLinks,
+              ...cachedAlbumLinks,
+            ])
+              l.id: l
+          };
+
+          final List<LinkModel> rawSourceLinks = fetchedAlbumLinks.isNotEmpty
+              ? fetchedAlbumLinks
+              : (cachedAlbumLinks.isNotEmpty ? cachedAlbumLinks : localLinks);
+
+          final Set<String> seen = {};
           final List<LinkModel> albumLinks = [];
-          for (final l in allLinks) {
-            if (!seen.contains(l.id)) {
-              if (fetchedIds.contains(l.id) ||
-                  l.albumId == _currentAlbum.id ||
-                  _currentAlbum.linkIds.contains(l.id)) {
-                seen.add(l.id);
-                albumLinks.add(l);
-              }
+
+          for (final raw in rawSourceLinks) {
+            if (linkProvider.isLinkDeleted(raw.id) || _deletedLinkIdsLocally.contains(raw.id)) continue;
+            if (!seen.contains(raw.id)) {
+              seen.add(raw.id);
+              albumLinks.add(liveLinkMap[raw.id] ?? raw);
+            }
+          }
+
+          for (final local in localLinks) {
+            if (linkProvider.isLinkDeleted(local.id) || _deletedLinkIdsLocally.contains(local.id)) continue;
+            if (!seen.contains(local.id)) {
+              seen.add(local.id);
+              albumLinks.add(liveLinkMap[local.id] ?? local);
             }
           }
 
           return SafeArea(
             child: CustomScrollView(
+              cacheExtent: 1200.0,
+              key: const PageStorageKey('album_detail_scroll_view'),
               controller: _scrollController,
-              cacheExtent: 1000.0,
               physics: const BouncingScrollPhysics(),
               slivers: [
             // ── 1. Ultra-Modern Full-Thumbnail Backdrop Header Card ────────────────
@@ -4115,7 +4155,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                   memCacheWidth: 800,
                                 )
                               : Container(
-                                  decoration: const BoxDecoration(
+                                  decoration: BoxDecoration(
                                     gradient: LinearGradient(
                                       colors: [AppColors.primary, AppColors.primaryLight],
                                       begin: Alignment.topLeft,
@@ -4381,28 +4421,14 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
 
                               // 3-Column Glassmorphic Metrics Counter Cards
                               Builder(
-                                builder: (context) {
-                                  final albumProvider = context.watch<AlbumProvider>();
+                               builder: (context) {
+                                  final int displayVideos = albumLinks.where((l) => !l.isImage).length;
+                                  final int displayPhotos = albumLinks.where((l) => l.isImage).length;
+                                  final int subCount = _currentAlbum.subAlbumIds.isNotEmpty
+                                      ? _currentAlbum.subAlbumIds.length
+                                      : (_currentAlbum.subAlbumCount > 0 ? _currentAlbum.subAlbumCount : 0);
 
-                                  final List<LinkModel> allAvailableLinks = [
-                                    ...fetchedAlbumLinks,
-                                    ...albumLinks,
-                                    ...linkProvider.savedLinks,
-                                    ...linkProvider.uploadedLinks,
-                                    ...linkProvider.publicLinks,
-                                  ];
-
-                                  final counts = AlbumModel.calculateCounts(
-                                    _currentAlbum,
-                                    albumProvider.getSubAlbums,
-                                    allAvailableLinks,
-                                  );
-
-                                  final int displayVideos = counts.videoCount;
-                                  final int displayPhotos = counts.photoCount;
-                                  final int subCount = counts.subAlbumCount;
-
-                                  final bool isCounterLoading = _isBriefLoading || (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData && localLinks.isEmpty);
+                                  final bool isCounterLoading = snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData && localLinks.isEmpty;
 
                                   return Row(
                                     children: [
@@ -4423,7 +4449,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                                   color: AppColors.primary.withValues(alpha: 0.2),
                                                   shape: BoxShape.circle,
                                                 ),
-                                                child: const Icon(Icons.video_library_rounded, color: AppColors.primaryLight, size: 16),
+                                                child: Icon(Icons.video_library_rounded, color: AppColors.primaryLight, size: 16),
                                               ),
                                               const SizedBox(height: 6),
                                               isCounterLoading
@@ -4459,7 +4485,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                                   color: AppColors.successGreen.withValues(alpha: 0.2),
                                                   shape: BoxShape.circle,
                                                 ),
-                                                child: const Icon(Icons.photo_library_rounded, color: AppColors.successGreen, size: 16),
+                                                child: Icon(Icons.photo_library_rounded, color: AppColors.successGreen, size: 16),
                                               ),
                                               const SizedBox(height: 6),
                                               isCounterLoading
@@ -4569,7 +4595,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                       Expanded(
                                         child: Container(
                                           decoration: BoxDecoration(
-                                            gradient: const LinearGradient(
+                                            gradient: LinearGradient(
                                               colors: [AppColors.primary, AppColors.primaryLight],
                                               begin: Alignment.topLeft,
                                               end: Alignment.bottomRight,
@@ -4712,10 +4738,6 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                 List<LinkModel> videoLinks = albumLinks.where((l) => !l.isImage).toList();
                 List<LinkModel> imageLinks = albumLinks.where((l) => l.isImage).toList();
 
-                _totalSubAlbumsCount = subAlbums.length;
-                _totalVideosCount = videoLinks.length;
-                _totalImagesCount = imageLinks.length;
-
                 if (_albumSearchQuery.trim().isNotEmpty) {
                   final q = _albumSearchQuery.trim().toLowerCase();
                   subAlbums = subAlbums.where((s) => s.title.toLowerCase().contains(q)).toList();
@@ -4799,10 +4821,22 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                   isEmpty = imageLinks.isEmpty;
                 }
 
-                final bool isAllTab = _selectedCategoryFilter == 0;
-                final displayedSubs = isAllTab ? subAlbums.take(_visibleSubAlbumsLimit).toList() : subAlbums;
-                final displayedVideos = isAllTab ? videoLinks.take(_visibleVideosLimit).toList() : videoLinks;
-                final displayedImages = isAllTab ? imageLinks.take(_visibleImagesLimit).toList() : imageLinks;
+                final displayedSubs = (_selectedCategoryFilter == 1 || _albumSearchQuery.isNotEmpty)
+                    ? subAlbums
+                    : subAlbums.take(_visibleSubAlbumCount).toList();
+                final displayedVideos = (_selectedCategoryFilter == 2 && _albumSearchQuery.isNotEmpty)
+                    ? videoLinks
+                    : videoLinks.take(_visibleVideoCount).toList();
+                final displayedImages = (_selectedCategoryFilter == 3 && _albumSearchQuery.isNotEmpty)
+                    ? imageLinks
+                    : imageLinks.take(_visibleImageCount).toList();
+
+                final int remainingVideos = videoLinks.length - displayedVideos.length;
+                final int remainingImages = imageLinks.length - displayedImages.length;
+                final int remainingSubs = subAlbums.length - displayedSubs.length;
+                final int totalRemaining = (showVideos ? remainingVideos : 0) +
+                    (showImages ? remainingImages : 0) +
+                    (showSubAlbums ? remainingSubs : 0);
 
                 if (isMediaLoading) {
                   return SliverPadding(
@@ -4833,24 +4867,28 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                               Icon(
                                 _albumSearchQuery.isNotEmpty
                                     ? Icons.search_off_rounded
-                                    : (_selectedCategoryFilter == 3
-                                        ? Icons.image_not_supported_rounded
-                                        : (_selectedCategoryFilter == 1 ? Icons.folder_off_rounded : Icons.folder_open_rounded)),
-                                size: 48,
-                                color: AppColors.textMuted,
+                                    : (_selectedCategoryFilter == 1
+                                        ? Icons.folder_open_rounded
+                                        : (_selectedCategoryFilter == 2
+                                            ? Icons.movie_filter_rounded
+                                            : (_selectedCategoryFilter == 3
+                                                ? Icons.photo_library_outlined
+                                                : Icons.folder_special_outlined))),
+                                size: 54,
+                                color: AppColors.textMuted.withValues(alpha: 0.6),
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 14),
                               Text(
                                 _albumSearchQuery.isNotEmpty
-                                    ? "No items matching \"$_albumSearchQuery\""
-                                    : (_selectedCategoryFilter == 3
-                                        ? "No Images in this Album"
-                                        : _selectedCategoryFilter == 2
-                                            ? "No Videos in this Album"
-                                            : _selectedCategoryFilter == 1
-                                                ? "No Sub-Albums in this Album"
-                                                : "No Content in this Album"),
-                                style: const TextStyle(
+                                    ? "No matches found"
+                                    : (_selectedCategoryFilter == 1
+                                        ? "No sub-albums added"
+                                        : (_selectedCategoryFilter == 2
+                                            ? "No videos in this album"
+                                            : (_selectedCategoryFilter == 3
+                                                ? "No images in this album"
+                                                : "This album is empty"))),
+                                style: TextStyle(
                                   color: AppColors.textPrimary,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 16,
@@ -4859,75 +4897,57 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                               const SizedBox(height: 6),
                               Text(
                                 _albumSearchQuery.isNotEmpty
-                                    ? "Try searching for a different keyword or title."
-                                    : (_selectedCategoryFilter == 1
-                                        ? "Sub-albums created inside this album will appear here."
-                                        : "Items added to this album will be organized and categorized automatically."),
+                                    ? "Try searching for a different keyword."
+                                    : "Add videos, images, or sub-albums to organize your collection.",
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: AppColors.textMuted,
                                   fontSize: 12.5,
                                 ),
                               ),
-                              if (_albumSearchQuery.isNotEmpty) ...[
-                                const SizedBox(height: 16),
-                                OutlinedButton.icon(
-                                  onPressed: () {
-                                    _albumSearchController.clear();
-                                    setState(() => _albumSearchQuery = '');
-                                  },
-                                  icon: const Icon(Icons.clear_rounded, size: 16, color: AppColors.primaryLight),
-                                  label: const Text("Clear Search", style: TextStyle(color: AppColors.primaryLight, fontSize: 13, fontWeight: FontWeight.bold)),
-                                  style: OutlinedButton.styleFrom(
-                                    side: const BorderSide(color: AppColors.primaryLight),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                  ),
-                                ),
-                              ],
                             ],
                           ),
                         ),
                       )
                     else ...[
 
-                    // ── 1. SUB-ALBUMS SECTION ─────────────────────────────
+                    // ── 1. SUB-ALBUMS SECTION ──────────────────────────────
                     if (showSubAlbums) ...[
-                      if (_selectedCategoryFilter == 0)
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 16, right: 16, top: 8, bottom: 8),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.folder_copy_rounded, color: Colors.amber, size: 18),
-                                const SizedBox(width: 6),
-                                const Text(
-                                  "Sub Albums",
-                                  style: TextStyle(
-                                    color: AppColors.textPrimary,
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 16, right: 16, top: 12, bottom: 8),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.folder_copy_rounded, color: Colors.amber, size: 18),
+                              const SizedBox(width: 6),
+                              Text(
+                                "Sub-Albums",
+                                style: TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: Colors.amber.withValues(alpha: 0.2),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  "${subAlbums.length}",
+                                  style: const TextStyle(
+                                    color: Colors.amber,
                                     fontWeight: FontWeight.bold,
-                                    fontSize: 15,
+                                    fontSize: 12,
                                   ),
                                 ),
-                                const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: Colors.amber.withValues(alpha: 0.2),
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Text(
-                                    "${subAlbums.length}",
-                                    style: const TextStyle(
-                                      color: Colors.amber,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
+                      ),
                       SliverPadding(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                         sliver: SliverGrid(
@@ -4954,43 +4974,6 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                           ),
                         ),
                       ),
-                      if (_isLoadingMoreSubAlbums)
-                        SliverPadding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                          sliver: SliverGrid(
-                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              crossAxisSpacing: 12,
-                              mainAxisSpacing: 12,
-                              childAspectRatio: 0.75,
-                            ),
-                            delegate: SliverChildBuilderDelegate(
-                              (context, index) => const SkeletonAlbumCard(),
-                              childCount: 2,
-                            ),
-                          ),
-                        ),
-                      if (isAllTab && subAlbums.length > _visibleSubAlbumsLimit)
-                        SliverToBoxAdapter(
-                          child: _buildCleanLoadMoreButton(
-                            isLoading: _isLoadingMoreSubAlbums,
-                            remainingCount: subAlbums.length - _visibleSubAlbumsLimit,
-                            itemTypeLabel: "Sub-Albums",
-                            onTap: _isLoadingMoreSubAlbums
-                                ? null
-                                : () async {
-                                    setState(() => _isLoadingMoreSubAlbums = true);
-                                    await Future.delayed(const Duration(milliseconds: 250));
-                                    if (mounted) {
-                                      setState(() {
-                                        _visibleSubAlbumsLimit = 999999;
-                                        _isLoadingMoreSubAlbums = false;
-                                      });
-                                    }
-                                  },
-                            accentColor: Colors.amber,
-                          ),
-                        ),
                     ],
 
                     // ── 2. VIDEOS SECTION ─────────────────────────────────
@@ -5000,9 +4983,9 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                           padding: const EdgeInsets.only(left: 16, right: 16, top: 16, bottom: 8),
                           child: Row(
                             children: [
-                              const Icon(Icons.movie_creation_rounded, color: AppColors.primaryLight, size: 18),
+                              Icon(Icons.movie_creation_rounded, color: AppColors.primaryLight, size: 18),
                               const SizedBox(width: 6),
-                              const Text(
+                              Text(
                                 "Videos in Album",
                                 style: TextStyle(
                                   color: AppColors.textPrimary,
@@ -5019,7 +5002,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                 ),
                                 child: Text(
                                   "${videoLinks.length}",
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: AppColors.primaryLight,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 12,
@@ -5093,37 +5076,6 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                           ),
                         ),
                       ),
-                      if (_isLoadingMoreVideos)
-                        SliverPadding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                          sliver: SliverList(
-                            delegate: SliverChildBuilderDelegate(
-                              (context, index) => const SkeletonLinkCard(),
-                              childCount: 2,
-                            ),
-                          ),
-                        ),
-                      if (isAllTab && videoLinks.length > _visibleVideosLimit)
-                        SliverToBoxAdapter(
-                          child: _buildCleanLoadMoreButton(
-                            isLoading: _isLoadingMoreVideos,
-                            remainingCount: videoLinks.length - _visibleVideosLimit,
-                            itemTypeLabel: "Videos",
-                            onTap: _isLoadingMoreVideos
-                                ? null
-                                : () async {
-                                    setState(() => _isLoadingMoreVideos = true);
-                                    await Future.delayed(const Duration(milliseconds: 250));
-                                    if (mounted) {
-                                      setState(() {
-                                        _visibleVideosLimit = 999999;
-                                        _isLoadingMoreVideos = false;
-                                      });
-                                    }
-                                  },
-                            accentColor: AppColors.primaryLight,
-                          ),
-                        ),
                     ],
 
                     // ── 3. PHOTOS SECTION ─────────────────────────────────
@@ -5133,9 +5085,9 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                           padding: const EdgeInsets.only(left: 16, right: 16, top: 16, bottom: 8),
                           child: Row(
                             children: [
-                              const Icon(Icons.photo_library_rounded, color: AppColors.success, size: 18),
+                              Icon(Icons.photo_library_rounded, color: AppColors.success, size: 18),
                               const SizedBox(width: 6),
-                              const Text(
+                              Text(
                                 "Images in Album",
                                 style: TextStyle(
                                   color: AppColors.textPrimary,
@@ -5152,7 +5104,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                 ),
                                 child: Text(
                                   "${imageLinks.length}",
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: AppColors.success,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 12,
@@ -5186,45 +5138,20 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                           ),
                         ),
                       ),
-                      if (_isLoadingMoreImages)
-                        SliverPadding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                          sliver: SliverGrid(
-                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              crossAxisSpacing: 10,
-                              mainAxisSpacing: 10,
-                              childAspectRatio: 0.75,
-                            ),
-                            delegate: SliverChildBuilderDelegate(
-                              (context, index) => const ShimmerBox(height: 160, borderRadius: 14),
-                              childCount: 2,
-                            ),
-                          ),
-                        ),
-                      if (isAllTab && imageLinks.length > _visibleImagesLimit)
-                        SliverToBoxAdapter(
-                          child: _buildCleanLoadMoreButton(
-                            isLoading: _isLoadingMoreImages,
-                            remainingCount: imageLinks.length - _visibleImagesLimit,
-                            itemTypeLabel: "Images",
-                            onTap: _isLoadingMoreImages
-                                ? null
-                                : () async {
-                                    setState(() => _isLoadingMoreImages = true);
-                                    await Future.delayed(const Duration(milliseconds: 250));
-                                    if (mounted) {
-                                      setState(() {
-                                        _visibleImagesLimit = 999999;
-                                        _isLoadingMoreImages = false;
-                                      });
-                                    }
-                                  },
-                            accentColor: AppColors.success,
-                          ),
-                        ),
                     ],
                     ],
+
+                    // ── 4. PROGRESSIVE LOAD MORE BUTTON ───────────────────
+                    if (totalRemaining > 0)
+                      SliverToBoxAdapter(
+                        child: _buildCleanLoadMoreButton(
+                          onTap: _loadMoreItems,
+                          accentColor: AppColors.primaryLight,
+                          remainingCount: totalRemaining,
+                          itemTypeLabel: "Items ($totalRemaining remaining)",
+                          isLoading: _isLoadingMore,
+                        ),
+                      ),
 
                     const SliverToBoxAdapter(
                       child: SizedBox(height: 90),
@@ -5287,7 +5214,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) => Container(
                   color: AppColors.surface,
-                  child: const Center(
+                  child: Center(
                     child: Icon(Icons.broken_image_rounded, color: AppColors.textMuted),
                   ),
                 ),
@@ -5418,7 +5345,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                           offset: const Offset(0, 32),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
-                            side: const BorderSide(color: AppColors.glassBorder),
+                            side: BorderSide(color: AppColors.glassBorder),
                           ),
                           onSelected: (val) async {
                             if (val == 'set_cover') {
@@ -5478,7 +5405,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                   ],
                                 ),
                               ),
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'edit',
                               child: Row(
                                 children: [

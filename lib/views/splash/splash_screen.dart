@@ -150,7 +150,7 @@ class _SplashScreenState extends State<SplashScreen>
 
                         // Title with Shader Gradient
                         ShaderMask(
-                          shaderCallback: (bounds) => const LinearGradient(
+                          shaderCallback: (bounds) => LinearGradient(
                             colors: [
                               Colors.white,
                               AppColors.primaryLight,
@@ -170,7 +170,7 @@ class _SplashScreenState extends State<SplashScreen>
                         const SizedBox(height: 6),
 
                         // Subtitle Tagline
-                        const Text(
+                        Text(
                           "Video Stream & Media Saver",
                           style: TextStyle(
                             color: AppColors.textMuted,

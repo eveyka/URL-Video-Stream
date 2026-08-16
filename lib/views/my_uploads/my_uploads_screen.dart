@@ -35,7 +35,7 @@ class MyUploadsScreen extends StatelessWidget {
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.surface,
         title: const Text("Delete Uploaded Link?"),
-        content: const Text(
+        content: Text(
           "Are you sure you want to remove this link from your uploaded collection?",
           style: TextStyle(color: AppColors.textSecondary),
         ),
@@ -67,7 +67,7 @@ class MyUploadsScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Row(
+        title: Row(
           children: [
             Icon(Icons.cloud_upload_rounded, color: AppColors.primaryLight, size: 16),
             SizedBox(width: 8),
@@ -92,12 +92,12 @@ class MyUploadsScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.file_upload_outlined,
+                      Icon(Icons.file_upload_outlined,
                           color: AppColors.primaryLight, size: 15),
                       const SizedBox(width: 6),
                       Text(
                         "${uploadedLinks.length} Uploaded Links",
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.textPrimary,
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
@@ -107,12 +107,12 @@ class MyUploadsScreen extends StatelessWidget {
                   ),
                   Row(
                     children: [
-                      const Icon(Icons.flash_on_rounded,
+                      Icon(Icons.flash_on_rounded,
                           color: AppColors.success, size: 18),
                       const SizedBox(width: 4),
                       Text(
                         "${uploadedLinks.where((l) => l.isExtracted).length} MP4s",
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.success,
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
@@ -132,7 +132,7 @@ class MyUploadsScreen extends StatelessWidget {
                         padding: const EdgeInsets.all(32.0),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
-                          children: const [
+                          children: [
                             Icon(Icons.cloud_off_rounded,
                                 size: 56, color: AppColors.textMuted),
                             SizedBox(height: 12),

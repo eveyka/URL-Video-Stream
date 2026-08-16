@@ -35,6 +35,7 @@ class MainLayoutScreen extends StatefulWidget {
 
 class _MainLayoutScreenState extends State<MainLayoutScreen> {
   int _currentIndex = 0;
+  DateTime? _lastBackPressTime;
   StreamSubscription? _intentTextStreamSubscription;
 
   late final List<Widget> _screens;
@@ -123,7 +124,7 @@ class _MainLayoutScreenState extends State<MainLayoutScreen> {
     );
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text("Playing shared video... Saving privately to your library."),
         backgroundColor: AppColors.primary,
         behavior: SnackBarBehavior.floating,
@@ -212,23 +213,40 @@ class _MainLayoutScreenState extends State<MainLayoutScreen> {
     final navBottom = (bottomInset > 0 ? bottomInset + 4 : 12).toDouble();
 
     return PopScope(
-      canPop: _currentIndex == 0,
+      canPop: false,
       onPopInvokedWithResult: (didPop, result) {
-        if (didPop) {
-          try {
-            context.read<AppLockProvider>().lockApp();
-            final miniPlayer = context.read<InAppMiniPlayerProvider>();
-            if (!miniPlayer.isVisible) {
-              miniPlayer.forcePauseIfInvisible();
-            }
-          } catch (_) {}
-          return;
-        }
+        if (didPop) return;
+
         if (_currentIndex != 0) {
           setState(() {
             _currentIndex = 0;
           });
+          return;
         }
+
+        final now = DateTime.now();
+        if (_lastBackPressTime == null ||
+            now.difference(_lastBackPressTime!) > const Duration(seconds: 2)) {
+          _lastBackPressTime = now;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text("Press back again to exit"),
+              duration: Duration(seconds: 2),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+          return;
+        }
+
+        try {
+          context.read<AppLockProvider>().lockApp();
+          final miniPlayer = context.read<InAppMiniPlayerProvider>();
+          if (!miniPlayer.isVisible) {
+            miniPlayer.forcePauseIfInvisible();
+          }
+        } catch (_) {}
+
+        SystemNavigator.pop();
       },
       child: Scaffold(
         backgroundColor: theme.backgroundColor,

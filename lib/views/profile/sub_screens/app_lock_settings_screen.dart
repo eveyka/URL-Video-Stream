@@ -106,7 +106,7 @@ class AppLockSettingsScreen extends StatelessWidget {
 
             const SizedBox(height: 24),
 
-            const Text(
+            Text(
               "SECURITY SETTINGS",
               style: TextStyle(
                 color: AppColors.primaryAccent,
@@ -168,7 +168,7 @@ class AppLockSettingsScreen extends StatelessWidget {
                     // 2. Fingerprint / Biometric Option
                     SwitchListTile(
                       activeThumbColor: const Color(0xFF10B981),
-                      secondary: const Icon(Icons.fingerprint_rounded, color: AppColors.primaryLight),
+                      secondary: Icon(Icons.fingerprint_rounded, color: AppColors.primaryLight),
                       value: lockProvider.isBiometricEnabled,
                       title: const Text(
                         "Unlock with Fingerprint",
@@ -208,14 +208,14 @@ class AppLockSettingsScreen extends StatelessWidget {
 
                     // 3. Auto-Lock Delay Timer Option
                     ListTile(
-                      leading: const Icon(Icons.timer_rounded, color: AppColors.primaryLight),
+                      leading: Icon(Icons.timer_rounded, color: AppColors.primaryLight),
                       title: const Text(
                         "Auto-Lock Delay Timer",
                         style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
                       ),
                       subtitle: Text(
                         lockProvider.lockDelayText,
-                        style: const TextStyle(color: AppColors.primaryAccent, fontSize: 12, fontWeight: FontWeight.w500),
+                        style: TextStyle(color: AppColors.primaryAccent, fontSize: 12, fontWeight: FontWeight.w500),
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white54),
                       onTap: () => _showLockDelayPicker(context, lockProvider),

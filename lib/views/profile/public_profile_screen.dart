@@ -70,12 +70,12 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
           widget.userName.isNotEmpty ? "${widget.userName}'s Profile" : "Creator Profile",
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.bold,
             fontSize: 18,
@@ -117,7 +117,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                             height: 90,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              gradient: const LinearGradient(
+                              gradient: LinearGradient(
                                 colors: [AppColors.primary, AppColors.primaryLight, Colors.purpleAccent],
                               ),
                               boxShadow: [
@@ -162,7 +162,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                         children: [
                           Text(
                             widget.userName.isNotEmpty ? widget.userName : "Anonymous Creator",
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.textPrimary,
                               fontWeight: FontWeight.bold,
                               fontSize: 20,
@@ -170,7 +170,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                             ),
                           ),
                           const SizedBox(width: 6),
-                          const Icon(Icons.verified_rounded, color: AppColors.primaryLight, size: 19),
+                          Icon(Icons.verified_rounded, color: AppColors.primaryLight, size: 19),
                         ],
                       ),
                       const SizedBox(height: 4),
@@ -182,7 +182,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: AppColors.primaryLight.withValues(alpha: 0.3)),
                         ),
-                        child: const Text(
+                        child: Text(
                           "Public Creator • Community Member",
                           style: TextStyle(
                             color: AppColors.primaryLight,
@@ -337,7 +337,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
           const SizedBox(height: 6),
           Text(
             "$count",
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.textPrimary,
               fontWeight: FontWeight.w900,
               fontSize: 16,
@@ -346,7 +346,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
           const SizedBox(height: 2),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.textMuted,
               fontSize: 11,
             ),
@@ -414,13 +414,13 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.glassBorder),
             ),
-            child: const Icon(Icons.folder_open_rounded, size: 40, color: AppColors.textMuted),
+            child: Icon(Icons.folder_open_rounded, size: 40, color: AppColors.textMuted),
           ),
           const SizedBox(height: 16),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.textMuted,
               fontSize: 13.5,
             ),

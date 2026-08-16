@@ -18,7 +18,7 @@ class DeleteAlbumDialog {
       builder: (dialogCtx) => AlertDialog(
         backgroundColor: AppColors.cardBg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
+        title: Row(
           children: [
             Icon(Icons.delete_forever_rounded, color: Colors.redAccent, size: 26),
             SizedBox(width: 10),
@@ -40,7 +40,7 @@ class DeleteAlbumDialog {
           children: [
             Text(
               "Choose deletion mode for '${album.title}':",
-              style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+              style: TextStyle(color: AppColors.textMuted, fontSize: 13),
             ),
             const SizedBox(height: 16),
 
@@ -58,7 +58,7 @@ class DeleteAlbumDialog {
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: AppColors.glassBorder),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Icon(Icons.folder_delete_rounded, color: Colors.amber, size: 24),
                     SizedBox(width: 12),
@@ -102,7 +102,7 @@ class DeleteAlbumDialog {
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: Colors.redAccent.withValues(alpha: 0.5)),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Icon(Icons.delete_sweep_rounded, color: Colors.redAccent, size: 24),
                     SizedBox(width: 12),
@@ -190,7 +190,7 @@ class DeleteAlbumDialog {
               backgroundColor: AppColors.cardBg,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                side: const BorderSide(color: AppColors.glassBorder),
+                side: BorderSide(color: AppColors.glassBorder),
               ),
               content: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
@@ -201,7 +201,7 @@ class DeleteAlbumDialog {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
+                        gradient: LinearGradient(
                           colors: [
                             Colors.redAccent,
                             AppColors.primary,
@@ -228,7 +228,7 @@ class DeleteAlbumDialog {
                     ),
                     const SizedBox(height: 16),
 
-                    const Text(
+                    Text(
                       "Deleting Album & All Contents",
                       style: TextStyle(
                         color: AppColors.textPrimary,
@@ -243,7 +243,7 @@ class DeleteAlbumDialog {
                       textAlign: TextAlign.center,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 12,
                       ),
@@ -265,7 +265,7 @@ class DeleteAlbumDialog {
                     if (state.totalItems > 0)
                       Text(
                         "${state.completedItems} of ${state.totalItems} items processed",
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.primaryLight,
                           fontSize: 11.5,
                           fontWeight: FontWeight.bold,
@@ -411,18 +411,18 @@ class DeleteAlbumDialog {
           backgroundColor: AppColors.cardBg,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: AppColors.glassBorder),
+            side: BorderSide(color: AppColors.glassBorder),
           ),
           content: Padding(
             padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const CircularProgressIndicator(color: AppColors.primaryLight),
+                CircularProgressIndicator(color: AppColors.primaryLight),
                 const SizedBox(height: 16),
                 Text(
                   message,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textPrimary,
                     fontWeight: FontWeight.bold,
                     fontSize: 14,

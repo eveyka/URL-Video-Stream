@@ -56,10 +56,12 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
   bool _isExtractingImage = false;
   String? _extractedDuration;
   String? _extractedUploadDate;
+  late bool _isPortrait;
 
   @override
   void initState() {
     super.initState();
+    _isPortrait = widget.link.isPortrait;
     _titleController = TextEditingController(text: widget.link.title);
     _urlController = TextEditingController(text: widget.link.originalUrl);
     _descController = TextEditingController(text: widget.link.description);
@@ -99,7 +101,7 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
         if (mounted) {
           setState(() {});
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text("YouTube thumbnail extracted!"),
               backgroundColor: AppColors.primary,
               behavior: SnackBarBehavior.floating,
@@ -116,7 +118,7 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
         _thumbnailController.text = extracted;
         setState(() {});
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text("Image URL extracted successfully!"),
             backgroundColor: AppColors.primary,
             behavior: SnackBarBehavior.floating,
@@ -196,7 +198,7 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
                         coverUrl.trim(),
                         headers: AppConstants.imageHeaders,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Center(
+                        errorBuilder: (_, _, _) => Center(
                           child: Icon(icon, color: iconColor, size: 18),
                         ),
                       )
@@ -226,7 +228,7 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: AppColors.textMuted, fontSize: 10.5),
                   ),
                 ],
@@ -237,7 +239,7 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
               Container(
                 width: 20,
                 height: 20,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppColors.primaryLight,
                   shape: BoxShape.circle,
                 ),
@@ -290,7 +292,7 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
       if (url != null && mounted) {
         _thumbnailController.text = url;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text("Video thumbnail uploaded to Cloudflare R2!"),
             backgroundColor: AppColors.primary,
             behavior: SnackBarBehavior.floating,
@@ -407,6 +409,7 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
       isPublic: _isPublic,
       albumId: _selectedAlbumId,
       albumName: _selectedAlbumName,
+      isPortrait: _isPortrait,
       extractedMp4Url: urlChanged ? null : widget.link.extractedMp4Url,
       hasCustomThumbnail: isCustomThumb,
       hasCustomTitle: isCustomTitle,
@@ -420,7 +423,7 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
     // Instant optimistic update & close dialog immediately for 0ms response!
     Navigator.pop(context);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text("Link updated successfully!"),
         backgroundColor: AppColors.primary,
         behavior: SnackBarBehavior.floating,
@@ -470,7 +473,7 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
             const SizedBox(height: 14),
 
             Row(
-              children: const [
+              children: [
                 Icon(Icons.edit_rounded, color: AppColors.primaryLight, size: 18),
                 SizedBox(width: 8),
                 Text(
@@ -509,7 +512,7 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         "Custom Thumbnail Cover",
                         style: TextStyle(
                           color: AppColors.textPrimary,
@@ -531,14 +534,14 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
                               child: Row(
                                 children: [
                                   _isAutoExtracting
-                                      ? const SizedBox(
+                                      ? SizedBox(
                                           width: 10,
                                           height: 10,
                                           child: CircularProgressIndicator(strokeWidth: 1.5, color: AppColors.primaryLight),
                                         )
-                                      : const Icon(Icons.auto_awesome_rounded, color: AppColors.primaryLight, size: 12),
+                                      : Icon(Icons.auto_awesome_rounded, color: AppColors.primaryLight, size: 12),
                                   const SizedBox(width: 4),
-                                  const Text(
+                                  Text(
                                     "Auto Extract",
                                     style: TextStyle(
                                       color: AppColors.primaryLight,
@@ -583,7 +586,7 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
                         ),
                       ),
                       child: _isUploadingThumbnail
-                          ? const Center(
+                          ? Center(
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
@@ -608,7 +611,7 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
                                         _thumbnailController.text.trim(),
                                         fit: BoxFit.cover,
                                         errorBuilder: (context, error, stackTrace) =>
-                                            const Center(
+                                            Center(
                                                 child: Text("Invalid Image URL",
                                                     style: TextStyle(color: AppColors.textMuted))),
                                       ),
@@ -639,7 +642,7 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
                                     ],
                                   ),
                                 )
-                              : const Column(
+                              : Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Icon(Icons.add_a_photo_rounded,
@@ -685,7 +688,7 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
                     suffixIcon: Padding(
                       padding: const EdgeInsets.only(right: 4),
                       child: _isExtractingImage
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 20,
                               height: 20,
                               child: Center(
@@ -696,7 +699,7 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
                               ),
                             )
                           : IconButton(
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.auto_awesome_rounded,
                                 color: AppColors.primaryLight,
                                 size: 20,
@@ -709,10 +712,14 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
                 ],
               ),
             ),
+            const SizedBox(height: 12),
+
+            // Portrait / Vertical Cover vs Landscape Switch
+            _buildOrientationToggle(),
             const SizedBox(height: 14),
 
             // Category Selection Dropdown
-            const Text(
+            Text(
               "Category",
               style: TextStyle(
                 color: AppColors.textPrimary,
@@ -784,7 +791,7 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
+                Text(
                   "Album / Collection",
                   style: TextStyle(
                     color: AppColors.textPrimary,
@@ -802,7 +809,7 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
                       });
                     }
                   },
-                  child: const Row(
+                  child: Row(
                     children: [
                       Icon(Icons.add_circle_outline_rounded,
                           color: AppColors.primaryLight, size: 14),
@@ -841,15 +848,15 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
                       style: const TextStyle(color: Colors.white, fontSize: 12.5),
                       decoration: InputDecoration(
                         hintText: "Search album collection by title...",
-                        hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 12),
-                        prefixIcon: const Icon(Icons.search_rounded, color: AppColors.primaryLight, size: 18),
+                        hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                        prefixIcon: Icon(Icons.search_rounded, color: AppColors.primaryLight, size: 18),
                         suffixIcon: _albumSearchController.text.isNotEmpty
                             ? GestureDetector(
                                 onTap: () {
                                   _albumSearchController.clear();
                                   setState(() {});
                                 },
-                                child: const Icon(Icons.clear_rounded, color: AppColors.textMuted, size: 16),
+                                child: Icon(Icons.clear_rounded, color: AppColors.textMuted, size: 16),
                               )
                             : null,
                         contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 10),
@@ -969,7 +976,7 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
                         allAlbums.isEmpty
                             ? "No albums created yet. Tap '+ Create Album' above."
                             : "No albums match '${query.isNotEmpty ? query : _selectedAlbumAlphabet}'",
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.textMuted,
                           fontSize: 12,
                         ),
@@ -1075,7 +1082,7 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
                             children: [
                               Text(
                                 _isPublic ? "Public Feed" : "Private Link",
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: AppColors.textPrimary,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 13.5,
@@ -1087,7 +1094,7 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
                                     : "Only visible in your private collection",
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: AppColors.textMuted,
                                   fontSize: 11,
                                 ),
@@ -1116,6 +1123,108 @@ class _EditLinkBottomSheetState extends State<EditLinkBottomSheet> {
               onPressed: _saveChanges,
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOrientationToggle() {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: _isPortrait ? AppColors.primaryLight : AppColors.glassBorder,
+          width: _isPortrait ? 1.5 : 1.0,
+        ),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => setState(() => _isPortrait = !_isPortrait),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: _isPortrait
+                        ? AppColors.primary.withValues(alpha: 0.2)
+                        : Colors.white.withValues(alpha: 0.05),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    _isPortrait
+                        ? Icons.crop_portrait_rounded
+                        : Icons.crop_landscape_rounded,
+                    color: _isPortrait
+                        ? AppColors.primaryLight
+                        : AppColors.textSecondary,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            _isPortrait
+                                ? "Portrait / Vertical Cover"
+                                : "Landscape / Horizontal Cover",
+                            style: TextStyle(
+                              color: _isPortrait
+                                  ? AppColors.primaryLight
+                                  : AppColors.textPrimary,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                            decoration: BoxDecoration(
+                              color: (_isPortrait ? AppColors.primaryLight : AppColors.textMuted).withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              _isPortrait ? "3:4 Tall" : "16:9 Wide",
+                              style: TextStyle(
+                                color: _isPortrait ? AppColors.primaryLight : AppColors.textMuted,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        _isPortrait
+                            ? "Card will show as tall vertical poster (for Reels, Shorts, Posters)"
+                            : "Card will show as standard wide horizontal card (for Movies, Videos)",
+                        style: TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Switch(
+                  value: _isPortrait,
+                  onChanged: (v) => setState(() => _isPortrait = v),
+                  activeThumbColor: AppColors.primaryLight,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

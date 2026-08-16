@@ -83,10 +83,10 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.admin_panel_settings_rounded,
+                  Icon(Icons.admin_panel_settings_rounded,
                       size: 64, color: AppColors.danger),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     "Access Restricted",
                     style: TextStyle(
                         color: AppColors.textPrimary,
@@ -97,7 +97,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                   Text(
                     "Log in with jupiterbania009@gmail.com to access the admin management console.",
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 13),
                   ),
                 ],
               ),
@@ -128,10 +128,10 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
           backgroundColor: AppColors.surface,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+            icon: Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
             onPressed: () => _safePop(context),
           ),
-          title: const Row(
+          title: Row(
             children: [
               Icon(Icons.shield_rounded, color: Colors.amber, size: 22),
               SizedBox(width: 10),
@@ -196,7 +196,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                                 user.displayName.isNotEmpty
                                     ? user.displayName
                                     : "Admin",
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: AppColors.textPrimary,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 16,
@@ -225,7 +225,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                           const SizedBox(height: 2),
                           Text(
                             user.email,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 color: AppColors.textMuted, fontSize: 11.5),
                           ),
                         ],
@@ -236,7 +236,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
               ),
               const SizedBox(height: 22),
 
-              const Row(
+              Row(
                 children: [
                   Icon(Icons.dashboard_rounded,
                       color: AppColors.primaryLight, size: 18),
@@ -544,7 +544,7 @@ class _AdminR2ConfigScreenState extends State<AdminR2ConfigScreen> {
       if (mounted) {
         setState(() => _isSaving = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text("Cloudflare R2 Settings Saved Successfully!"),
             backgroundColor: AppColors.primary,
             behavior: SnackBarBehavior.floating,
@@ -588,10 +588,10 @@ class _AdminR2ConfigScreenState extends State<AdminR2ConfigScreen> {
         appBar: AppBar(
           backgroundColor: AppColors.surface,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+            icon: Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
             onPressed: () => _safePop(context),
           ),
-          title: const Row(
+          title: Row(
             children: [
               Icon(Icons.cloud_upload_rounded,
                   color: AppColors.primaryLight, size: 20),
@@ -622,11 +622,11 @@ class _AdminR2ConfigScreenState extends State<AdminR2ConfigScreen> {
                               color: AppColors.primary.withValues(alpha: 0.2),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.cloud_done_rounded,
+                            child: Icon(Icons.cloud_done_rounded,
                                 color: AppColors.primaryLight, size: 24),
                           ),
                           const SizedBox(width: 14),
-                          const Expanded(
+                          Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -702,7 +702,7 @@ class _AdminR2ConfigScreenState extends State<AdminR2ConfigScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Row(
+                          Row(
                             children: [
                               Icon(Icons.power_settings_new_rounded,
                                   color: AppColors.successGreen, size: 20),
@@ -775,22 +775,22 @@ class AdminAlbumsScreen extends StatelessWidget {
         appBar: AppBar(
           backgroundColor: AppColors.surface,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+            icon: Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
             onPressed: () => _safePop(context),
           ),
           title: Text("Manage Albums (${uniqueAlbums.length})"),
           actions: [
             if (uniqueAlbums.isNotEmpty)
               TextButton.icon(
-                icon: const Icon(Icons.low_priority_rounded, color: AppColors.primaryLight, size: 18),
-                label: const Text("Set Sequence", style: TextStyle(color: AppColors.primaryLight, fontWeight: FontWeight.bold, fontSize: 12.5)),
+                icon: Icon(Icons.low_priority_rounded, color: AppColors.primaryLight, size: 18),
+                label: Text("Set Sequence", style: TextStyle(color: AppColors.primaryLight, fontWeight: FontWeight.bold, fontSize: 12.5)),
                 onPressed: () => _showReorderAlbumsSheet(context, uniqueAlbums),
               ),
             const SizedBox(width: 8),
           ],
         ),
         body: uniqueAlbums.isEmpty
-            ? const Center(
+            ? Center(
                 child: Text("No albums registered in the system.",
                     style: TextStyle(color: AppColors.textMuted)),
               )
@@ -805,7 +805,7 @@ class AdminAlbumsScreen extends StatelessWidget {
                     margin: const EdgeInsets.only(bottom: 10),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
-                        side: const BorderSide(color: AppColors.glassBorder)),
+                        side: BorderSide(color: AppColors.glassBorder)),
                     child: ListTile(
                       leading: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -832,7 +832,7 @@ class AdminAlbumsScreen extends StatelessWidget {
                           Expanded(
                             child: Text(
                               album.title,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   color: AppColors.textPrimary,
                                   fontWeight: FontWeight.bold),
                             ),
@@ -854,10 +854,10 @@ class AdminAlbumsScreen extends StatelessWidget {
                       ),
                       subtitle: Text(
                           "By ${album.userName} • ${album.linkIds.length} links • ${album.isPublic ? 'Public' : 'Private'}",
-                          style: const TextStyle(
+                          style: TextStyle(
                               color: AppColors.textMuted, fontSize: 11)),
                       trailing: IconButton(
-                        icon: const Icon(Icons.delete_outline_rounded,
+                        icon: Icon(Icons.delete_outline_rounded,
                             color: AppColors.danger),
                         onPressed: () async {
                           await albumProvider.deleteAlbum(album.id);
@@ -919,7 +919,7 @@ class AdminAlbumsScreen extends StatelessWidget {
                     children: [
                       const Icon(Icons.reorder_rounded, color: Colors.amber, size: 22),
                       const SizedBox(width: 8),
-                      const Text(
+                      Text(
                         "Set Album Sequence (#1 Top Order)",
                         style: TextStyle(
                           color: AppColors.textPrimary,
@@ -929,12 +929,12 @@ class AdminAlbumsScreen extends StatelessWidget {
                       ),
                       const Spacer(),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
+                        icon: Icon(Icons.close_rounded, color: AppColors.textMuted),
                         onPressed: () => Navigator.pop(modalCtx),
                       ),
                     ],
                   ),
-                  const Align(
+                  Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
                       "Drag handles or use ▲ ▼ buttons to select which album appears 1st (Top), 2nd, 3rd to all users.",
@@ -997,7 +997,7 @@ class AdminAlbumsScreen extends StatelessWidget {
                                   children: [
                                     Text(
                                       album.title,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: AppColors.textPrimary,
                                         fontWeight: FontWeight.bold,
                                         fontSize: 13.5,
@@ -1007,14 +1007,14 @@ class AdminAlbumsScreen extends StatelessWidget {
                                     ),
                                     Text(
                                       "By ${album.userName} • ${album.linkIds.length} links ${album.isPaid ? '• ₹${album.price.toInt()}' : ''}",
-                                      style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+                                      style: TextStyle(color: AppColors.textMuted, fontSize: 11),
                                     ),
                                   ],
                                 ),
                               ),
                               // Quick Move Up / Move Down buttons
                               IconButton(
-                                icon: const Icon(Icons.arrow_upward_rounded, size: 18, color: AppColors.primaryLight),
+                                icon: Icon(Icons.arrow_upward_rounded, size: 18, color: AppColors.primaryLight),
                                 onPressed: index == 0
                                     ? null
                                     : () {
@@ -1025,7 +1025,7 @@ class AdminAlbumsScreen extends StatelessWidget {
                                       },
                               ),
                               IconButton(
-                                icon: const Icon(Icons.arrow_downward_rounded, size: 18, color: AppColors.primaryLight),
+                                icon: Icon(Icons.arrow_downward_rounded, size: 18, color: AppColors.primaryLight),
                                 onPressed: index == reorderedList.length - 1
                                     ? null
                                     : () {
@@ -1038,7 +1038,7 @@ class AdminAlbumsScreen extends StatelessWidget {
                               // Drag Handle
                               ReorderableDragStartListener(
                                 index: index,
-                                child: const Padding(
+                                child: Padding(
                                   padding: EdgeInsets.all(8.0),
                                   child: Icon(Icons.drag_handle_rounded, color: AppColors.textMuted),
                                 ),
@@ -1169,7 +1169,7 @@ class _AdminLinksScreenState extends State<AdminLinksScreen> {
         appBar: AppBar(
           backgroundColor: AppColors.surface,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+            icon: Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
             onPressed: () => _safePop(context),
           ),
           title: Text("Manage Links (${filteredLinks.length}/${uniqueLinks.length})"),
@@ -1186,15 +1186,15 @@ class _AdminLinksScreenState extends State<AdminLinksScreen> {
                   TextField(
                     controller: _searchController,
                     onChanged: (val) => setState(() => _searchQuery = val.trim()),
-                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+                    style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
                     decoration: InputDecoration(
                       hintText: "Search by link title, owner or URL...",
-                      hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 13),
-                      prefixIcon: const Icon(Icons.search_rounded,
+                      hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                      prefixIcon: Icon(Icons.search_rounded,
                           color: AppColors.textMuted, size: 18),
                       suffixIcon: _searchQuery.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(Icons.clear_rounded,
+                              icon: Icon(Icons.clear_rounded,
                                   color: AppColors.textMuted, size: 18),
                               onPressed: () {
                                 _searchController.clear();
@@ -1207,11 +1207,11 @@ class _AdminLinksScreenState extends State<AdminLinksScreen> {
                       contentPadding: const EdgeInsets.symmetric(vertical: 8),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: AppColors.glassBorder),
+                        borderSide: BorderSide(color: AppColors.glassBorder),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: AppColors.glassBorder),
+                        borderSide: BorderSide(color: AppColors.glassBorder),
                       ),
                     ),
                   ),
@@ -1255,7 +1255,7 @@ class _AdminLinksScreenState extends State<AdminLinksScreen> {
                         _searchQuery.isNotEmpty
                             ? "No links match '$_searchQuery'"
                             : "No $_filter links found.",
-                        style: const TextStyle(color: AppColors.textMuted),
+                        style: TextStyle(color: AppColors.textMuted),
                       ),
                     )
                   : ListView.builder(
@@ -1399,7 +1399,7 @@ class _AdminLinkCard extends StatelessWidget {
                           link.thumbnailUrl,
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) =>
-                              const Icon(Icons.play_circle_rounded,
+                              Icon(Icons.play_circle_rounded,
                                   color: AppColors.primaryLight, size: 24),
                         ),
                       )
@@ -1424,7 +1424,7 @@ class _AdminLinkCard extends StatelessWidget {
                       link.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textPrimary,
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
@@ -1435,7 +1435,7 @@ class _AdminLinkCard extends StatelessWidget {
                       "Owner: ${link.userName.isNotEmpty ? link.userName : 'Anonymous'} • ${link.category}",
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 11,
                       ),
@@ -1456,7 +1456,7 @@ class _AdminLinkCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          const Divider(color: AppColors.glassBorder, height: 1),
+          Divider(color: AppColors.glassBorder, height: 1),
           const SizedBox(height: 8),
 
           // Actions Row (Visibility Toggle Button + Delete)
@@ -1558,7 +1558,7 @@ class _AdminLinkCard extends StatelessWidget {
 
               // Delete Link Action Button
               IconButton(
-                icon: const Icon(Icons.delete_outline_rounded,
+                icon: Icon(Icons.delete_outline_rounded,
                     color: AppColors.danger, size: 20),
                 tooltip: "Delete Link",
                 onPressed: () {
@@ -1568,21 +1568,21 @@ class _AdminLinkCard extends StatelessWidget {
                       backgroundColor: AppColors.surface,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
-                        side: const BorderSide(color: AppColors.glassBorder),
+                        side: BorderSide(color: AppColors.glassBorder),
                       ),
-                      title: const Text("Delete Link?",
+                      title: Text("Delete Link?",
                           style: TextStyle(
                               color: AppColors.textPrimary,
                               fontWeight: FontWeight.bold)),
                       content: Text(
                         "Are you sure you want to remove '${link.title}' from the system?",
-                        style: const TextStyle(
+                        style: TextStyle(
                             color: AppColors.textSecondary, fontSize: 13),
                       ),
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.pop(ctx),
-                          child: const Text("Cancel",
+                          child: Text("Cancel",
                               style: TextStyle(color: AppColors.textMuted)),
                         ),
                         ElevatedButton(
@@ -1635,7 +1635,7 @@ class AdminOverviewScreen extends StatelessWidget {
         appBar: AppBar(
           backgroundColor: AppColors.surface,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+            icon: Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
             onPressed: () => _safePop(context),
           ),
           title: const Text("System Overview & Stats"),
@@ -1867,7 +1867,7 @@ class _StatCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 22,
                 fontWeight: FontWeight.bold),
@@ -1875,7 +1875,7 @@ class _StatCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             title,
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+            style: TextStyle(color: AppColors.textMuted, fontSize: 12),
           ),
         ],
       ),
@@ -1969,7 +1969,7 @@ class _AdminRazorpayScreenState extends State<AdminRazorpayScreen> {
         appBar: AppBar(
           backgroundColor: AppColors.surface,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+            icon: Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
             onPressed: () => _safePop(context),
           ),
           title: const Row(
@@ -2000,7 +2000,7 @@ class _AdminRazorpayScreenState extends State<AdminRazorpayScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
+                              Text(
                                 "Enable Razorpay Gateway",
                                 style: TextStyle(
                                   color: AppColors.textPrimary,
@@ -2147,7 +2147,7 @@ class _AdminWalletsScreenState extends State<AdminWalletsScreen> {
               backgroundColor: AppColors.surface,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                side: const BorderSide(color: AppColors.glassBorder),
+                side: BorderSide(color: AppColors.glassBorder),
               ),
               title: Row(
                 children: [
@@ -2157,10 +2157,10 @@ class _AdminWalletsScreenState extends State<AdminWalletsScreen> {
                       color: AppColors.danger.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.gavel_rounded, color: AppColors.danger, size: 20),
+                    child: Icon(Icons.gavel_rounded, color: AppColors.danger, size: 20),
                   ),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       "Reject Withdrawal",
                       style: TextStyle(
@@ -2184,19 +2184,19 @@ class _AdminWalletsScreenState extends State<AdminWalletsScreen> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.info_outline_rounded, color: AppColors.danger, size: 16),
+                        Icon(Icons.info_outline_rounded, color: AppColors.danger, size: 16),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             "₹${req.amount.toStringAsFixed(2)} will be automatically refunded back to ${req.userName}'s wallet balance.",
-                            style: const TextStyle(color: AppColors.textPrimary, fontSize: 11),
+                            style: TextStyle(color: AppColors.textPrimary, fontSize: 11),
                           ),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Text(
+                  Text(
                     "Select or Enter Rejection Reason:",
                     style: TextStyle(color: AppColors.textMuted, fontSize: 11.5, fontWeight: FontWeight.bold),
                   ),
@@ -2231,7 +2231,7 @@ class _AdminWalletsScreenState extends State<AdminWalletsScreen> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx),
-                  child: const Text("Cancel", style: TextStyle(color: AppColors.textMuted)),
+                  child: Text("Cancel", style: TextStyle(color: AppColors.textMuted)),
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
@@ -2312,7 +2312,7 @@ class _AdminWalletsScreenState extends State<AdminWalletsScreen> {
           appBar: AppBar(
             backgroundColor: AppColors.surface,
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+              icon: Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
               onPressed: () => _safePop(context),
             ),
             title: const Row(
@@ -2323,7 +2323,7 @@ class _AdminWalletsScreenState extends State<AdminWalletsScreen> {
                 Text("User Wallets & Payouts"),
               ],
             ),
-            bottom: const TabBar(
+            bottom: TabBar(
               indicatorColor: AppColors.primaryLight,
               labelColor: AppColors.primaryLight,
               unselectedLabelColor: AppColors.textMuted,
@@ -2356,7 +2356,7 @@ class _AdminWalletsScreenState extends State<AdminWalletsScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text("Pending Payouts",
+                                Text("Pending Payouts",
                                     style: TextStyle(color: AppColors.textMuted, fontSize: 10, fontWeight: FontWeight.bold)),
                                 const SizedBox(height: 2),
                                 Text("$pendingCount (₹${pendingTotal.toStringAsFixed(0)})",
@@ -2377,11 +2377,11 @@ class _AdminWalletsScreenState extends State<AdminWalletsScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text("Total Paid Out",
+                                Text("Total Paid Out",
                                     style: TextStyle(color: AppColors.textMuted, fontSize: 10, fontWeight: FontWeight.bold)),
                                 const SizedBox(height: 2),
                                 Text("₹${approvedTotal.toStringAsFixed(0)}",
-                                    style: const TextStyle(color: AppColors.successGreen, fontSize: 13, fontWeight: FontWeight.bold)),
+                                    style: TextStyle(color: AppColors.successGreen, fontSize: 13, fontWeight: FontWeight.bold)),
                               ],
                             ),
                           ),
@@ -2428,7 +2428,7 @@ class _AdminWalletsScreenState extends State<AdminWalletsScreen> {
                   // Payout Requests List
                   Expanded(
                     child: filteredWithdrawals.isEmpty
-                        ? const Center(
+                        ? Center(
                             child: Text("No withdrawal requests found in this section.",
                                 style: TextStyle(color: AppColors.textMuted)),
                           )
@@ -2466,7 +2466,7 @@ class _AdminWalletsScreenState extends State<AdminWalletsScreen> {
                                               children: [
                                                 Text(
                                                   req.userName,
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     color: AppColors.textPrimary,
                                                     fontWeight: FontWeight.bold,
                                                     fontSize: 15,
@@ -2474,12 +2474,12 @@ class _AdminWalletsScreenState extends State<AdminWalletsScreen> {
                                                 ),
                                                 Text(
                                                   req.userEmail,
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                       color: AppColors.textMuted, fontSize: 11),
                                                 ),
                                                 Text(
                                                   "Requested: ${req.formattedDate}",
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                       color: AppColors.textMuted, fontSize: 10),
                                                 ),
                                               ],
@@ -2490,7 +2490,7 @@ class _AdminWalletsScreenState extends State<AdminWalletsScreen> {
                                             children: [
                                               Text(
                                                 "₹${req.amount.toStringAsFixed(2)}",
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   color: AppColors.textPrimary,
                                                   fontWeight: FontWeight.bold,
                                                   fontSize: 18,
@@ -2510,11 +2510,11 @@ class _AdminWalletsScreenState extends State<AdminWalletsScreen> {
                                       ),
 
                                       const SizedBox(height: 12),
-                                      const Divider(color: AppColors.glassBorder, height: 1),
+                                      Divider(color: AppColors.glassBorder, height: 1),
                                       const SizedBox(height: 10),
 
                                       // PAYOUT DETAILS & DIRECT COPY
-                                      const Text("PAYOUT TARGET DETAILS:",
+                                      Text("PAYOUT TARGET DETAILS:",
                                           style: TextStyle(
                                               color: AppColors.textMuted,
                                               fontSize: 10,
@@ -2534,19 +2534,19 @@ class _AdminWalletsScreenState extends State<AdminWalletsScreen> {
                                           ),
                                           child: Row(
                                             children: [
-                                              const Icon(Icons.qr_code_rounded,
+                                              Icon(Icons.qr_code_rounded,
                                                   color: AppColors.primaryLight, size: 18),
                                               const SizedBox(width: 8),
                                               Expanded(
                                                 child: Column(
                                                   crossAxisAlignment: CrossAxisAlignment.start,
                                                   children: [
-                                                    const Text("UPI ID",
+                                                    Text("UPI ID",
                                                         style: TextStyle(
                                                             color: AppColors.textMuted, fontSize: 10)),
                                                     Text(
                                                       req.upiId,
-                                                      style: const TextStyle(
+                                                      style: TextStyle(
                                                           color: AppColors.textPrimary,
                                                           fontWeight: FontWeight.bold,
                                                           fontSize: 13),
@@ -2599,7 +2599,7 @@ class _AdminWalletsScreenState extends State<AdminWalletsScreen> {
                                                 children: [
                                                   Text(
                                                     "BANK: ${req.bankName.isNotEmpty ? req.bankName : 'Bank Transfer'}",
-                                                    style: const TextStyle(
+                                                    style: TextStyle(
                                                         color: AppColors.primaryLight,
                                                         fontWeight: FontWeight.bold,
                                                         fontSize: 11),
@@ -2635,17 +2635,17 @@ class _AdminWalletsScreenState extends State<AdminWalletsScreen> {
                                               if (req.accountHolderName.isNotEmpty) ...[
                                                 const SizedBox(height: 2),
                                                 Text("Holder: ${req.accountHolderName}",
-                                                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 11.5)),
+                                                    style: TextStyle(color: AppColors.textPrimary, fontSize: 11.5)),
                                               ],
                                               if (req.accountNumber.isNotEmpty) ...[
                                                 const SizedBox(height: 2),
                                                 Text("A/C No: ${req.accountNumber}",
-                                                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 11.5, fontWeight: FontWeight.bold)),
+                                                    style: TextStyle(color: AppColors.textPrimary, fontSize: 11.5, fontWeight: FontWeight.bold)),
                                               ],
                                               if (req.ifscCode.isNotEmpty) ...[
                                                 const SizedBox(height: 2),
                                                 Text("IFSC Code: ${req.ifscCode}",
-                                                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 11.5)),
+                                                    style: TextStyle(color: AppColors.textPrimary, fontSize: 11.5)),
                                               ],
                                             ],
                                           ),
@@ -2735,7 +2735,7 @@ class _AdminWalletsScreenState extends State<AdminWalletsScreen> {
 
               // ── SECTION 2: Live Transactions Feed (Recent 1st at Top) ──
               transactions.isEmpty
-                  ? const Center(
+                  ? Center(
                       child: Text("No wallet activity recorded yet.",
                           style: TextStyle(color: AppColors.textMuted)),
                     )
@@ -2776,7 +2776,7 @@ class _AdminWalletsScreenState extends State<AdminWalletsScreen> {
                                   children: [
                                     Text(
                                       tx.title,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                           color: AppColors.textPrimary,
                                           fontWeight: FontWeight.bold,
                                           fontSize: 13),
@@ -2786,12 +2786,12 @@ class _AdminWalletsScreenState extends State<AdminWalletsScreen> {
                                         tx.description,
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                             color: AppColors.textMuted, fontSize: 11),
                                       ),
                                     Text(
                                       "User: ${tx.userId} • ${tx.formattedDate}",
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                           color: AppColors.textMuted, fontSize: 10),
                                     ),
                                   ],
@@ -2824,7 +2824,7 @@ class _AdminWalletsScreenState extends State<AdminWalletsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      Row(
                         children: [
                           Icon(Icons.add_card_rounded, color: Colors.amber, size: 20),
                           SizedBox(width: 8),
@@ -2839,7 +2839,7 @@ class _AdminWalletsScreenState extends State<AdminWalletsScreen> {
                         ],
                       ),
                       const SizedBox(height: 4),
-                      const Text(
+                      Text(
                         "Enter User ID (UID) or Email Address to add money to user's wallet.",
                         style: TextStyle(color: AppColors.textMuted, fontSize: 11.5),
                       ),
@@ -2865,7 +2865,7 @@ class _AdminWalletsScreenState extends State<AdminWalletsScreen> {
                       const SizedBox(height: 8),
 
                       // Quick Amount Preset Chips
-                      const Text(
+                      Text(
                         "Quick Preset Amount:",
                         style: TextStyle(color: AppColors.textMuted, fontSize: 11, fontWeight: FontWeight.bold),
                       ),
@@ -2875,7 +2875,7 @@ class _AdminWalletsScreenState extends State<AdminWalletsScreen> {
                         children: [100, 500, 1000, 2000, 5000].map((amt) {
                           return ActionChip(
                             backgroundColor: AppColors.background,
-                            side: const BorderSide(color: AppColors.glassBorder),
+                            side: BorderSide(color: AppColors.glassBorder),
                             label: Text("+₹$amt", style: const TextStyle(color: Colors.amber, fontSize: 11, fontWeight: FontWeight.bold)),
                             onPressed: () {
                               setState(() {
@@ -2962,7 +2962,7 @@ class _AdminCouponsScreenState extends State<AdminCouponsScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Row(
+                  Row(
                     children: [
                       Icon(Icons.shield_rounded,
                           color: Colors.amber, size: 22),
@@ -2978,7 +2978,7 @@ class _AdminCouponsScreenState extends State<AdminCouponsScreen> {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     "Admin coupons MUST start with 'AM' (e.g. AMVIP50). Valid across ALL albums in the entire app.",
                     style: TextStyle(color: AppColors.textMuted, fontSize: 11.5),
                   ),
@@ -3008,7 +3008,7 @@ class _AdminCouponsScreenState extends State<AdminCouponsScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               "Discount Type",
                               style: TextStyle(
                                 color: AppColors.textPrimary,
@@ -3029,7 +3029,7 @@ class _AdminCouponsScreenState extends State<AdminCouponsScreen> {
                                   value: discountType,
                                   isExpanded: true,
                                   dropdownColor: AppColors.surface,
-                                  items: const [
+                                  items: [
                                     DropdownMenuItem(
                                       value: 'percentage',
                                       child: Text("Percentage (% OFF)",
@@ -3153,7 +3153,7 @@ class _AdminCouponsScreenState extends State<AdminCouponsScreen> {
         appBar: AppBar(
           backgroundColor: AppColors.surface,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+            icon: Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
             onPressed: () => _safePop(context),
           ),
           title: const Row(
@@ -3173,7 +3173,7 @@ class _AdminCouponsScreenState extends State<AdminCouponsScreen> {
               style: TextStyle(fontWeight: FontWeight.bold)),
         ),
         body: coupons.isEmpty
-            ? const Center(
+            ? Center(
                 child: Text("No Admin Global coupons created yet.",
                     style: TextStyle(color: AppColors.textMuted)),
               )
@@ -3187,7 +3187,7 @@ class _AdminCouponsScreenState extends State<AdminCouponsScreen> {
                     margin: const EdgeInsets.only(bottom: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
-                      side: const BorderSide(color: AppColors.glassBorder),
+                      side: BorderSide(color: AppColors.glassBorder),
                     ),
                     child: ListTile(
                       leading: Container(
@@ -3201,7 +3201,7 @@ class _AdminCouponsScreenState extends State<AdminCouponsScreen> {
                       ),
                       title: Text(
                         c.code,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.textPrimary,
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
@@ -3210,7 +3210,7 @@ class _AdminCouponsScreenState extends State<AdminCouponsScreen> {
                       ),
                       subtitle: Text(
                         "GLOBAL DISCOUNT: ${c.discountType == 'percentage' ? '${c.discountValue.toStringAsFixed(0)}% OFF' : '₹${c.discountValue} OFF'} | Used: ${c.usedCount}",
-                        style: const TextStyle(
+                        style: TextStyle(
                             color: AppColors.textMuted, fontSize: 12),
                       ),
                       trailing: Container(
@@ -3294,10 +3294,10 @@ class _AdminFeedbacksScreenState extends State<AdminFeedbacksScreen> {
       fit: fit,
       width: width,
       height: height,
-      errorBuilder: (_, __, ___) => Container(
+      errorBuilder: (_, _, _) => Container(
         padding: const EdgeInsets.all(12),
         color: AppColors.surface,
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.broken_image_rounded, color: AppColors.textMuted, size: 20),
@@ -3388,7 +3388,7 @@ class _AdminFeedbacksScreenState extends State<AdminFeedbacksScreen> {
                   return Center(
                     child: Text(
                       "Error loading feedbacks: ${snapshot.error}",
-                      style: const TextStyle(color: AppColors.accentPink),
+                      style: TextStyle(color: AppColors.accentPink),
                     ),
                   );
                 }
@@ -3403,13 +3403,13 @@ class _AdminFeedbacksScreenState extends State<AdminFeedbacksScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.inbox_rounded, size: 48, color: AppColors.textMuted),
+                        Icon(Icons.inbox_rounded, size: 48, color: AppColors.textMuted),
                         const SizedBox(height: 12),
                         Text(
                           _selectedFilter == 'All'
                               ? "No feedbacks received yet."
                               : "No $_selectedFilter feedbacks found.",
-                          style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
+                          style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
                         ),
                       ],
                     ),
@@ -3496,7 +3496,7 @@ class _AdminFeedbacksScreenState extends State<AdminFeedbacksScreen> {
                                   const SizedBox(width: 8),
                                   Text(
                                     formattedDate,
-                                    style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+                                    style: TextStyle(color: AppColors.textMuted, fontSize: 11),
                                   ),
                                 ],
                               ),
@@ -3507,7 +3507,7 @@ class _AdminFeedbacksScreenState extends State<AdminFeedbacksScreen> {
                           // Message text
                           Text(
                             message,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.textPrimary,
                               fontSize: 14,
                               height: 1.4,
@@ -3563,7 +3563,7 @@ class _AdminFeedbacksScreenState extends State<AdminFeedbacksScreen> {
                           ],
 
                           const SizedBox(height: 12),
-                          const Divider(color: AppColors.glassBorder, height: 1),
+                          Divider(color: AppColors.glassBorder, height: 1),
                           const SizedBox(height: 10),
 
                           // User info & action buttons
@@ -3576,7 +3576,7 @@ class _AdminFeedbacksScreenState extends State<AdminFeedbacksScreen> {
                                     if (userName.isNotEmpty || userEmail.isNotEmpty)
                                       Text(
                                         userName.isNotEmpty ? "$userName (${userEmail.isNotEmpty ? userEmail : 'No email'})" : userEmail,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: AppColors.textSecondary,
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
@@ -3585,7 +3585,7 @@ class _AdminFeedbacksScreenState extends State<AdminFeedbacksScreen> {
                                     if (contactEmail.isNotEmpty)
                                       Text(
                                         "Contact: $contactEmail",
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: AppColors.primaryAccent,
                                           fontSize: 11,
                                         ),
@@ -3619,14 +3619,14 @@ class _AdminFeedbacksScreenState extends State<AdminFeedbacksScreen> {
                               // Delete Button
                               IconButton(
                                 tooltip: "Delete Feedback",
-                                icon: const Icon(Icons.delete_outline_rounded, color: AppColors.accentPink, size: 22),
+                                icon: Icon(Icons.delete_outline_rounded, color: AppColors.accentPink, size: 22),
                                 onPressed: () async {
                                   final confirm = await showDialog<bool>(
                                     context: context,
                                     builder: (ctx) => AlertDialog(
                                       backgroundColor: AppColors.surface,
-                                      title: const Text("Delete Feedback?", style: TextStyle(color: AppColors.textPrimary)),
-                                      content: const Text("Are you sure you want to delete this report permanently?", style: TextStyle(color: AppColors.textSecondary)),
+                                      title: Text("Delete Feedback?", style: TextStyle(color: AppColors.textPrimary)),
+                                      content: Text("Are you sure you want to delete this report permanently?", style: TextStyle(color: AppColors.textSecondary)),
                                       actions: [
                                         TextButton(
                                           onPressed: () => Navigator.pop(ctx, false),
@@ -3752,10 +3752,10 @@ class _AdminPlaybackFailuresScreenState extends State<AdminPlaybackFailuresScree
                           _selectedFilter == "Unresolved"
                               ? "No unresolved broken link reports!"
                               : "No reports found.",
-                          style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
+                          style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           "When users hit playback errors, broken links automatically show up here.",
                           style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                         ),
@@ -3839,13 +3839,13 @@ class _AdminPlaybackFailuresScreenState extends State<AdminPlaybackFailuresScree
                           const SizedBox(height: 8),
                           Text(
                             title,
-                            style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 14.5),
+                            style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 14.5),
                           ),
                           const SizedBox(height: 4),
                           SelectableText(
                             url,
                             maxLines: 2,
-                            style: const TextStyle(color: AppColors.primaryLight, fontSize: 11.5, fontFamily: 'monospace'),
+                            style: TextStyle(color: AppColors.primaryLight, fontSize: 11.5, fontFamily: 'monospace'),
                           ),
                           const SizedBox(height: 8),
                           Container(
@@ -3863,23 +3863,23 @@ class _AdminPlaybackFailuresScreenState extends State<AdminPlaybackFailuresScree
                           const SizedBox(height: 8),
                           Row(
                             children: [
-                              const Icon(Icons.person_outline_rounded, size: 13, color: AppColors.textMuted),
+                              Icon(Icons.person_outline_rounded, size: 13, color: AppColors.textMuted),
                               const SizedBox(width: 4),
                               Expanded(
                                 child: Text(
                                   "$userName ${userEmail.isNotEmpty ? '($userEmail)' : ''}",
-                                  style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+                                  style: TextStyle(color: AppColors.textMuted, fontSize: 11),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               Text(
                                 timeStr,
-                                style: const TextStyle(color: AppColors.textMuted, fontSize: 10.5),
+                                style: TextStyle(color: AppColors.textMuted, fontSize: 10.5),
                               ),
                             ],
                           ),
                           const SizedBox(height: 10),
-                          const Divider(color: AppColors.glassBorder, height: 1),
+                          Divider(color: AppColors.glassBorder, height: 1),
                           const SizedBox(height: 6),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.end,
@@ -3903,7 +3903,7 @@ class _AdminPlaybackFailuresScreenState extends State<AdminPlaybackFailuresScree
                                 },
                               ),
                               IconButton(
-                                icon: const Icon(Icons.delete_outline_rounded, color: AppColors.accentPink, size: 18),
+                                icon: Icon(Icons.delete_outline_rounded, color: AppColors.accentPink, size: 18),
                                 onPressed: () async {
                                   await FirestoreService().deleteFailedPlaybackReport(id);
                                 },
@@ -3923,4 +3923,3 @@ class _AdminPlaybackFailuresScreenState extends State<AdminPlaybackFailuresScree
     );
   }
 }
-

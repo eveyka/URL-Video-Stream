@@ -46,7 +46,7 @@ class PipService {
       await _channel.invokeMethod('setPipEnabled', {
         'enabled': enabled,
         'isPlaying': isPlaying,
-        if (aspectRatio != null) 'aspectRatio': aspectRatio,
+        'aspectRatio': ?aspectRatio,
       });
     } catch (_) {}
   }

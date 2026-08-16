@@ -142,23 +142,15 @@ class AlbumModel {
 
     int displayVideos = totalVideos;
     int displayPhotos = totalPhotos;
-    final int rawTotal = totalVideos + totalPhotos;
-    final int realTotal = targetLinkIds.length;
 
-    if (realTotal > rawTotal && rawTotal > 0) {
-      final double videoRatio = totalVideos / rawTotal;
-      displayVideos = (realTotal * videoRatio).round();
-      displayPhotos = realTotal - displayVideos;
-    } else if (realTotal > rawTotal && rawTotal == 0) {
-      displayVideos = realTotal;
-    } else if (displayVideos == 0 && displayPhotos == 0 && targetLinkIds.isNotEmpty) {
-      displayVideos = targetLinkIds.length;
-    }
-
-    // 3. Fallback to stored model counts if positive and greater than 0
-    if (displayVideos == 0 && displayPhotos == 0 && (album.videoCount > 0 || album.photoCount > 0)) {
-      displayVideos = album.videoCount;
-      displayPhotos = album.photoCount;
+    // Only fallback if no actual links were found in memory
+    if (displayVideos == 0 && displayPhotos == 0) {
+      if (album.videoCount > 0 || album.photoCount > 0) {
+        displayVideos = album.videoCount;
+        displayPhotos = album.photoCount;
+      } else if (targetLinkIds.isNotEmpty) {
+        displayVideos = targetLinkIds.length;
+      }
     }
 
     return AlbumCountResult(

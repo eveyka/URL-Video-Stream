@@ -748,7 +748,37 @@ class FirestoreService {
       debugPrint('deleteFailedPlaybackReport error: $e');
     }
   }
+
+  /// Query Firestore for links matching originalUrl or extractedMp4Url
+  Future<List<LinkModel>> findLinksByUrl(String url) async {
+    if (url.trim().isEmpty) return [];
+    final List<LinkModel> results = [];
+    final Set<String> seenIds = {};
+
+    try {
+      final snapOrig = await _linksRef.where('originalUrl', isEqualTo: url.trim()).limit(5).get();
+      for (final doc in snapOrig.docs) {
+        if (!seenIds.contains(doc.id)) {
+          seenIds.add(doc.id);
+          results.add(LinkModel.fromMap(doc.data() as Map<String, dynamic>, doc.id));
+        }
+      }
+
+      final snapMp4 = await _linksRef.where('extractedMp4Url', isEqualTo: url.trim()).limit(5).get();
+      for (final doc in snapMp4.docs) {
+        if (!seenIds.contains(doc.id)) {
+          seenIds.add(doc.id);
+          results.add(LinkModel.fromMap(doc.data() as Map<String, dynamic>, doc.id));
+        }
+      }
+    } catch (e) {
+      debugPrint('findLinksByUrl error: $e');
+    }
+
+    return results;
+  }
 }
+
 
 
 

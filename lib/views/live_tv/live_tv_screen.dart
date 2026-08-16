@@ -167,10 +167,10 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
         return AlertDialog(
           backgroundColor: AppColors.surface,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: Text("Set Custom Thumbnail for '${channel.name}'", style: const TextStyle(color: AppColors.textPrimary, fontSize: 16)),
+          title: Text("Set Custom Thumbnail for '${channel.name}'", style: TextStyle(color: AppColors.textPrimary, fontSize: 16)),
           content: TextField(
             controller: logoController,
-            style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+            style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
             decoration: const InputDecoration(
               hintText: "Paste thumbnail image URL",
               prefixIcon: Icon(Icons.image_rounded, color: Colors.cyanAccent, size: 18),
@@ -379,7 +379,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                       child: const Icon(Icons.add_link_rounded, color: Colors.orange, size: 18),
                     ),
                     const SizedBox(width: 10),
-                    const Text(
+                    Text(
                       "Play Custom TV Stream",
                       style: TextStyle(
                         color: AppColors.textPrimary,
@@ -390,7 +390,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                   ],
                 ),
                 const SizedBox(height: 18),
-                const Text(
+                Text(
                   "Channel Name",
                   style: TextStyle(
                     color: AppColors.textSecondary,
@@ -401,14 +401,14 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                 const SizedBox(height: 6),
                 TextField(
                   controller: nameController,
-                  style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+                  style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
                   decoration: const InputDecoration(
                     hintText: "Enter channel name (e.g. My Channel)",
                     contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   "Stream URL (M3U8 / HLS / MP4)",
                   style: TextStyle(
                     color: AppColors.textSecondary,
@@ -419,12 +419,12 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                 const SizedBox(height: 6),
                 TextField(
                   controller: urlController,
-                  style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+                  style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
                   decoration: InputDecoration(
                     hintText: "Paste .m3u8, .mp4, or stream link here",
                     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                     suffixIcon: IconButton(
-                      icon: const Icon(Icons.content_paste_rounded, color: AppColors.primaryLight, size: 18),
+                      icon: Icon(Icons.content_paste_rounded, color: AppColors.primaryLight, size: 18),
                       onPressed: () async {
                         final data = await Clipboard.getData(Clipboard.kTextPlain);
                         if (data != null && data.text != null) {
@@ -572,7 +572,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                           "Edit '${channel.name}'",
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textPrimary,
                             fontSize: 17,
                             fontWeight: FontWeight.bold,
@@ -597,7 +597,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Row(
+                            Row(
                               children: [
                                 Icon(Icons.flash_on_rounded, color: Colors.cyanAccent, size: 18),
                                 SizedBox(width: 6),
@@ -612,7 +612,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                               ],
                             ),
                             const SizedBox(height: 4),
-                            const Text(
+                            Text(
                               "Paste web link to re-extract stream URL, title & logo!",
                               style: TextStyle(color: AppColors.textMuted, fontSize: 11),
                             ),
@@ -622,16 +622,16 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                                 Expanded(
                                   child: TextField(
                                     controller: autoExtractUrlController,
-                                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 12.5),
+                                    style: TextStyle(color: AppColors.textPrimary, fontSize: 12.5),
                                     decoration: InputDecoration(
                                       hintText: "https://www.yupptv.com/channels/republic-bharat/live",
-                                      hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+                                      hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 11),
                                       contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                       filled: true,
                                       fillColor: AppColors.background,
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(10),
-                                        borderSide: const BorderSide(color: AppColors.glassBorder),
+                                        borderSide: BorderSide(color: AppColors.glassBorder),
                                       ),
                                       suffixIcon: IconButton(
                                         icon: const Icon(Icons.content_paste_rounded, color: Colors.cyanAccent, size: 16),
@@ -718,92 +718,92 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                   ),
 
                   // 1. Channel Title Field
-                  const Text(
+                  Text(
                     "Channel Title",
                     style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 6),
                   TextField(
                     controller: nameController,
-                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+                    style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
                     decoration: InputDecoration(
                       hintText: "Enter channel title",
-                      hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 12),
-                      prefixIcon: const Icon(Icons.tv_rounded, color: AppColors.primaryLight, size: 18),
+                      hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                      prefixIcon: Icon(Icons.tv_rounded, color: AppColors.primaryLight, size: 18),
                       filled: true,
                       fillColor: AppColors.background,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: AppColors.glassBorder),
+                        borderSide: BorderSide(color: AppColors.glassBorder),
                       ),
                     ),
                   ),
                   const SizedBox(height: 14),
 
                   // 2. Playing Stream URL Field
-                  const Text(
+                  Text(
                     "Playing Stream URL",
                     style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 6),
                   TextField(
                     controller: streamUrlController,
-                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+                    style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
                     decoration: InputDecoration(
                       hintText: "Playing stream URL (.m3u8 / .mp4)",
-                      hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                      hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12),
                       prefixIcon: const Icon(Icons.play_circle_fill_rounded, color: Colors.greenAccent, size: 18),
                       filled: true,
                       fillColor: AppColors.background,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: AppColors.glassBorder),
+                        borderSide: BorderSide(color: AppColors.glassBorder),
                       ),
                     ),
                   ),
                   const SizedBox(height: 14),
 
                   // 3. Thumbnail / Logo URL Field
-                  const Text(
+                  Text(
                     "Thumbnail / Logo URL",
                     style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 6),
                   TextField(
                     controller: logoUrlController,
-                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+                    style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
                     decoration: InputDecoration(
                       hintText: "Logo image URL",
-                      hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                      hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12),
                       prefixIcon: const Icon(Icons.image_rounded, color: Colors.cyanAccent, size: 18),
                       filled: true,
                       fillColor: AppColors.background,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: AppColors.glassBorder),
+                        borderSide: BorderSide(color: AppColors.glassBorder),
                       ),
                     ),
                   ),
                   const SizedBox(height: 14),
 
                   // 4. Category Field
-                  const Text(
+                  Text(
                     "Category",
                     style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 6),
                   TextField(
                     controller: groupController,
-                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+                    style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
                     decoration: InputDecoration(
                       hintText: "Category (e.g. News, Movies, Music)",
-                      hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                      hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12),
                       prefixIcon: const Icon(Icons.category_rounded, color: Colors.purpleAccent, size: 18),
                       filled: true,
                       fillColor: AppColors.background,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: AppColors.glassBorder),
+                        borderSide: BorderSide(color: AppColors.glassBorder),
                       ),
                     ),
                   ),
@@ -874,7 +874,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.danger,
-                      side: const BorderSide(color: AppColors.danger, width: 1.5),
+                      side: BorderSide(color: AppColors.danger, width: 1.5),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
@@ -884,7 +884,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                         builder: (dlgCtx) => AlertDialog(
                           backgroundColor: AppColors.surface,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                          title: const Row(
+                          title: Row(
                             children: [
                               Icon(Icons.delete_forever_rounded, color: AppColors.danger, size: 24),
                               SizedBox(width: 8),
@@ -893,12 +893,12 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                           ),
                           content: Text(
                             "Are you sure you want to permanently delete '${channel.name}'?",
-                            style: const TextStyle(color: AppColors.textSecondary, fontSize: 13.5),
+                            style: TextStyle(color: AppColors.textSecondary, fontSize: 13.5),
                           ),
                           actions: [
                             TextButton(
                               onPressed: () => Navigator.pop(dlgCtx, false),
-                              child: const Text("Cancel", style: TextStyle(color: AppColors.textMuted)),
+                              child: Text("Cancel", style: TextStyle(color: AppColors.textMuted)),
                             ),
                             ElevatedButton(
                               style: ElevatedButton.styleFrom(
@@ -996,7 +996,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                         child: const Icon(Icons.add_to_queue_rounded, color: Colors.orange, size: 18),
                       ),
                       const SizedBox(width: 10),
-                      const Text(
+                      Text(
                         "Manually Add Live Channel",
                         style: TextStyle(
                           color: AppColors.textPrimary,
@@ -1022,7 +1022,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Row(
+                            Row(
                               children: [
                                 Icon(Icons.flash_on_rounded, color: Colors.amberAccent, size: 18),
                                 SizedBox(width: 6),
@@ -1037,7 +1037,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                               ],
                             ),
                             const SizedBox(height: 4),
-                            const Text(
+                            Text(
                               "Paste YuppTV or web link to auto-fill Title, Stream URL & Poster!",
                               style: TextStyle(color: AppColors.textMuted, fontSize: 11),
                             ),
@@ -1047,19 +1047,19 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                                 Expanded(
                                   child: TextField(
                                     controller: autoExtractUrlController,
-                                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 12.5),
+                                    style: TextStyle(color: AppColors.textPrimary, fontSize: 12.5),
                                     decoration: InputDecoration(
                                       hintText: "https://www.yupptv.com/channels/republic-bharat/live",
-                                      hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+                                      hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 11),
                                       contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                       filled: true,
                                       fillColor: AppColors.background,
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(10),
-                                        borderSide: const BorderSide(color: AppColors.glassBorder),
+                                        borderSide: BorderSide(color: AppColors.glassBorder),
                                       ),
                                       suffixIcon: IconButton(
-                                        icon: const Icon(Icons.content_paste_rounded, color: AppColors.primaryLight, size: 16),
+                                        icon: Icon(Icons.content_paste_rounded, color: AppColors.primaryLight, size: 16),
                                         onPressed: () async {
                                           final data = await Clipboard.getData(Clipboard.kTextPlain);
                                           if (data != null && data.text != null) {
@@ -1143,92 +1143,92 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                   ),
 
                   // 1. Channel Title Field
-                  const Text(
+                  Text(
                     "Channel Title",
                     style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 6),
                   TextField(
                     controller: nameController,
-                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+                    style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
                     decoration: InputDecoration(
                       hintText: "Enter channel title (e.g. Prag News Live)",
-                      hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 12),
-                      prefixIcon: const Icon(Icons.tv_rounded, color: AppColors.primaryLight, size: 18),
+                      hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                      prefixIcon: Icon(Icons.tv_rounded, color: AppColors.primaryLight, size: 18),
                       filled: true,
                       fillColor: AppColors.background,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: AppColors.glassBorder),
+                        borderSide: BorderSide(color: AppColors.glassBorder),
                       ),
                     ),
                   ),
                   const SizedBox(height: 14),
 
                   // 2. Playing Stream URL Field
-                  const Text(
+                  Text(
                     "Playing Stream URL",
                     style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 6),
                   TextField(
                     controller: streamUrlController,
-                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+                    style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
                     decoration: InputDecoration(
                       hintText: "Paste playing stream URL (.m3u8 / .mp4)",
-                      hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                      hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12),
                       prefixIcon: const Icon(Icons.play_circle_fill_rounded, color: Colors.greenAccent, size: 18),
                       filled: true,
                       fillColor: AppColors.background,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: AppColors.glassBorder),
+                        borderSide: BorderSide(color: AppColors.glassBorder),
                       ),
                     ),
                   ),
                   const SizedBox(height: 14),
 
                   // 3. Thumbnail URL Field
-                  const Text(
+                  Text(
                     "Thumbnail / Logo URL",
                     style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 6),
                   TextField(
                     controller: logoUrlController,
-                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+                    style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
                     decoration: InputDecoration(
                       hintText: "Paste thumbnail image URL",
-                      hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                      hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12),
                       prefixIcon: const Icon(Icons.image_rounded, color: Colors.cyanAccent, size: 18),
                       filled: true,
                       fillColor: AppColors.background,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: AppColors.glassBorder),
+                        borderSide: BorderSide(color: AppColors.glassBorder),
                       ),
                     ),
                   ),
                   const SizedBox(height: 14),
 
                   // 4. Category Field
-                  const Text(
+                  Text(
                     "Category",
                     style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 6),
                   TextField(
                     controller: groupController,
-                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+                    style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
                     decoration: InputDecoration(
                       hintText: "Category (e.g. News, Movies, Music, Sports)",
-                      hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                      hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12),
                       prefixIcon: const Icon(Icons.category_rounded, color: Colors.purpleAccent, size: 18),
                       filled: true,
                       fillColor: AppColors.background,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: AppColors.glassBorder),
+                        borderSide: BorderSide(color: AppColors.glassBorder),
                       ),
                     ),
                   ),
@@ -1348,11 +1348,11 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.circle, color: AppColors.successGreen, size: 5),
+                  Icon(Icons.circle, color: AppColors.successGreen, size: 5),
                   const SizedBox(width: 4),
                   Text(
                     "$liveCount Online",
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.successGreen,
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
@@ -1392,14 +1392,14 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                           child: TextField(
                             controller: _searchController,
                             onChanged: _onSearch,
-                            style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+                            style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
                             decoration: InputDecoration(
                               hintText: "Search live channel, country, genre...",
-                              hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 12),
-                              prefixIcon: const Icon(Icons.search_rounded, color: AppColors.textMuted, size: 18),
+                              hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                              prefixIcon: Icon(Icons.search_rounded, color: AppColors.textMuted, size: 18),
                               suffixIcon: _searchQuery.isNotEmpty
                                   ? IconButton(
-                                      icon: const Icon(Icons.close_rounded, color: AppColors.textMuted, size: 16),
+                                      icon: Icon(Icons.close_rounded, color: AppColors.textMuted, size: 16),
                                       onPressed: () {
                                         _searchController.clear();
                                         _onSearch('');
@@ -1461,7 +1461,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
               SliverToBoxAdapter(
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppColors.background,
                     border: Border(bottom: BorderSide(color: AppColors.glassBorder, width: 0.5)),
                   ),
@@ -1482,7 +1482,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                           const SizedBox(width: 8),
                           Text(
                             _selectedCategory == 'All' ? "All Channels" : "$_selectedCategory Channels",
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.textPrimary,
                               fontWeight: FontWeight.bold,
                               fontSize: 14,
@@ -1491,7 +1491,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                           const SizedBox(width: 6),
                           Text(
                             "($liveCount)",
-                            style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+                            style: TextStyle(color: AppColors.textMuted, fontSize: 13),
                           ),
                         ],
                       ),
@@ -1507,12 +1507,12 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            // 1:1 Square Grid Button
+                            // Grid Button
                             _buildViewModeIconButton(
                               mode: ViewMode.squareGrid,
                               icon: Icons.grid_view_rounded,
-                              tooltip: "1:1 Grid View",
-                              label: "1:1 Grid",
+                              tooltip: "Grid View",
+                              label: "Grid",
                             ),
                             const SizedBox(width: 2),
                             // List View Button
@@ -1540,7 +1540,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                               crossAxisCount: 2,
                               crossAxisSpacing: 12,
                               mainAxisSpacing: 12,
-                              childAspectRatio: 1.0,
+                              childAspectRatio: 0.90,
                             ),
                             delegate: SliverChildBuilderDelegate(
                               (context, index) => const SkeletonChannelCard(),
@@ -1582,7 +1582,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                           ),
                         ))
                   : _filteredChannels.isEmpty
-                      ? const SliverFillRemaining(
+                      ? SliverFillRemaining(
                           hasScrollBody: false,
                           child: Center(
                             child: Column(
@@ -1593,7 +1593,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                                   color: AppColors.textMuted,
                                   size: 48,
                                 ),
-                                SizedBox(height: 12),
+                                const SizedBox(height: 12),
                                 Text(
                                   "No live channels found.",
                                   textAlign: TextAlign.center,
@@ -1609,7 +1609,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                               sliver: SliverGrid(
                                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                                   crossAxisCount: 2,
-                                  childAspectRatio: 1.0,
+                                  childAspectRatio: 0.90,
                                   crossAxisSpacing: 12,
                                   mainAxisSpacing: 12,
                                 ),
@@ -1699,7 +1699,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
     );
   }
 
-  // 🔳 Premium 1:1 Square Card UI Component (With Language & Quality Badges)
+  // 🔳 Full Card Logo Live TV Grid Card UI Component
   Widget _build1To1SquareCard(ChannelModel channel, {required bool isAdmin}) {
     final logoUrl = _customChannelLogos[channel.name] ?? channel.logoUrl;
 
@@ -1708,293 +1708,351 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
       borderRadius: BorderRadius.circular(16),
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: const Color(0xFF14141E),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.glassBorder),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.1), width: 1),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.25),
-              blurRadius: 8,
+              color: Colors.black.withValues(alpha: 0.35),
+              blurRadius: 10,
               offset: const Offset(0, 4),
             ),
           ],
         ),
-        child: Stack(
-          children: [
-            // Background Subtle Gradient Overlay
-            Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                gradient: LinearGradient(
-                  colors: [
-                    Colors.orange.withValues(alpha: 0.05),
-                    Colors.purple.withValues(alpha: 0.05),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(15),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // ── 1. Full-Card Ambient Blurred Logo Backdrop ─────────────
+              if (logoUrl.isNotEmpty)
+                Positioned.fill(
+                  child: Opacity(
+                    opacity: 0.28,
+                    child: FastNetworkImage(
+                      imageUrl: logoUrl,
+                      fit: BoxFit.cover,
+                      memCacheWidth: 80,
+                    ),
+                  ),
+                ),
+
+              // ── 2. Full-Card Prominent Channel Logo ────────────────────
+              if (logoUrl.isNotEmpty)
+                Positioned.fill(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 42),
+                    child: Center(
+                      child: FastNetworkImage(
+                        imageUrl: logoUrl,
+                        fit: BoxFit.contain,
+                        memCacheWidth: 350,
+                      ),
+                    ),
+                  ),
+                )
+              else
+                Center(
+                  child: Icon(
+                    Icons.live_tv_rounded,
+                    size: 48,
+                    color: Colors.white.withValues(alpha: 0.4),
+                  ),
+                ),
+
+              // ── 3. Smooth Vignette & Bottom Gradient Overlay ───────────
+              Positioned.fill(
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withValues(alpha: 0.45),
+                        Colors.transparent,
+                        Colors.black.withValues(alpha: 0.65),
+                        Colors.black.withValues(alpha: 0.95),
+                      ],
+                      stops: const [0.0, 0.30, 0.68, 1.0],
+                    ),
+                  ),
                 ),
               ),
-            ),
 
-            // Card Content (Logo + Title + Language & Quality Pills)
-            Padding(
-              padding: const EdgeInsets.only(top: 26, left: 8, right: 8, bottom: 8),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // Real High-Res Channel Logo Container
-                  Expanded(
-                    child: Center(
+              // ── 4. Top-Left: Favourite Heart Button ────────────────────
+              Positioned(
+                top: 8,
+                left: 8,
+                child: Consumer2<FavouriteChannelsProvider, AuthProvider>(
+                  builder: (ctx, favProvider, authProvider, _) {
+                    final isFav = favProvider.isFavourite(channel);
+                    return GestureDetector(
+                      onTap: () => favProvider.toggle(
+                          authProvider.userModel.uid, channel),
                       child: Container(
-                        padding: const EdgeInsets.all(6),
+                        padding: const EdgeInsets.all(5.5),
                         decoration: BoxDecoration(
-                          color: AppColors.background.withValues(alpha: 0.85),
-                          borderRadius: BorderRadius.circular(14),
+                          color: Colors.black.withValues(alpha: 0.65),
+                          shape: BoxShape.circle,
                           border: Border.all(
-                            color: AppColors.primary.withValues(alpha: 0.25),
-                            width: 1,
+                            color: Colors.white.withValues(alpha: 0.18),
+                            width: 0.8,
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.15),
-                              blurRadius: 10,
-                              spreadRadius: -2,
+                        ),
+                        child: Icon(
+                          isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                          color: isFav ? Colors.redAccent : Colors.white,
+                          size: 15,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+
+              // ── 5. Top-Right: LIVE Badge & Admin 3-Dot ─────────────────
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFF2A2A), Color(0xFFB70000)],
+                        ),
+                        borderRadius: BorderRadius.circular(6),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.redAccent.withValues(alpha: 0.55),
+                            blurRadius: 5,
+                            spreadRadius: 0.5,
+                          ),
+                        ],
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.circle, color: Colors.white, size: 5),
+                          SizedBox(width: 3),
+                          Text(
+                            "LIVE",
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.6,
                             ),
-                          ],
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: FastNetworkImage(
-                            imageUrl: logoUrl,
-                            fit: BoxFit.contain,
-                            memCacheWidth: 120,
                           ),
-                        ),
+                        ],
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-
-                  // Channel Name
-                  Text(
-                    channel.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-
-                  // Details Row: Language & Quality Pills
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 4,
-                    runSpacing: 4,
-                    children: [
-                      // Language Badge
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.indigo.withValues(alpha: 0.25),
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: Colors.indigo.withValues(alpha: 0.5)),
-                        ),
-                        child: Text(
-                          channel.language,
-                          style: const TextStyle(
-                            color: Colors.indigoAccent,
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
+                    if (isAdmin) ...[
+                      const SizedBox(width: 4),
+                      PopupMenuButton<String>(
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        icon: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.65),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.18),
+                              width: 0.8,
+                            ),
                           ),
+                          child: const Icon(Icons.more_vert_rounded, color: Colors.white, size: 13),
                         ),
-                      ),
-                      // Quality Badge (1080p FHD / 720p HD)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.cyan.withValues(alpha: 0.25),
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: Colors.cyan.withValues(alpha: 0.5)),
-                        ),
-                        child: Text(
-                          channel.quality,
-                          style: const TextStyle(
-                            color: Colors.cyanAccent,
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
+                        color: const Color(0xFF1E1E28),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        onSelected: (val) {
+                          if (val == 'pin') {
+                            _togglePinChannel(channel);
+                          } else if (val == 'home_pin') {
+                            _toggleHomePinChannel(channel);
+                          } else if (val == 'edit') {
+                            _showEditChannelDialog(context, channel);
+                          } else if (val == 'thumbnail') {
+                            _showCustomThumbnailDialog(context, channel);
+                          }
+                        },
+                        itemBuilder: (context) => [
+                          PopupMenuItem(
+                            value: 'edit',
+                            child: Row(
+                              children: [
+                                Icon(Icons.edit_rounded, color: Colors.cyanAccent, size: 16),
+                                const SizedBox(width: 8),
+                                Text(
+                                  "Edit Channel",
+                                  style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
+                          PopupMenuItem(
+                            value: 'pin',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  _pinnedChannelNames.contains(channel.name) ? Icons.push_pin_outlined : Icons.push_pin_rounded,
+                                  color: Colors.amber,
+                                  size: 16,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  _pinnedChannelNames.contains(channel.name) ? "Unpin Channel" : "Pin Channel",
+                                  style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
+                                ),
+                              ],
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 'home_pin',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  _homePinnedChannelNames.contains(channel.name) ? Icons.home_outlined : Icons.home_rounded,
+                                  color: Colors.orangeAccent,
+                                  size: 16,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  _homePinnedChannelNames.contains(channel.name) ? "Unpin from Home" : "Pin to Home Screen",
+                                  style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
+                                ),
+                              ],
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 'thumbnail',
+                            child: Row(
+                              children: [
+                                Icon(Icons.image_rounded, color: Colors.cyanAccent, size: 16),
+                                const SizedBox(width: 8),
+                                Text(
+                                  "Set Custom Logo",
+                                  style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ],
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
 
-            // Favourite Heart Button — Top Left
-            Positioned(
-              top: 6,
-              left: 6,
-              child: Consumer2<FavouriteChannelsProvider, AuthProvider>(
-                builder: (ctx, favProvider, authProvider, _) {
-                  final isFav = favProvider.isFavourite(channel);
-                  return GestureDetector(
-                    onTap: () => favProvider.toggle(
-                        authProvider.userModel.uid, channel),
-                    child: Container(
-                      padding: const EdgeInsets.all(5),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.55),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                        color: isFav ? Colors.redAccent : Colors.white,
-                        size: 14,
+              // ── 6. Bottom Details Overlay (Name + Tags) ────────────────
+              Positioned(
+                bottom: 8,
+                left: 10,
+                right: 10,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Channel Name with Shadow
+                    Text(
+                      channel.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13.5,
+                        letterSpacing: 0.2,
+                        shadows: [
+                          Shadow(
+                            color: Colors.black,
+                            blurRadius: 4,
+                          ),
+                        ],
                       ),
                     ),
-                  );
-                },
-              ),
-            ),
+                    const SizedBox(height: 5),
 
-            // LIVE Badge & 3-Dot Options — Top Right
-            Positioned(
-              top: 6,
-              right: 6,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFFF2A2A), Color(0xFFB70000)],
-                      ),
-                      borderRadius: BorderRadius.circular(6),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.redAccent.withValues(alpha: 0.55),
-                          blurRadius: 5,
-                          spreadRadius: 0.5,
-                        ),
-                      ],
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
+                    // Badges Row
+                    Row(
                       children: [
-                        Icon(Icons.circle, color: Colors.white, size: 5),
-                        SizedBox(width: 3),
-                        Text(
-                          "LIVE",
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.6,
+                        // Language Badge
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(color: Colors.white24, width: 0.8),
+                            ),
+                            child: Text(
+                              channel.language.isNotEmpty ? channel.language : "Live",
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  if (isAdmin) ...[
-                    const SizedBox(width: 2),
-                    PopupMenuButton<String>(
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                      icon: Container(
-                        padding: const EdgeInsets.all(3),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.55),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.more_vert_rounded, color: Colors.white, size: 12),
-                      ),
-                      color: AppColors.cardBg,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      onSelected: (val) {
-                        if (val == 'pin') {
-                          _togglePinChannel(channel);
-                        } else if (val == 'home_pin') {
-                          _toggleHomePinChannel(channel);
-                        } else if (val == 'edit') {
-                          _showEditChannelDialog(context, channel);
-                        } else if (val == 'thumbnail') {
-                          _showCustomThumbnailDialog(context, channel);
-                        }
-                      },
-                      itemBuilder: (context) => [
-                        PopupMenuItem(
-                          value: 'edit',
-                          child: Row(
-                            children: const [
-                              Icon(Icons.edit_rounded, color: Colors.cyanAccent, size: 16),
-                              SizedBox(width: 8),
-                              Text(
-                                "Edit Channel",
-                                style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
-                              ),
-                            ],
+                        const SizedBox(width: 4),
+
+                        // Quality Badge
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: Colors.cyan.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(color: Colors.cyanAccent.withValues(alpha: 0.4), width: 0.8),
+                          ),
+                          child: Text(
+                            channel.quality.isNotEmpty ? channel.quality : "HD",
+                            style: const TextStyle(
+                              color: Colors.cyanAccent,
+                              fontSize: 9,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
-                        PopupMenuItem(
-                          value: 'pin',
-                          child: Row(
-                            children: [
-                              Icon(
-                                _pinnedChannelNames.contains(channel.name) ? Icons.push_pin_outlined : Icons.push_pin_rounded,
-                                color: Colors.amber,
-                                size: 16,
+                        const SizedBox(width: 4),
+
+                        // Genre/Type Badge
+                        if (channel.isYouTube || channel.genre.isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: channel.isYouTube
+                                  ? Colors.red.withValues(alpha: 0.25)
+                                  : Colors.orange.withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(
+                                color: channel.isYouTube
+                                    ? Colors.redAccent.withValues(alpha: 0.5)
+                                    : Colors.orangeAccent.withValues(alpha: 0.4),
+                                width: 0.8,
                               ),
-                              const SizedBox(width: 8),
-                              Text(
-                                _pinnedChannelNames.contains(channel.name) ? "Unpin Channel" : "Pin Channel",
-                                style: const TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
+                            ),
+                            child: Text(
+                              channel.isYouTube ? "YT" : channel.genre,
+                              style: TextStyle(
+                                color: channel.isYouTube ? Colors.redAccent : Colors.orangeAccent,
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
                               ),
-                            ],
+                            ),
                           ),
-                        ),
-                        PopupMenuItem(
-                          value: 'home_pin',
-                          child: Row(
-                            children: [
-                              Icon(
-                                _homePinnedChannelNames.contains(channel.name) ? Icons.home_outlined : Icons.home_rounded,
-                                color: Colors.orangeAccent,
-                                size: 16,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                _homePinnedChannelNames.contains(channel.name) ? "Unpin from Home" : "Pin to Home Screen",
-                                style: const TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
-                              ),
-                            ],
-                          ),
-                        ),
-                        PopupMenuItem(
-                          value: 'thumbnail',
-                          child: Row(
-                            children: const [
-                              Icon(Icons.image_rounded, color: Colors.cyanAccent, size: 16),
-                              SizedBox(width: 8),
-                              Text(
-                                "Set Custom Logo",
-                                style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
-                              ),
-                            ],
-                          ),
-                        ),
                       ],
                     ),
                   ],
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -2039,7 +2097,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
           channel.name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.bold,
             fontSize: 14,
@@ -2134,7 +2192,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
             if (isAdmin) ...[
               const SizedBox(width: 4),
               PopupMenuButton<String>(
-                icon: const Icon(Icons.more_vert_rounded, color: AppColors.textMuted, size: 18),
+                icon: Icon(Icons.more_vert_rounded, color: AppColors.textMuted, size: 18),
                 color: AppColors.cardBg,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 onSelected: (val) {
@@ -2152,7 +2210,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                   PopupMenuItem(
                     value: 'edit',
                     child: Row(
-                      children: const [
+                      children: [
                         Icon(Icons.edit_rounded, color: Colors.cyanAccent, size: 16),
                         SizedBox(width: 8),
                         Text(
@@ -2174,7 +2232,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                         const SizedBox(width: 8),
                         Text(
                           _pinnedChannelNames.contains(channel.name) ? "Unpin Channel" : "Pin Channel",
-                          style: const TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
+                          style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
                         ),
                       ],
                     ),
@@ -2191,7 +2249,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                         const SizedBox(width: 8),
                         Text(
                           _homePinnedChannelNames.contains(channel.name) ? "Unpin from Home" : "Pin to Home Screen",
-                          style: const TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
+                          style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
                         ),
                       ],
                     ),
@@ -2199,7 +2257,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                   PopupMenuItem(
                     value: 'thumbnail',
                     child: Row(
-                      children: const [
+                      children: [
                         Icon(Icons.image_search_rounded, color: Colors.cyanAccent, size: 16),
                         SizedBox(width: 8),
                         Text(

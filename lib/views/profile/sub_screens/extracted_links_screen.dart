@@ -49,6 +49,8 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
   String _selectedFilter = "All"; // "All", "Public", "Private"
   String _selectedCategory = "All";
   String _searchQuery = "";
+  int _selectedMediaFilter = 0; // 0 = All, 1 = Videos, 2 = Images, 3 = Portrait / Reels
+  String _currentSortMode = 'recent'; // 'recent', 'date_desc', 'date_asc', 'name_asc', 'name_desc', 'duration_desc', 'duration_asc'
 
   final List<String> _categories = [
     "All",
@@ -62,15 +64,356 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
     "Other",
   ];
 
+  int _parseDurationSeconds(String? dur) {
+    if (dur == null || dur.trim().isEmpty) return 0;
+    final parts = dur.trim().split(':').map((p) => int.tryParse(p) ?? 0).toList();
+    if (parts.length == 3) {
+      return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    } else if (parts.length == 2) {
+      return parts[0] * 60 + parts[1];
+    } else if (parts.length == 1) {
+      return parts[0];
+    }
+    return 0;
+  }
+
+  void _showSortFilterBottomSheet() {
+    final sortOptions = [
+      {
+        'id': 'recent',
+        'title': 'Recently Extracted / Added',
+        'subtitle': 'Most recently extracted links at the very top (Default)',
+        'icon': Icons.bolt_rounded,
+        'color': AppColors.primaryLight,
+      },
+      {
+        'id': 'date_desc',
+        'title': 'Date (Newest First)',
+        'subtitle': 'Recently added items at top',
+        'icon': Icons.calendar_month_rounded,
+        'color': Colors.cyanAccent,
+      },
+      {
+        'id': 'date_asc',
+        'title': 'Date (Oldest First)',
+        'subtitle': 'First added items at top',
+        'icon': Icons.history_rounded,
+        'color': Colors.amberAccent,
+      },
+      {
+        'id': 'name_asc',
+        'title': 'Name (A to Z)',
+        'subtitle': 'Alphabetical title order',
+        'icon': Icons.sort_by_alpha_rounded,
+        'color': Colors.lightGreenAccent,
+      },
+      {
+        'id': 'name_desc',
+        'title': 'Name (Z to A)',
+        'subtitle': 'Reverse alphabetical title order',
+        'icon': Icons.sort_by_alpha_rounded,
+        'color': Colors.orangeAccent,
+      },
+      {
+        'id': 'duration_desc',
+        'title': 'Duration (Longest First)',
+        'subtitle': 'Longest videos at top',
+        'icon': Icons.timer_rounded,
+        'color': Colors.purpleAccent,
+      },
+      {
+        'id': 'duration_asc',
+        'title': 'Duration (Shortest First)',
+        'subtitle': 'Shortest videos at top',
+        'icon': Icons.shutter_speed_rounded,
+        'color': Colors.pinkAccent,
+      },
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surface,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctxState, setModalState) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.textMuted.withValues(alpha: 0.3),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.2),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(Icons.tune_rounded, color: AppColors.primaryLight, size: 20),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "Sort & Filter Links",
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          Text(
+                            "Recent extracted & customized filters",
+                            style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (_selectedMediaFilter != 0 || _currentSortMode != 'recent' || _selectedFilter != 'All')
+                      TextButton(
+                        onPressed: () {
+                          setState(() {
+                            _selectedMediaFilter = 0;
+                            _currentSortMode = 'recent';
+                            _selectedFilter = 'All';
+                          });
+                          setModalState(() {});
+                        },
+                        child: Text(
+                          "Reset",
+                          style: TextStyle(color: AppColors.primaryLight, fontWeight: FontWeight.bold, fontSize: 13),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+
+                // ── Media Type Filter ─────────────────────
+                Text(
+                  "CONTENT TYPE",
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted, letterSpacing: 0.8),
+                ),
+                const SizedBox(height: 8),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _buildModalFilterChip("All Items", 0, Icons.grid_view_rounded, ctxState, setModalState),
+                      const SizedBox(width: 8),
+                      _buildModalFilterChip("Videos", 1, Icons.play_circle_fill_rounded, ctxState, setModalState),
+                      const SizedBox(width: 8),
+                      _buildModalFilterChip("Images", 2, Icons.photo_library_rounded, ctxState, setModalState),
+                      const SizedBox(width: 8),
+                      _buildModalFilterChip("Portrait / Reels", 3, Icons.crop_portrait_rounded, ctxState, setModalState),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // ── Privacy Filter ─────────────────────
+                Text(
+                  "VISIBILITY",
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted, letterSpacing: 0.8),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    _buildPrivacyChip("All", ctxState, setModalState),
+                    const SizedBox(width: 8),
+                    _buildPrivacyChip("Public", ctxState, setModalState),
+                    const SizedBox(width: 8),
+                    _buildPrivacyChip("Private", ctxState, setModalState),
+                  ],
+                ),
+                const SizedBox(height: 18),
+
+                // ── Sort Options ──────────────────────────
+                Text(
+                  "SORT BY",
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted, letterSpacing: 0.8),
+                ),
+                const SizedBox(height: 8),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.of(context).size.height * 0.38,
+                  ),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: sortOptions.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 6),
+                    itemBuilder: (context, index) {
+                      final opt = sortOptions[index];
+                      final isSelected = _currentSortMode == opt['id'];
+                      final color = opt['color'] as Color;
+                      return Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () {
+                            setState(() => _currentSortMode = opt['id'] as String);
+                            setModalState(() {});
+                            Navigator.pop(ctx);
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: isSelected ? AppColors.primary.withValues(alpha: 0.15) : AppColors.cardBg,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: isSelected ? AppColors.primaryLight : AppColors.glassBorder,
+                                width: isSelected ? 1.5 : 1.0,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(7),
+                                  decoration: BoxDecoration(
+                                    color: color.withValues(alpha: 0.15),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(opt['icon'] as IconData, color: color, size: 18),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        opt['title'] as String,
+                                        style: TextStyle(
+                                          color: isSelected ? AppColors.primaryLight : AppColors.textPrimary,
+                                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                                          fontSize: 13.5,
+                                        ),
+                                      ),
+                                      Text(
+                                        opt['subtitle'] as String,
+                                        style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (isSelected)
+                                  Icon(Icons.check_circle_rounded, color: AppColors.primaryLight, size: 20),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildModalFilterChip(String label, int index, IconData icon, BuildContext ctx, StateSetter setModalState) {
+    final isSelected = _selectedMediaFilter == index;
+    return GestureDetector(
+      onTap: () {
+        setState(() => _selectedMediaFilter = index);
+        setModalState(() {});
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.primary.withValues(alpha: 0.2) : AppColors.cardBg,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isSelected ? AppColors.primaryLight : AppColors.glassBorder,
+            width: isSelected ? 1.5 : 1.0,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: isSelected ? AppColors.primaryLight : AppColors.textMuted, size: 15),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                color: isSelected ? AppColors.primaryLight : AppColors.textPrimary,
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPrivacyChip(String label, BuildContext ctx, StateSetter setModalState) {
+    final isSelected = _selectedFilter == label;
+    return GestureDetector(
+      onTap: () {
+        setState(() => _selectedFilter = label);
+        setModalState(() {});
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.primary.withValues(alpha: 0.2) : AppColors.cardBg,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isSelected ? AppColors.primaryLight : AppColors.glassBorder,
+            width: isSelected ? 1.5 : 1.0,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: isSelected ? AppColors.primaryLight : AppColors.textPrimary,
+            fontSize: 12,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+          ),
+        ),
+      ),
+    );
+  }
+
   void _triggerExtract(BuildContext context, LinkModel link) async {
     final provider = context.read<LinkProvider>();
+    final albumProvider = context.read<AlbumProvider>();
     InAppNotification.show(
       context,
       title: "Re-extracting Stream 🔄",
-      message: "Re-extracting direct MP4 stream URL...",
+      message: "Re-extracting direct MP4 stream & fresh metadata...",
       type: NotificationType.info,
     );
     final result = await provider.extractMp4ForLink(link);
+    if (result.success && context.mounted) {
+      final updated = provider.uploadedLinks.firstWhere(
+        (l) => l.id == link.id,
+        orElse: () => provider.savedLinks.firstWhere(
+          (l) => l.id == link.id,
+          orElse: () => link,
+        ),
+      );
+      albumProvider.updateCachedLinkInAlbums(updated);
+    }
     if (context.mounted) {
       InAppNotification.show(
         context,
@@ -81,72 +424,13 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
     }
   }
 
-  void _showDeletingDialog(BuildContext context, String message) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => PopScope(
-        canPop: false,
-        child: AlertDialog(
-          backgroundColor: AppColors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: AppColors.glassBorder),
-          ),
-          content: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: AppColors.danger.withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const SizedBox(
-                    width: 36,
-                    height: 36,
-                    child: CircularProgressIndicator(
-                      color: AppColors.danger,
-                      strokeWidth: 3.5,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  "Deleting from cloud storage. Please wait...",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   void _confirmDelete(BuildContext context, String id) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
         title: const Text("Delete Extracted Link?"),
-        content: const Text(
+        content: Text(
           "Are you sure you want to remove this extracted video link?",
           style: TextStyle(color: AppColors.textSecondary),
         ),
@@ -160,19 +444,16 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
               backgroundColor: AppColors.danger,
             ),
             child: const Text("Delete"),
-            onPressed: () async {
+            onPressed: () {
               Navigator.pop(ctx);
-              _showDeletingDialog(context, "Deleting Link...");
-              await context.read<LinkProvider>().deleteLink(id);
-              if (mounted) {
-                Navigator.pop(context);
-                InAppNotification.show(
-                  context,
-                  title: "Link Deleted 🗑️",
-                  message: "Extracted video link removed successfully.",
-                  type: NotificationType.warning,
-                );
-              }
+              context.read<LinkProvider>().deleteLink(id);
+              context.read<AlbumProvider>().removeCachedLinkFromAlbums(id);
+              InAppNotification.show(
+                context,
+                title: "Link Deleted 🗑️",
+                message: "Extracted video link removed successfully.",
+                type: NotificationType.warning,
+              );
             },
           ),
         ],
@@ -348,19 +629,52 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
       }
     }
 
-    // 2. Sort by original creation date descending (Newest Added Link ALWAYS at TOP; re-extracting stream does not alter added order)
+    // 2. Sort according to _currentSortMode (Default: 'recent' - most recently extracted/re-extracted link ALWAYS at TOP)
     userAddedLinks.sort((a, b) {
-      final timeCmp = b.createdAt.compareTo(a.createdAt);
-      if (timeCmp != 0) return timeCmp;
+      if (_currentSortMode == 'recent') {
+        final aTime = a.extractedAt ?? a.createdAt;
+        final bTime = b.extractedAt ?? b.createdAt;
+        final timeCmp = bTime.compareTo(aTime);
+        if (timeCmp != 0) return timeCmp;
+      } else if (_currentSortMode == 'date_desc') {
+        final timeCmp = b.createdAt.compareTo(a.createdAt);
+        if (timeCmp != 0) return timeCmp;
+      } else if (_currentSortMode == 'date_asc') {
+        final timeCmp = a.createdAt.compareTo(b.createdAt);
+        if (timeCmp != 0) return timeCmp;
+      } else if (_currentSortMode == 'name_asc') {
+        final nameCmp = a.title.toLowerCase().compareTo(b.title.toLowerCase());
+        if (nameCmp != 0) return nameCmp;
+      } else if (_currentSortMode == 'name_desc') {
+        final nameCmp = b.title.toLowerCase().compareTo(a.title.toLowerCase());
+        if (nameCmp != 0) return nameCmp;
+      } else if (_currentSortMode == 'duration_desc') {
+        final durA = _parseDurationSeconds(a.duration);
+        final durB = _parseDurationSeconds(b.duration);
+        final durCmp = durB.compareTo(durA);
+        if (durCmp != 0) return durCmp;
+      } else if (_currentSortMode == 'duration_asc') {
+        final durA = _parseDurationSeconds(a.duration);
+        final durB = _parseDurationSeconds(b.duration);
+        final durCmp = durA.compareTo(durB);
+        if (durCmp != 0) return durCmp;
+      }
 
       final aId = int.tryParse(a.id) ?? 0;
       final bId = int.tryParse(b.id) ?? 0;
       return bId.compareTo(aId);
     });
 
-    // 3. Filter by 18+ setting, Public/Private, Category, and Search Query
+    // 3. Filter by Media Type, 18+ setting, Public/Private, Category, and Search Query
     final List<LinkModel> filteredLinks = userAddedLinks.where((l) {
       if (!ContentFilterUtil.isLinkVisible(l, isPublicContext: false, currentUserId: currentUserId)) return false;
+      if (linkProvider.isLinkDeleted(l.id)) return false;
+
+      // Media Type Filter (0 = All, 1 = Videos, 2 = Images, 3 = Portrait/Reels)
+      if (_selectedMediaFilter == 1 && l.isImage) return false;
+      if (_selectedMediaFilter == 2 && !l.isImage) return false;
+      if (_selectedMediaFilter == 3 && !l.isPortrait) return false;
+
       final matchesPrivacy = _selectedFilter == "All" ||
           (_selectedFilter == "Public" && l.isPublic) ||
           (_selectedFilter == "Private" && !l.isPublic);
@@ -398,7 +712,7 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
             elevation: 0,
             leading: canPop
                 ? IconButton(
-                    icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                    icon: Icon(Icons.arrow_back_ios_new_rounded,
                         color: AppColors.textPrimary, size: 18),
                     onPressed: () => Navigator.pop(context),
                   )
@@ -410,7 +724,7 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
                 const SizedBox(width: 8),
                 Text(
                   screenTitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -425,38 +739,91 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
                 color: AppColors.surface,
                 child: Column(
                   children: [
-                    // Search TextField
-                    Container(
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: AppColors.cardBg,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.glassBorder),
-                      ),
-                      child: TextField(
-                        onChanged: (val) =>
-                            setState(() => _searchQuery = val.trim()),
-                        style: const TextStyle(
-                            color: AppColors.textPrimary, fontSize: 13),
-                        decoration: InputDecoration(
-                          hintText: "Search recent links by title or URL...",
-                          hintStyle: const TextStyle(
-                              color: AppColors.textMuted, fontSize: 12.5),
-                          prefixIcon: const Icon(Icons.search_rounded,
-                              color: AppColors.primaryLight, size: 18),
-                          suffixIcon: _searchQuery.isNotEmpty
-                              ? IconButton(
-                                  icon: const Icon(Icons.clear_rounded,
-                                      color: AppColors.textMuted, size: 16),
-                                  onPressed: () =>
-                                      setState(() => _searchQuery = ''),
-                                )
-                              : null,
-                          border: InputBorder.none,
-                          contentPadding:
-                              const EdgeInsets.symmetric(vertical: 10),
+                    // Search TextField + Filter & Sort Button
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Container(
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: AppColors.cardBg,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.glassBorder),
+                            ),
+                            child: TextField(
+                              onChanged: (val) =>
+                                  setState(() => _searchQuery = val.trim()),
+                              style: TextStyle(
+                                  color: AppColors.textPrimary, fontSize: 13),
+                              decoration: InputDecoration(
+                                hintText: "Search recent links by title or URL...",
+                                hintStyle: TextStyle(
+                                    color: AppColors.textMuted, fontSize: 12.5),
+                                prefixIcon: Icon(Icons.search_rounded,
+                                    color: AppColors.primaryLight, size: 18),
+                                suffixIcon: _searchQuery.isNotEmpty
+                                    ? IconButton(
+                                        icon: Icon(Icons.clear_rounded,
+                                            color: AppColors.textMuted, size: 16),
+                                        onPressed: () =>
+                                            setState(() => _searchQuery = ''),
+                                      )
+                                    : null,
+                                border: InputBorder.none,
+                                contentPadding:
+                                    const EdgeInsets.symmetric(vertical: 10),
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: 8),
+                        GestureDetector(
+                          onTap: _showSortFilterBottomSheet,
+                          child: Container(
+                            height: 42,
+                            width: 42,
+                            decoration: BoxDecoration(
+                              color: (_selectedMediaFilter != 0 || _currentSortMode != 'recent' || _selectedFilter != 'All')
+                                  ? AppColors.primary.withValues(alpha: 0.2)
+                                  : AppColors.cardBg,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: (_selectedMediaFilter != 0 || _currentSortMode != 'recent' || _selectedFilter != 'All')
+                                    ? AppColors.primaryLight
+                                    : AppColors.glassBorder,
+                                width: (_selectedMediaFilter != 0 || _currentSortMode != 'recent' || _selectedFilter != 'All')
+                                    ? 1.5
+                                    : 1.0,
+                              ),
+                            ),
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                Icon(
+                                  Icons.tune_rounded,
+                                  color: (_selectedMediaFilter != 0 || _currentSortMode != 'recent' || _selectedFilter != 'All')
+                                      ? AppColors.primaryLight
+                                      : AppColors.textSecondary,
+                                  size: 20,
+                                ),
+                                if (_selectedMediaFilter != 0 || _currentSortMode != 'recent' || _selectedFilter != 'All')
+                                  Positioned(
+                                    top: 6,
+                                    right: 6,
+                                    child: Container(
+                                      width: 7,
+                                      height: 7,
+                                      decoration: BoxDecoration(
+                                        color: AppColors.primaryLight,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 10),
 
@@ -539,7 +906,7 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
                 children: [
                   Text(
                     "Recent Added Items (${filteredLinks.length})",
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 12.5,
                       fontWeight: FontWeight.bold,
@@ -554,7 +921,7 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
                         _selectedCategory = "All";
                         _searchQuery = "";
                       }),
-                      child: const Text(
+                      child: Text(
                         "Reset Filters",
                         style: TextStyle(
                           color: AppColors.primaryLight,
@@ -582,7 +949,7 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
                             color: AppColors.primary.withValues(alpha: 0.15),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.video_library_rounded,
                             size: 48,
                             color: AppColors.primaryLight,
@@ -595,14 +962,14 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
                                   _selectedFilter != "All"
                               ? "No matching recent links found"
                               : "No recent links added yet!",
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textPrimary,
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.symmetric(horizontal: 40),
                           child: Text(
                             "Add or save video links to populate your recent collection.",
@@ -681,14 +1048,14 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
                                               const SizedBox(width: 6),
                                               Text(
                                                 "(${section.items.length})",
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   color: AppColors.textMuted,
                                                   fontSize: 11,
                                                   fontWeight: FontWeight.w600,
                                                 ),
                                               ),
                                               const SizedBox(width: 3),
-                                              const Icon(
+                                              Icon(
                                                 Icons.arrow_forward_ios_rounded,
                                                 color: AppColors.primaryLight,
                                                 size: 11,
@@ -698,7 +1065,7 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
                                         ),
                                       ),
                                       const SizedBox(width: 8),
-                                      const Text(
+                                      Text(
                                         "Swipe 👉",
                                         style: TextStyle(
                                           color: AppColors.textMuted,
@@ -1081,7 +1448,7 @@ class _HorizontalBulkLinkCard extends StatelessWidget {
                             color: AppColors.surface,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
-                              side: const BorderSide(color: AppColors.glassBorder),
+                              side: BorderSide(color: AppColors.glassBorder),
                             ),
                             onSelected: (val) {
                               if (val == 'reextract') {
@@ -1093,7 +1460,7 @@ class _HorizontalBulkLinkCard extends StatelessWidget {
                               }
                             },
                             itemBuilder: (ctx) => [
-                              const PopupMenuItem(
+                              PopupMenuItem(
                                 value: 'reextract',
                                 child: Row(
                                   children: [
@@ -1108,7 +1475,7 @@ class _HorizontalBulkLinkCard extends StatelessWidget {
                                 ),
                               ),
                               if (isOwner && onEditTap != null)
-                                const PopupMenuItem(
+                                PopupMenuItem(
                                   value: 'edit',
                                   child: Row(
                                     children: [
