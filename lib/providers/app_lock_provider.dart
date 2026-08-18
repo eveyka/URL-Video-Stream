@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -7,6 +8,7 @@ class AppLockProvider extends ChangeNotifier {
   static const String _keyPin = 'app_lock_pin';
   static const String _keyBiometric = 'app_lock_biometric_enabled';
   static const String _keyLockDelay = 'app_lock_delay_seconds';
+  static const String _keyBlackScreenMinimize = 'app_lock_black_screen_minimize';
 
   final LocalAuthentication _auth = LocalAuthentication();
 
@@ -16,6 +18,7 @@ class AppLockProvider extends ChangeNotifier {
   bool _canCheckBiometrics = false;
   bool _isUnlocked = false;
   bool _isInitialized = false;
+  bool _isBlackScreenOnMinimize = true;
 
   // Auto-Lock Delay in seconds (-1 = On Exit Only, 0 = Instant, 1, 2, 3, 5, 10, 30, 60)
   int _lockDelaySeconds = 0;
@@ -28,6 +31,7 @@ class AppLockProvider extends ChangeNotifier {
   bool get canCheckBiometrics => _canCheckBiometrics;
   bool get isUnlocked => _isUnlocked;
   bool get isInitialized => _isInitialized;
+  bool get isBlackScreenOnMinimize => _isBlackScreenOnMinimize;
   int get lockDelaySeconds => _lockDelaySeconds;
 
   String get lockDelayText {
@@ -66,9 +70,11 @@ class AppLockProvider extends ChangeNotifier {
       _savedPin = prefs.getString(_keyPin) ?? '';
       _isBiometricEnabled = prefs.getBool(_keyBiometric) ?? false;
       _lockDelaySeconds = prefs.getInt(_keyLockDelay) ?? 0;
+      _isBlackScreenOnMinimize = prefs.getBool(_keyBlackScreenMinimize) ?? true;
       _isUnlocked = !_isLockEnabled; // If lock is disabled, app starts unlocked
 
       await checkBiometricSupport();
+      await _applyNativeSecurityFlag();
       _isInitialized = true;
       notifyListeners();
     } catch (_) {
@@ -114,6 +120,31 @@ class AppLockProvider extends ChangeNotifier {
     }
   }
 
+  /// Toggle Black Screen on Minimize (Recent Apps privacy vs normal preview)
+  Future<bool> setBlackScreenOnMinimize(bool value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_keyBlackScreenMinimize, value);
+      _isBlackScreenOnMinimize = value;
+      await _applyNativeSecurityFlag();
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Syncs Android window FLAG_SECURE flag to hide recent apps snapshot when enabled
+  Future<void> _applyNativeSecurityFlag() async {
+    try {
+      const channel = MethodChannel('video.play.in.link_saver/media_scanner');
+      final bool shouldSecure = _isLockEnabled && _isBlackScreenOnMinimize;
+      await channel.invokeMethod('setSecureScreen', {'enabled': shouldSecure});
+    } catch (e) {
+      debugPrint("Native secure screen sync note: $e");
+    }
+  }
+
   Future<bool> authenticateWithBiometrics() async {
     if (_isAuthenticatingBiometrics) return false;
     _isAuthenticatingBiometrics = true;
@@ -151,6 +182,7 @@ class AppLockProvider extends ChangeNotifier {
       _isLockEnabled = true;
       _savedPin = newPin;
       _isUnlocked = true;
+      await _applyNativeSecurityFlag();
       notifyListeners();
       return true;
     } catch (_) {
@@ -169,6 +201,7 @@ class AppLockProvider extends ChangeNotifier {
       _isBiometricEnabled = false;
       _isUnlocked = true;
       _pausedTimestamp = null;
+      await _applyNativeSecurityFlag();
       notifyListeners();
       return true;
     } catch (_) {

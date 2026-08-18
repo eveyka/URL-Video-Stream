@@ -151,6 +151,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
   String _statusMessage = "Loading high-speed video player...";
   String? _errorMessage;
   Duration _lastKnownPosition = Duration.zero;
+  String? _lastSyncedDurationForLinkId;
 
   // Video Quality Selection
   String _selectedQuality = "Auto (Adaptive)";
@@ -323,6 +324,39 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       return "$hours:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}";
     }
     return "${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}";
+  }
+
+  /// Automatically monitors and syncs the exact, true video duration from active player to LinkProvider & Firestore
+  void _checkAndSyncRealDuration(Duration d) {
+    if (d <= Duration.zero || _isDisposed || !mounted) return;
+    final formatted = _formatDuration(d);
+    if (formatted.isEmpty || formatted == "00:00" || formatted == "0:00") return;
+
+    // Check if already synchronized for this link in this session
+    if (_lastSyncedDurationForLinkId == _currentLink.id && _currentLink.duration == formatted) {
+      return;
+    }
+
+    if (_currentLink.duration != null && _currentLink.duration!.trim() == formatted) {
+      _lastSyncedDurationForLinkId = _currentLink.id;
+      return;
+    }
+
+    _lastSyncedDurationForLinkId = _currentLink.id;
+
+    if (mounted) {
+      setState(() {
+        _currentLink = _currentLink.copyWith(duration: formatted);
+      });
+    }
+
+    try {
+      if (mounted && _currentLink.id.isNotEmpty) {
+        context.read<LinkProvider>().updateVideoDuration(_currentLink.id, formatted);
+      }
+    } catch (e) {
+      debugPrint("Failed to sync video duration: $e");
+    }
   }
 
   void _onHorizontalDragStart(DragStartDetails details) {
@@ -854,6 +888,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       _lastKnownPosition = value.position;
     }
 
+    // ⏱️ Auto-monitor & sync 100% accurate video duration from player directly
+    if (value.isInitialized && value.duration > Duration.zero) {
+      _checkAndSyncRealDuration(value.duration);
+    }
+
     if (value.hasError && !_isReExtracting) {
       debugPrint("ExoPlayer playback error detected: ${value.errorDescription}");
       _reExtractAndPlay();
@@ -1055,6 +1094,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       isPlaying: isPlaying,
       aspectRatio: 16.0 / 9.0,
     );
+
+    // Auto-monitor & sync YouTube duration
+    if (_youtubeController != null && _youtubeController!.metadata.duration > Duration.zero) {
+      _checkAndSyncRealDuration(_youtubeController!.metadata.duration);
+    }
 
     // Auto-play next on YouTube completion
     if (value.playerState == PlayerState.ended && !_isAutoNextPending) {
@@ -1367,6 +1411,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
           _chewieController = chewie;
           _isInitializing = false;
         });
+        if (controller.value.isInitialized && controller.value.duration > Duration.zero) {
+          _checkAndSyncRealDuration(controller.value.duration);
+        }
         _showInPlayerToast("🎬 Quality set to: $label");
       }
     } catch (e) {
@@ -1512,6 +1559,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
           _isInitializing = false;
           _errorMessage = null;
         });
+        if (controller.value.isInitialized && controller.value.duration > Duration.zero) {
+          _checkAndSyncRealDuration(controller.value.duration);
+        }
       }
 
       // 🚀 Instant Playback active: Scan for extra qualities & audio tracks in non-blocking background task

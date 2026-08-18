@@ -153,6 +153,8 @@ class AppLockLifecycleWrapper extends StatefulWidget {
 }
 
 class _AppLockLifecycleWrapperState extends State<AppLockLifecycleWrapper> with WidgetsBindingObserver {
+  bool _isBackgrounded = false;
+
   @override
   void initState() {
     super.initState();
@@ -169,7 +171,13 @@ class _AppLockLifecycleWrapperState extends State<AppLockLifecycleWrapper> with 
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final lockProvider = context.read<AppLockProvider>();
 
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden || state == AppLifecycleState.inactive) {
+      if (!_isBackgrounded) {
+        setState(() {
+          _isBackgrounded = true;
+        });
+      }
+
       // 1. Timed or Instant App Lock on pause/minimize
       lockProvider.onAppPaused();
 
@@ -181,6 +189,12 @@ class _AppLockLifecycleWrapperState extends State<AppLockLifecycleWrapper> with 
         }
       } catch (_) {}
     } else if (state == AppLifecycleState.resumed) {
+      if (_isBackgrounded) {
+        setState(() {
+          _isBackgrounded = false;
+        });
+      }
+
       // Check background elapsed time against configured lock delay
       lockProvider.onAppResumed();
     }
@@ -198,11 +212,18 @@ class _AppLockLifecycleWrapperState extends State<AppLockLifecycleWrapper> with 
     }
 
     final isLocked = lockProvider.isLockEnabled && !lockProvider.isUnlocked;
+    final showBlackCurtain = _isBackgrounded && lockProvider.isLockEnabled && lockProvider.isBlackScreenOnMinimize;
 
     return Stack(
       children: [
         widget.child,
-        if (isLocked)
+        if (showBlackCurtain)
+          const Positioned.fill(
+            child: ColoredBox(
+              color: Colors.black,
+            ),
+          ),
+        if (isLocked && !showBlackCurtain)
           Positioned.fill(
             child: Material(
               color: Colors.transparent,

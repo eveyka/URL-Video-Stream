@@ -206,7 +206,32 @@ class AppLockSettingsScreen extends StatelessWidget {
 
                     const Divider(color: Colors.white10, height: 1),
 
-                    // 3. Auto-Lock Delay Timer Option
+                    // 3. Black Screen on Minimize (Recent Apps Privacy)
+                    SwitchListTile(
+                      activeThumbColor: const Color(0xFF10B981),
+                      secondary: const Icon(Icons.visibility_off_rounded, color: Color(0xFF60A5FA)),
+                      value: lockProvider.isBlackScreenOnMinimize,
+                      title: const Text(
+                        "Black Screen on Minimize",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: Text(
+                        lockProvider.isBlackScreenOnMinimize
+                            ? "Solid black screen in Recent Apps / App Switcher (Private)"
+                            : "Normal app preview visible when minimized",
+                        style: const TextStyle(color: Colors.white54, fontSize: 12),
+                      ),
+                      onChanged: (bool value) async {
+                        await lockProvider.setBlackScreenOnMinimize(value);
+                      },
+                    ),
+
+                    const Divider(color: Colors.white10, height: 1),
+
+                    // 4. Auto-Lock Delay Timer Option
                     ListTile(
                       leading: Icon(Icons.timer_rounded, color: AppColors.primaryLight),
                       title: const Text(
@@ -223,7 +248,7 @@ class AppLockSettingsScreen extends StatelessWidget {
 
                     const Divider(color: Colors.white10, height: 1),
 
-                    // 4. Change PIN Option
+                    // 5. Change PIN Option
                     ListTile(
                       leading: const Icon(Icons.password_rounded, color: Colors.amber),
                       title: const Text(

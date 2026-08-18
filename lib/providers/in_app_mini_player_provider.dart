@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:video_player/video_player.dart';
 import 'package:chewie/chewie.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 import '../models/link_model.dart';
 import '../views/player/video_player_screen.dart';
+import 'link_provider.dart';
 import '../main.dart';
 
 import '../services/url_extractor_service.dart';
@@ -189,6 +191,28 @@ class InAppMiniPlayerProvider extends ChangeNotifier {
     _updatePlayingState();
     _syncPip();
 
+    // ⏱️ Auto-monitor & sync real video duration if needed
+    if (_currentLink != null && _currentLink!.id.isNotEmpty) {
+      Duration? d;
+      if (!_isYouTube && _videoPlayerController != null && _videoPlayerController!.value.isInitialized) {
+        d = _videoPlayerController!.value.duration;
+      } else if (_isYouTube && _youtubeController != null) {
+        d = _youtubeController!.metadata.duration;
+      }
+      if (d != null && d > Duration.zero) {
+        final formatted = _formatDuration(d);
+        if (formatted.isNotEmpty && formatted != "00:00" && formatted != "0:00" && _currentLink!.duration != formatted) {
+          _currentLink = _currentLink!.copyWith(duration: formatted);
+          final navContext = appNavigatorKey.currentContext;
+          if (navContext != null) {
+            try {
+              navContext.read<LinkProvider>().updateVideoDuration(_currentLink!.id, formatted);
+            } catch (_) {}
+          }
+        }
+      }
+    }
+
     // 🚨 Prevent ghost audio:
     // If mini player is NOT visible on screen, audio/video MUST NOT play silently!
     if (!_isVisible && _isPlaying) {
@@ -201,6 +225,16 @@ class InAppMiniPlayerProvider extends ChangeNotifier {
     }
 
     notifyListeners();
+  }
+
+  String _formatDuration(Duration d) {
+    final hours = d.inHours;
+    final minutes = d.inMinutes % 60;
+    final seconds = d.inSeconds % 60;
+    if (hours > 0) {
+      return "$hours:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}";
+    }
+    return "${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}";
   }
 
   void forcePauseIfInvisible() {

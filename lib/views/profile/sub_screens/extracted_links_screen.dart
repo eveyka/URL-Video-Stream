@@ -81,15 +81,15 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
     final sortOptions = [
       {
         'id': 'recent',
-        'title': 'Recently Extracted / Added',
-        'subtitle': 'Most recently extracted links at the very top (Default)',
+        'title': 'Recently Added (Default)',
+        'subtitle': 'Most recently added links at the very top (Default)',
         'icon': Icons.bolt_rounded,
         'color': AppColors.primaryLight,
       },
       {
         'id': 'date_desc',
         'title': 'Date (Newest First)',
-        'subtitle': 'Recently added items at top',
+        'subtitle': 'Latest added links at top',
         'icon': Icons.calendar_month_rounded,
         'color': Colors.cyanAccent,
       },
@@ -629,14 +629,9 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
       }
     }
 
-    // 2. Sort according to _currentSortMode (Default: 'recent' - most recently extracted/re-extracted link ALWAYS at TOP)
+    // 2. Sort according to _currentSortMode (Default: 'recent' - most recently added link ALWAYS at TOP)
     userAddedLinks.sort((a, b) {
-      if (_currentSortMode == 'recent') {
-        final aTime = a.extractedAt ?? a.createdAt;
-        final bTime = b.extractedAt ?? b.createdAt;
-        final timeCmp = bTime.compareTo(aTime);
-        if (timeCmp != 0) return timeCmp;
-      } else if (_currentSortMode == 'date_desc') {
+      if (_currentSortMode == 'recent' || _currentSortMode == 'date_desc') {
         final timeCmp = b.createdAt.compareTo(a.createdAt);
         if (timeCmp != 0) return timeCmp;
       } else if (_currentSortMode == 'date_asc') {

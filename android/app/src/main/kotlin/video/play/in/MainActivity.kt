@@ -173,6 +173,19 @@ class MainActivity : FlutterFragmentActivity() {
                         result.error("PERMISSION_ERROR", e.message, null)
                     }
                 }
+                "setSecureScreen" -> {
+                    val isSecure = call.argument<Boolean>("enabled") ?: false
+                    try {
+                        if (isSecure) {
+                            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        } else {
+                            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        }
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.error("SECURE_ERROR", e.message, null)
+                    }
+                }
                 "resetBrightness" -> {
                     try {
                         val lp = window.attributes

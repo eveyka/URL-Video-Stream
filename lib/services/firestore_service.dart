@@ -18,6 +18,18 @@ class FirestoreService {
     await _linksRef.doc(link.id).set(link.toMap(), SetOptions(merge: true));
   }
 
+  /// Update only video duration field in Firestore
+  Future<void> updateVideoDuration(String linkId, String duration) async {
+    if (linkId.isEmpty || duration.isEmpty) return;
+    try {
+      await _linksRef.doc(linkId).set({
+        'duration': duration,
+      }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('updateVideoDuration Firestore error: $e');
+    }
+  }
+
   // ── Public Feed Admin Pinning System ─────────────────────────────────────
   static const String _publicFeedPinsDoc = 'app_settings/public_feed_pins';
 

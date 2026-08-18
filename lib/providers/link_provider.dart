@@ -476,6 +476,36 @@ class LinkProvider extends ChangeNotifier {
     }
   }
 
+  /// Live update real video duration from player across all cached link lists, watch history, and Firestore
+  Future<void> updateVideoDuration(String linkId, String duration) async {
+    if (linkId.isEmpty || duration.isEmpty) return;
+
+    bool updated = false;
+
+    LinkModel updateDuration(LinkModel item) {
+      if (item.id == linkId && item.duration != duration) {
+        updated = true;
+        return item.copyWith(duration: duration);
+      }
+      return item;
+    }
+
+    _uploadedLinks = _uploadedLinks.map(updateDuration).toList();
+    _savedLinks = _savedLinks.map(updateDuration).toList();
+    _publicLinks = _publicLinks.map(updateDuration).toList();
+    _watchHistoryLinks = _watchHistoryLinks.map(updateDuration).toList();
+
+    if (updated) {
+      notifyListeners();
+    }
+
+    try {
+      await _firestoreService.updateVideoDuration(linkId, duration);
+    } catch (e) {
+      debugPrint('updateVideoDuration provider error: $e');
+    }
+  }
+
   /// Live update user name and avatar across all cached link lists
   void updateUserProfileData({
     required String userId,
