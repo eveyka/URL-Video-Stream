@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -52,7 +53,8 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
   final TextEditingController _albumSearchController = TextEditingController();
   String _albumSearchQuery = '';
   int _selectedCategoryFilter = 0; // 0 = All, 1 = Sub Albums, 2 = Videos, 3 = Images
-  String _currentSortMode = 'default';
+  String _currentSortMode = 'random';
+  int _randomSeed = DateTime.now().millisecondsSinceEpoch;
   final Set<String> _deletedLinkIdsLocally = {};
 
   // Progressive On-Demand Lazy Loading Limits (Instant Open + Load on Demand)
@@ -77,8 +79,15 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
   void _showSortFilterBottomSheet() {
     final sortOptions = [
       {
+        'id': 'random',
+        'title': 'Random / Shuffle (Default)',
+        'subtitle': 'Randomized mix of videos and images',
+        'icon': Icons.shuffle_rounded,
+        'color': Colors.deepOrangeAccent,
+      },
+      {
         'id': 'default',
-        'title': 'Default (Owner Sequence)',
+        'title': 'Owner Sequence',
         'subtitle': 'Original order set by album creator',
         'icon': Icons.push_pin_rounded,
         'color': AppColors.primaryLight,
@@ -204,6 +213,9 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                         onTap: () {
                           setState(() {
                             _currentSortMode = id;
+                            if (id == 'random') {
+                              _randomSeed = DateTime.now().millisecondsSinceEpoch;
+                            }
                           });
                           Navigator.pop(ctx);
                         },
@@ -356,19 +368,19 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                   decoration: BoxDecoration(
-                    color: _currentSortMode != 'default'
+                    color: _currentSortMode != 'random'
                         ? AppColors.primary.withValues(alpha: 0.25)
                         : const Color(0xFF161922),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: _currentSortMode != 'default'
+                      color: _currentSortMode != 'random'
                           ? AppColors.primaryLight
                           : AppColors.glassBorder,
-                      width: _currentSortMode != 'default' ? 1.2 : 0.8,
+                      width: _currentSortMode != 'random' ? 1.2 : 0.8,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: _currentSortMode != 'default'
+                        color: _currentSortMode != 'random'
                             ? AppColors.primary.withValues(alpha: 0.3)
                             : Colors.black.withValues(alpha: 0.2),
                         blurRadius: 10,
@@ -381,10 +393,10 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                     children: [
                       Icon(
                         Icons.swap_vert_rounded,
-                        color: _currentSortMode != 'default' ? AppColors.primaryLight : AppColors.textMuted,
+                        color: _currentSortMode != 'random' ? AppColors.primaryLight : AppColors.textMuted,
                         size: 20,
                       ),
-                      if (_currentSortMode != 'default') ...[
+                      if (_currentSortMode != 'random') ...[
                         const SizedBox(width: 4),
                         Container(
                           width: 6,
@@ -4746,7 +4758,11 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                 }
 
                 // ── Apply Sort Mode ─────────────────────────────────
-                if (_currentSortMode == 'date_desc') {
+                if (_currentSortMode == 'random') {
+                  subAlbums.shuffle(Random(_randomSeed));
+                  videoLinks.shuffle(Random(_randomSeed));
+                  imageLinks.shuffle(Random(_randomSeed));
+                } else if (_currentSortMode == 'date_desc') {
                   subAlbums.sort((a, b) => b.createdAt.compareTo(a.createdAt));
                   videoLinks.sort((a, b) => b.createdAt.compareTo(a.createdAt));
                   imageLinks.sort((a, b) => b.createdAt.compareTo(a.createdAt));

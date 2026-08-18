@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/album_model.dart';
@@ -14,14 +15,22 @@ class RecentAddedScreen extends StatefulWidget {
 
 class _RecentAddedScreenState extends State<RecentAddedScreen> {
   String _searchQuery = '';
-  String _currentSortMode = 'recent'; // 'recent', 'date_desc', 'date_asc', 'name_asc', 'name_desc', 'items_desc'
+  String _currentSortMode = 'random'; // 'random', 'recent', 'date_desc', 'date_asc', 'name_asc', 'name_desc', 'items_desc'
+  int _randomSeed = DateTime.now().millisecondsSinceEpoch;
   String _selectedFilter = 'All'; // 'All', 'Free', 'Paid'
 
   void _showSortFilterBottomSheet() {
     final sortOptions = [
       {
+        'id': 'random',
+        'title': 'Random / Shuffle (Default)',
+        'subtitle': 'Mixed & randomized sequence',
+        'icon': Icons.shuffle_rounded,
+        'color': Colors.deepOrangeAccent,
+      },
+      {
         'id': 'recent',
-        'title': 'Recent Added (Default)',
+        'title': 'Recent Added',
         'subtitle': 'Most recently created collections at top',
         'icon': Icons.bolt_rounded,
         'color': Colors.amber,
@@ -177,7 +186,12 @@ class _RecentAddedScreenState extends State<RecentAddedScreen> {
                         child: InkWell(
                           borderRadius: BorderRadius.circular(12),
                           onTap: () {
-                            setState(() => _currentSortMode = opt['id'] as String);
+                            setState(() {
+                              _currentSortMode = opt['id'] as String;
+                              if (opt['id'] == 'random') {
+                                _randomSeed = DateTime.now().millisecondsSinceEpoch;
+                              }
+                            });
                             setModalState(() {});
                             Navigator.pop(ctx);
                           },
@@ -283,27 +297,31 @@ class _RecentAddedScreenState extends State<RecentAddedScreen> {
     }
 
     // 2. Sort by selected sort mode
-    recentAlbums.sort((a, b) {
-      if (_currentSortMode == 'recent' || _currentSortMode == 'date_desc') {
-        final cmp = b.createdAt.compareTo(a.createdAt);
-        if (cmp != 0) return cmp;
-      } else if (_currentSortMode == 'date_asc') {
-        final cmp = a.createdAt.compareTo(b.createdAt);
-        if (cmp != 0) return cmp;
-      } else if (_currentSortMode == 'name_asc') {
-        final cmp = a.title.toLowerCase().compareTo(b.title.toLowerCase());
-        if (cmp != 0) return cmp;
-      } else if (_currentSortMode == 'name_desc') {
-        final cmp = b.title.toLowerCase().compareTo(a.title.toLowerCase());
-        if (cmp != 0) return cmp;
-      } else if (_currentSortMode == 'items_desc') {
-        final cmp = b.linkIds.length.compareTo(a.linkIds.length);
-        if (cmp != 0) return cmp;
-      }
-      final aId = int.tryParse(a.id) ?? 0;
-      final bId = int.tryParse(b.id) ?? 0;
-      return bId.compareTo(aId);
-    });
+    if (_currentSortMode == 'random') {
+      recentAlbums.shuffle(Random(_randomSeed));
+    } else {
+      recentAlbums.sort((a, b) {
+        if (_currentSortMode == 'recent' || _currentSortMode == 'date_desc') {
+          final cmp = b.createdAt.compareTo(a.createdAt);
+          if (cmp != 0) return cmp;
+        } else if (_currentSortMode == 'date_asc') {
+          final cmp = a.createdAt.compareTo(b.createdAt);
+          if (cmp != 0) return cmp;
+        } else if (_currentSortMode == 'name_asc') {
+          final cmp = a.title.toLowerCase().compareTo(b.title.toLowerCase());
+          if (cmp != 0) return cmp;
+        } else if (_currentSortMode == 'name_desc') {
+          final cmp = b.title.toLowerCase().compareTo(a.title.toLowerCase());
+          if (cmp != 0) return cmp;
+        } else if (_currentSortMode == 'items_desc') {
+          final cmp = b.linkIds.length.compareTo(a.linkIds.length);
+          if (cmp != 0) return cmp;
+        }
+        final aId = int.tryParse(a.id) ?? 0;
+        final bId = int.tryParse(b.id) ?? 0;
+        return bId.compareTo(aId);
+      });
+    }
 
     // 3. Search & Access Filter
     final filteredAlbums = recentAlbums.where((album) {
@@ -405,15 +423,15 @@ class _RecentAddedScreenState extends State<RecentAddedScreen> {
                       height: 44,
                       width: 44,
                       decoration: BoxDecoration(
-                        color: (_currentSortMode != 'recent' || _selectedFilter != 'All')
+                        color: (_currentSortMode != 'random' || _selectedFilter != 'All')
                             ? Colors.amber.withValues(alpha: 0.2)
                             : AppColors.cardBg,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: (_currentSortMode != 'recent' || _selectedFilter != 'All')
+                          color: (_currentSortMode != 'random' || _selectedFilter != 'All')
                               ? Colors.amber
                               : AppColors.glassBorder,
-                          width: (_currentSortMode != 'recent' || _selectedFilter != 'All')
+                          width: (_currentSortMode != 'random' || _selectedFilter != 'All')
                               ? 1.5
                               : 1.0,
                         ),
@@ -423,12 +441,12 @@ class _RecentAddedScreenState extends State<RecentAddedScreen> {
                         children: [
                           Icon(
                             Icons.tune_rounded,
-                            color: (_currentSortMode != 'recent' || _selectedFilter != 'All')
+                            color: (_currentSortMode != 'random' || _selectedFilter != 'All')
                                 ? Colors.amber
                                 : AppColors.textSecondary,
                             size: 20,
                           ),
-                          if (_currentSortMode != 'recent' || _selectedFilter != 'All')
+                          if (_currentSortMode != 'random' || _selectedFilter != 'All')
                             Positioned(
                               top: 6,
                               right: 6,

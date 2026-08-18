@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/link_provider.dart';
@@ -50,7 +51,8 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
   String _selectedCategory = "All";
   String _searchQuery = "";
   int _selectedMediaFilter = 0; // 0 = All, 1 = Videos, 2 = Images, 3 = Portrait / Reels
-  String _currentSortMode = 'recent'; // 'recent', 'date_desc', 'date_asc', 'name_asc', 'name_desc', 'duration_desc', 'duration_asc'
+  String _currentSortMode = 'random'; // 'random', 'recent', 'date_desc', 'date_asc', 'name_asc', 'name_desc', 'duration_desc', 'duration_asc'
+  int _randomSeed = DateTime.now().millisecondsSinceEpoch;
 
   final List<String> _categories = [
     "All",
@@ -80,9 +82,16 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
   void _showSortFilterBottomSheet() {
     final sortOptions = [
       {
+        'id': 'random',
+        'title': 'Random / Shuffle (Default)',
+        'subtitle': 'Mixed & randomized sequence',
+        'icon': Icons.shuffle_rounded,
+        'color': Colors.deepOrangeAccent,
+      },
+      {
         'id': 'recent',
-        'title': 'Recently Added (Default)',
-        'subtitle': 'Most recently added links at the very top (Default)',
+        'title': 'Recently Added',
+        'subtitle': 'Most recently added links at top',
         'icon': Icons.bolt_rounded,
         'color': AppColors.primaryLight,
       },
@@ -267,7 +276,12 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
                         child: InkWell(
                           borderRadius: BorderRadius.circular(12),
                           onTap: () {
-                            setState(() => _currentSortMode = opt['id'] as String);
+                            setState(() {
+                              _currentSortMode = opt['id'] as String;
+                              if (opt['id'] == 'random') {
+                                _randomSeed = DateTime.now().millisecondsSinceEpoch;
+                              }
+                            });
                             setModalState(() {});
                             Navigator.pop(ctx);
                           },
@@ -629,36 +643,40 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
       }
     }
 
-    // 2. Sort according to _currentSortMode (Default: 'recent' - most recently added link ALWAYS at TOP)
-    userAddedLinks.sort((a, b) {
-      if (_currentSortMode == 'recent' || _currentSortMode == 'date_desc') {
-        final timeCmp = b.createdAt.compareTo(a.createdAt);
-        if (timeCmp != 0) return timeCmp;
-      } else if (_currentSortMode == 'date_asc') {
-        final timeCmp = a.createdAt.compareTo(b.createdAt);
-        if (timeCmp != 0) return timeCmp;
-      } else if (_currentSortMode == 'name_asc') {
-        final nameCmp = a.title.toLowerCase().compareTo(b.title.toLowerCase());
-        if (nameCmp != 0) return nameCmp;
-      } else if (_currentSortMode == 'name_desc') {
-        final nameCmp = b.title.toLowerCase().compareTo(a.title.toLowerCase());
-        if (nameCmp != 0) return nameCmp;
-      } else if (_currentSortMode == 'duration_desc') {
-        final durA = _parseDurationSeconds(a.duration);
-        final durB = _parseDurationSeconds(b.duration);
-        final durCmp = durB.compareTo(durA);
-        if (durCmp != 0) return durCmp;
-      } else if (_currentSortMode == 'duration_asc') {
-        final durA = _parseDurationSeconds(a.duration);
-        final durB = _parseDurationSeconds(b.duration);
-        final durCmp = durA.compareTo(durB);
-        if (durCmp != 0) return durCmp;
-      }
+    // 2. Sort according to _currentSortMode (Default: 'random' - randomized shuffled sequence)
+    if (_currentSortMode == 'random') {
+      userAddedLinks.shuffle(Random(_randomSeed));
+    } else {
+      userAddedLinks.sort((a, b) {
+        if (_currentSortMode == 'recent' || _currentSortMode == 'date_desc') {
+          final timeCmp = b.createdAt.compareTo(a.createdAt);
+          if (timeCmp != 0) return timeCmp;
+        } else if (_currentSortMode == 'date_asc') {
+          final timeCmp = a.createdAt.compareTo(b.createdAt);
+          if (timeCmp != 0) return timeCmp;
+        } else if (_currentSortMode == 'name_asc') {
+          final nameCmp = a.title.toLowerCase().compareTo(b.title.toLowerCase());
+          if (nameCmp != 0) return nameCmp;
+        } else if (_currentSortMode == 'name_desc') {
+          final nameCmp = b.title.toLowerCase().compareTo(a.title.toLowerCase());
+          if (nameCmp != 0) return nameCmp;
+        } else if (_currentSortMode == 'duration_desc') {
+          final durA = _parseDurationSeconds(a.duration);
+          final durB = _parseDurationSeconds(b.duration);
+          final durCmp = durB.compareTo(durA);
+          if (durCmp != 0) return durCmp;
+        } else if (_currentSortMode == 'duration_asc') {
+          final durA = _parseDurationSeconds(a.duration);
+          final durB = _parseDurationSeconds(b.duration);
+          final durCmp = durA.compareTo(durB);
+          if (durCmp != 0) return durCmp;
+        }
 
-      final aId = int.tryParse(a.id) ?? 0;
-      final bId = int.tryParse(b.id) ?? 0;
-      return bId.compareTo(aId);
-    });
+        final aId = int.tryParse(a.id) ?? 0;
+        final bId = int.tryParse(b.id) ?? 0;
+        return bId.compareTo(aId);
+      });
+    }
 
     // 3. Filter by Media Type, 18+ setting, Public/Private, Category, and Search Query
     final List<LinkModel> filteredLinks = userAddedLinks.where((l) {
@@ -778,15 +796,15 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
                             height: 42,
                             width: 42,
                             decoration: BoxDecoration(
-                              color: (_selectedMediaFilter != 0 || _currentSortMode != 'recent' || _selectedFilter != 'All')
+                              color: (_selectedMediaFilter != 0 || _currentSortMode != 'random' || _selectedFilter != 'All')
                                   ? AppColors.primary.withValues(alpha: 0.2)
                                   : AppColors.cardBg,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: (_selectedMediaFilter != 0 || _currentSortMode != 'recent' || _selectedFilter != 'All')
+                                color: (_selectedMediaFilter != 0 || _currentSortMode != 'random' || _selectedFilter != 'All')
                                     ? AppColors.primaryLight
                                     : AppColors.glassBorder,
-                                width: (_selectedMediaFilter != 0 || _currentSortMode != 'recent' || _selectedFilter != 'All')
+                                width: (_selectedMediaFilter != 0 || _currentSortMode != 'random' || _selectedFilter != 'All')
                                     ? 1.5
                                     : 1.0,
                               ),
@@ -796,12 +814,12 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
                               children: [
                                 Icon(
                                   Icons.tune_rounded,
-                                  color: (_selectedMediaFilter != 0 || _currentSortMode != 'recent' || _selectedFilter != 'All')
+                                  color: (_selectedMediaFilter != 0 || _currentSortMode != 'random' || _selectedFilter != 'All')
                                       ? AppColors.primaryLight
                                       : AppColors.textSecondary,
                                   size: 20,
                                 ),
-                                if (_selectedMediaFilter != 0 || _currentSortMode != 'recent' || _selectedFilter != 'All')
+                                if (_selectedMediaFilter != 0 || _currentSortMode != 'random' || _selectedFilter != 'All')
                                   Positioned(
                                     top: 6,
                                     right: 6,

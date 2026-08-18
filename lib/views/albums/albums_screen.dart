@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/album_model.dart';
@@ -25,6 +26,8 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _selectedFilter = 'All'; // 'All', 'Bookmarked', 'Paid Premium', 'Free', 'My Albums'
   String _searchQuery = '';
+  String _currentSortMode = 'random'; // 'random', 'admin', 'date_desc', 'date_asc', 'name_asc', 'name_desc', 'items_desc'
+  int _randomSeed = DateTime.now().millisecondsSinceEpoch;
 
   final FirestoreService _firestoreService = FirestoreService();
   List<String> _pinnedFeedIds = [];
@@ -45,6 +48,208 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
     super.dispose();
   }
 
+  void _showSortFilterBottomSheet() {
+    final sortOptions = [
+      {
+        'id': 'random',
+        'title': 'Random / Shuffle (Default)',
+        'subtitle': 'Mixed & randomized album sequence',
+        'icon': Icons.shuffle_rounded,
+        'color': Colors.deepOrangeAccent,
+      },
+      {
+        'id': 'admin',
+        'title': 'Admin / Featured Sequence',
+        'subtitle': 'Curated order set by administrators',
+        'icon': Icons.star_rounded,
+        'color': Colors.amber,
+      },
+      {
+        'id': 'date_desc',
+        'title': 'Date (Newest First)',
+        'subtitle': 'Latest created albums at top',
+        'icon': Icons.calendar_month_rounded,
+        'color': Colors.cyanAccent,
+      },
+      {
+        'id': 'date_asc',
+        'title': 'Date (Oldest First)',
+        'subtitle': 'First created albums at top',
+        'icon': Icons.history_rounded,
+        'color': Colors.amberAccent,
+      },
+      {
+        'id': 'name_asc',
+        'title': 'Name (A to Z)',
+        'subtitle': 'Alphabetical title order',
+        'icon': Icons.sort_by_alpha_rounded,
+        'color': Colors.lightGreenAccent,
+      },
+      {
+        'id': 'name_desc',
+        'title': 'Name (Z to A)',
+        'subtitle': 'Reverse alphabetical title order',
+        'icon': Icons.sort_by_alpha_rounded,
+        'color': Colors.orangeAccent,
+      },
+      {
+        'id': 'items_desc',
+        'title': 'Most Items',
+        'subtitle': 'Albums with most videos/images at top',
+        'icon': Icons.video_collection_rounded,
+        'color': Colors.purpleAccent,
+      },
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surface,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctxState, setModalState) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.textMuted.withValues(alpha: 0.3),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(Icons.swap_vert_rounded, color: Colors.amber, size: 20),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            "Sort Collections & Albums",
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                          Text(
+                            "Select how albums are organized on this screen",
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.of(context).size.height * 0.38,
+                  ),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: sortOptions.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 6),
+                    itemBuilder: (context, index) {
+                      final opt = sortOptions[index];
+                      final isSelected = _currentSortMode == opt['id'];
+                      final color = opt['color'] as Color;
+                      return Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () {
+                            setState(() {
+                              _currentSortMode = opt['id'] as String;
+                              if (opt['id'] == 'random') {
+                                _randomSeed = DateTime.now().millisecondsSinceEpoch;
+                              }
+                            });
+                            setModalState(() {});
+                            Navigator.pop(ctx);
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: isSelected ? Colors.amber.withValues(alpha: 0.15) : AppColors.cardBg,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: isSelected ? Colors.amber : AppColors.glassBorder,
+                                width: isSelected ? 1.5 : 1.0,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(7),
+                                  decoration: BoxDecoration(
+                                    color: color.withValues(alpha: 0.15),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(opt['icon'] as IconData, color: color, size: 18),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        opt['title'] as String,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13,
+                                          color: isSelected ? Colors.white : AppColors.textPrimary,
+                                        ),
+                                      ),
+                                      Text(
+                                        opt['subtitle'] as String,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: AppColors.textMuted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (isSelected)
+                                  Icon(Icons.check_circle_rounded, color: color, size: 20),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final albumProvider = context.watch<AlbumProvider>();
@@ -62,12 +267,27 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
       }
     }
 
-    // Sort by Admin custom sequence (sortOrder ascending, then createdAt descending)
-    allAlbums.sort((a, b) {
-      final orderCompare = a.sortOrder.compareTo(b.sortOrder);
-      if (orderCompare != 0) return orderCompare;
-      return b.createdAt.compareTo(a.createdAt);
-    });
+    // Apply sort mode
+    if (_currentSortMode == 'random') {
+      allAlbums.shuffle(Random(_randomSeed));
+    } else if (_currentSortMode == 'date_desc') {
+      allAlbums.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    } else if (_currentSortMode == 'date_asc') {
+      allAlbums.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    } else if (_currentSortMode == 'name_asc') {
+      allAlbums.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+    } else if (_currentSortMode == 'name_desc') {
+      allAlbums.sort((a, b) => b.title.toLowerCase().compareTo(a.title.toLowerCase()));
+    } else if (_currentSortMode == 'items_desc') {
+      allAlbums.sort((a, b) => b.linkIds.length.compareTo(a.linkIds.length));
+    } else {
+      // Sort by Admin custom sequence (sortOrder ascending, then createdAt descending)
+      allAlbums.sort((a, b) {
+        final orderCompare = a.sortOrder.compareTo(b.sortOrder);
+        if (orderCompare != 0) return orderCompare;
+        return b.createdAt.compareTo(a.createdAt);
+      });
+    }
 
     // Stat counts
     final int totalCount = allAlbums.length;
@@ -175,74 +395,127 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // ── 1. Search Bar ─────────────────────────────────────────────
+            // ── 1. Search Bar & Sort Button ──────────────────────────────
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color: theme.cardBgColor,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: theme.glassBorderColor),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.15),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.search_rounded,
-                      color: AppColors.primaryLight,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        controller: _searchController,
-                        style: TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 13.5,
-                        ),
-                        onChanged: (val) {
-                          setState(() => _searchQuery = val.trim());
-                        },
-                        decoration: InputDecoration(
-                          hintText: "Search albums by title or creator...",
-                          hintStyle: TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: 13,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      decoration: BoxDecoration(
+                        color: theme.cardBgColor,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: theme.glassBorderColor),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.15),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
                           ),
-                          border: InputBorder.none,
-                          isDense: true,
-                          contentPadding: EdgeInsets.symmetric(vertical: 13),
-                        ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.search_rounded,
+                            color: AppColors.primaryLight,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: TextField(
+                              controller: _searchController,
+                              style: TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 13.5,
+                              ),
+                              onChanged: (val) {
+                                setState(() => _searchQuery = val.trim());
+                              },
+                              decoration: InputDecoration(
+                                hintText: "Search albums by title or creator...",
+                                hintStyle: TextStyle(
+                                  color: AppColors.textMuted,
+                                  fontSize: 13,
+                                ),
+                                border: InputBorder.none,
+                                isDense: true,
+                                contentPadding: const EdgeInsets.symmetric(vertical: 13),
+                              ),
+                            ),
+                          ),
+                          if (_searchQuery.isNotEmpty)
+                            GestureDetector(
+                              onTap: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.all(4),
+                                decoration: const BoxDecoration(
+                                  color: Colors.white10,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.close_rounded,
+                                  color: AppColors.textMuted,
+                                  size: 16,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                    if (_searchQuery.isNotEmpty)
-                      GestureDetector(
-                        onTap: () {
-                          _searchController.clear();
-                          setState(() => _searchQuery = '');
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: Colors.white10,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.close_rounded,
-                            color: AppColors.textMuted,
-                            size: 16,
-                          ),
+                  ),
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    onTap: _showSortFilterBottomSheet,
+                    child: Container(
+                      height: 48,
+                      width: 48,
+                      decoration: BoxDecoration(
+                        color: (_currentSortMode != 'random' || _selectedFilter != 'All')
+                            ? Colors.amber.withValues(alpha: 0.2)
+                            : theme.cardBgColor,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: (_currentSortMode != 'random' || _selectedFilter != 'All')
+                              ? Colors.amber
+                              : theme.glassBorderColor,
+                          width: (_currentSortMode != 'random' || _selectedFilter != 'All')
+                              ? 1.5
+                              : 1.0,
                         ),
                       ),
-                  ],
-                ),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Icon(
+                            Icons.tune_rounded,
+                            color: (_currentSortMode != 'random' || _selectedFilter != 'All')
+                                ? Colors.amber
+                                : AppColors.textSecondary,
+                            size: 20,
+                          ),
+                          if (_currentSortMode != 'random' || _selectedFilter != 'All')
+                            Positioned(
+                              top: 8,
+                              right: 8,
+                              child: Container(
+                                width: 7,
+                                height: 7,
+                                decoration: const BoxDecoration(
+                                  color: Colors.amber,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
 
