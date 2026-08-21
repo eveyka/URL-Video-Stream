@@ -16,6 +16,7 @@ import 'extractors/site_extractors/redtube_extractor.dart';
 import 'extractors/site_extractors/dailymotion_extractor.dart';
 import 'extractors/site_extractors/vimeo_extractor.dart';
 import 'extractors/site_extractors/terabox_extractor.dart';
+import 'extractors/site_extractors/mkvfun_extractor.dart';
 import 'extractors/base/base_extractor.dart';
 
 
@@ -813,14 +814,18 @@ class UrlExtractorService {
           .replaceAll('&#039;', "'")
           .replaceAll('&amp;', '&');
 
-      // Extract the iframe src URL
+      // Extract the embed URL (either direct URL or iframe src)
+      String embedUrl = '';
       final srcMatch = RegExp(
         r'src="([^"]+)"',
         caseSensitive: false,
       ).firstMatch(decoded);
-      if (srcMatch == null) continue;
+      if (srcMatch != null) {
+        embedUrl = srcMatch.group(1) ?? '';
+      } else if (decoded.startsWith('http') || decoded.startsWith('//')) {
+        embedUrl = decoded.trim();
+      }
 
-      String embedUrl = srcMatch.group(1) ?? '';
       if (embedUrl.isEmpty) continue;
       if (embedUrl.startsWith('//')) embedUrl = 'https:$embedUrl';
 
@@ -1310,20 +1315,202 @@ class UrlExtractorService {
   /// Return Pornhub / Adult CDN thumbnail image URL clean and intact
   static String cleanPornhubThumbnailUrl(String rawUrl) {
     if (rawUrl.isEmpty) return '';
-    String cleaned = rawUrl.replaceAll(r'\/', '/').trim();
+    String cleaned = rawUrl.replaceAll(r'\/', '/').replaceAll('&amp;', '&').trim();
     if (cleaned.startsWith('//')) {
       cleaned = 'https:$cleaned';
     }
     return cleaned;
   }
 
-  /// Clean extracted thumbnail URL. Auto-upload to R2 is disabled so ONLY manually uploaded thumbnails go to R2.
+  /// Check whether a Pornhub CDN thumbnail URL is permanent (non-expiring)
+  static bool isPermanentPornhubThumbnail(String rawUrl) {
+    if (rawUrl.isEmpty) return false;
+    final lower = rawUrl.toLowerCase();
+    // 1. Static non-expiring CDN (ei.phncdn.com)
+    if (lower.contains('ei.phncdn.com/videos/')) {
+      return true;
+    }
+    // 2. 100-year validity token (validto=4...)
+    if (lower.contains('validto=4') && (lower.contains('phncdn') || lower.contains('pornhub'))) {
+      return true;
+    }
+    return false;
+  }
+
+  /// Extract permanent non-expiring Pornhub thumbnail URL from page HTML or flashvars
+  static String extractPornhubPermanentThumbnail(String body, {String viewkey = ''}) {
+    if (body.isEmpty) return '';
+
+    // 1. Check twitter:image tag (Pornhub provides permanent static ei.phncdn.com or 100-year validto=4... token)
+    final twRegex = RegExp(
+      r'<meta\s+(?:name|property)="twitter:image"\s+content="([^"]+)"',
+      caseSensitive: false,
+    );
+    final twRegexRev = RegExp(
+      r'<meta\s+content="([^"]+)"\s+(?:name|property)="twitter:image"',
+      caseSensitive: false,
+    );
+    final twMatch = twRegex.firstMatch(body) ?? twRegexRev.firstMatch(body);
+    if (twMatch != null) {
+      final twUrl = cleanPornhubThumbnailUrl(twMatch.group(1) ?? '');
+      if (isPermanentPornhubThumbnail(twUrl)) {
+        return twUrl;
+      }
+    }
+
+    // 2. Check og:image tag for permanent static ei.phncdn.com
+    final ogRegex = RegExp(
+      r'<meta\s+property="og:image"\s+content="([^"]+)"',
+      caseSensitive: false,
+    );
+    final ogRegexRev = RegExp(
+      r'<meta\s+content="([^"]+)"\s+property="og:image"',
+      caseSensitive: false,
+    );
+    final ogMatch = ogRegex.firstMatch(body) ?? ogRegexRev.firstMatch(body);
+    if (ogMatch != null) {
+      final ogUrl = cleanPornhubThumbnailUrl(ogMatch.group(1) ?? '');
+      if (isPermanentPornhubThumbnail(ogUrl)) {
+        return ogUrl;
+      }
+    }
+
+    // 3. Check media_path in flashvars/JSON (e.g., "/202503/14/465751895/")
+    final mpRegex = RegExp(r'"media_path"\s*:\s*"((?:[^"\\]|\\.)*)"');
+    final mpMatch = mpRegex.firstMatch(body);
+    if (mpMatch != null) {
+      final rawMp = mpMatch.group(1) ?? '';
+      final cleanMp = rawMp.replaceAll(r'\/', '/').replaceAll(RegExp(r'^/+'), '').replaceAll(RegExp(r'/+$'), '');
+      if (cleanMp.isNotEmpty) {
+        final escapedMp = RegExp.escape(cleanMp);
+        final eiMpRegex = RegExp(
+          r"""https?:(?:\/\/|\/\/|//)ei\.phncdn\.com(?:\/|/)videos(?:\/|/)""" + escapedMp + r"""(?:\/|/)[^\s"'<>]+""",
+          caseSensitive: false,
+        );
+        final eiMpMatch = eiMpRegex.firstMatch(body);
+        if (eiMpMatch != null) {
+          final found = cleanPornhubThumbnailUrl(eiMpMatch.group(0) ?? '');
+          if (found.isNotEmpty && !found.contains('{index}')) {
+            return found;
+          }
+        }
+      }
+    }
+
+    // 4. Any long-validity token (validto=4[0-9]{9}) specifically under /videos/ (excludes profile /pics/)
+    final longValidRegex = RegExp(
+      r"""https?:(?:\/\/|//)[^\s"'<>]+phncdn[^\s"'<>]+(?:\/|/)videos(?:\/|/)[^\s"'<>]+\.(?:jpg|webp|jpeg|png)[^\s"'<>]*validto=4[0-9]{9}[^\s"'<>]*""",
+      caseSensitive: false,
+    );
+    final lvMatch = longValidRegex.firstMatch(body);
+    if (lvMatch != null) {
+      final found = cleanPornhubThumbnailUrl(lvMatch.group(0) ?? '');
+      if (found.isNotEmpty) {
+        return found;
+      }
+    }
+
+    // 5. Any static non-expiring ei.phncdn.com thumbnail under /videos/
+    final staticRegex = RegExp(
+      r"""https?:(?:\/\/|//)ei\.phncdn\.com(?:\/|/)videos(?:\/|/)[^\s"'<>]+\.(?:jpg|webp|jpeg|png)(?:\?[^\s"'<>]*)?""",
+      caseSensitive: false,
+    );
+    for (final sm in staticRegex.allMatches(body)) {
+      final u = cleanPornhubThumbnailUrl(sm.group(0) ?? '');
+      if (u.isNotEmpty && !u.contains('{index}') && (u.contains('original') || u.contains('thumbs_'))) {
+        return u;
+      }
+    }
+
+    // 6. Fallback to twitter:image or og:image or poster or flashvars image_url
+    if (twMatch != null) {
+      final twUrl = cleanPornhubThumbnailUrl(twMatch.group(1) ?? '');
+      if (twUrl.isNotEmpty) return twUrl;
+    }
+    if (ogMatch != null) {
+      final ogUrl = cleanPornhubThumbnailUrl(ogMatch.group(1) ?? '');
+      if (ogUrl.isNotEmpty) return ogUrl;
+    }
+
+    final posterRegex = RegExp(r'poster="([^"]+)"', caseSensitive: false);
+    final posterMatch = posterRegex.firstMatch(body);
+    if (posterMatch != null) {
+      final pUrl = cleanPornhubThumbnailUrl(posterMatch.group(1) ?? '');
+      if (pUrl.isNotEmpty) return pUrl;
+    }
+
+    final fvImgRegex = RegExp(r'"image_url"\s*:\s*"((?:[^"\\]|\\.)*)"', caseSensitive: false);
+    final fvMatch = fvImgRegex.firstMatch(body);
+    if (fvMatch != null) {
+      final fvUrl = cleanPornhubThumbnailUrl(fvMatch.group(1) ?? '');
+      if (fvUrl.isNotEmpty) return fvUrl;
+    }
+
+    return '';
+  }
+
+  /// Clean extracted thumbnail URL. Returns the permanent CDN URL.
   static Future<String> ensurePermanentThumbnail(
     String rawThumbUrl, {
     String keyId = '',
   }) async {
-    if (rawThumbUrl.isEmpty) return '';
-    return cleanPornhubThumbnailUrl(rawThumbUrl);
+    final cleaned = cleanPornhubThumbnailUrl(rawThumbUrl);
+    if (cleaned.isEmpty) return '';
+
+    // If it is already a permanent thumbnail, return it directly
+    if (isPermanentPornhubThumbnail(cleaned)) {
+      return cleaned;
+    }
+
+    // If keyId (viewkey) is available, try fetching the permanent thumbnail
+    if (keyId.isNotEmpty) {
+      try {
+        final headers = {
+          'User-Agent':
+              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+          'Accept':
+              'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.9',
+          'Referer': 'https://www.pornhub.com/',
+          'Cookie':
+              'platform=pc; ageVerified=1; hasVisited=1; cookiesBannerSeen=1; accessAgeDisclaimerPH=1; RTA=1; age_verified=1; disclaimer=1; IS_MOBILE=0',
+        };
+
+        // Try main video page first
+        final res = await http
+            .get(
+              Uri.parse('https://www.pornhub.com/view_video.php?viewkey=$keyId'),
+              headers: headers,
+            )
+            .timeout(const Duration(seconds: 8));
+
+        if (res.statusCode == 200 && res.body.isNotEmpty) {
+          final perm = extractPornhubPermanentThumbnail(res.body, viewkey: keyId);
+          if (perm.isNotEmpty && isPermanentPornhubThumbnail(perm)) {
+            return perm;
+          }
+        }
+
+        // Try embed page as fallback
+        final embedRes = await http
+            .get(
+              Uri.parse('https://www.pornhub.com/embed/$keyId'),
+              headers: headers,
+            )
+            .timeout(const Duration(seconds: 6));
+
+        if (embedRes.statusCode == 200 && embedRes.body.isNotEmpty) {
+          final perm = extractPornhubPermanentThumbnail(embedRes.body, viewkey: keyId);
+          if (perm.isNotEmpty && isPermanentPornhubThumbnail(perm)) {
+            return perm;
+          }
+        }
+      } catch (e) {
+        debugPrint('⚠️ ensurePermanentThumbnail fetch error: $e');
+      }
+    }
+
+    return cleaned;
   }
 
   /// Fetch Pornhub OEmbed metadata (Direct HTTP with Worker/Render Proxy fallbacks to bypass ISP block Connection Reset)
@@ -1435,30 +1622,11 @@ class UrlExtractorService {
         }
 
         final body = response.body;
-
-        // --- Extract Thumbnail ---
-        String thumbnail =
-            _extractTag(body, r'"image_url"\s*:\s*"((?:[^"\\]|\\.)*)"') ??
-            _extractTag(body, r'"poster"\s*:\s*"((?:[^"\\]|\\.)*)"') ??
-            _extractTag(
-              body,
-              r'property="og:image:secure_url" content="([^"]+)"',
-            ) ??
-            _extractTag(body, r'property="og:image" content="([^"]+)"') ??
-            _extractTag(body, r'name="twitter:image" content="([^"]+)"') ??
-            _extractTag(body, r'poster="([^"]+)"') ??
-            _extractTag(
-              body,
-              r'<link[^>]+rel="image_src"[^>]+href="([^"]+)"',
-            ) ??
-            '';
-
-        if (thumbnail.isNotEmpty) {
-          thumbnail = _cleanExtractedUrl(thumbnail);
-        }
-
         final vkMatch = RegExp(r'viewkey=([a-zA-Z0-9]+)').firstMatch(rawUrl);
         final viewkey = vkMatch?.group(1) ?? '';
+
+        // --- Extract Permanent Non-Expiring Thumbnail ---
+        String thumbnail = extractPornhubPermanentThumbnail(body, viewkey: viewkey);
 
         String? title;
 
@@ -1504,23 +1672,10 @@ class UrlExtractorService {
                     title = eTitle;
                   }
                 }
-                if (thumbnail.isEmpty) {
-                  final eThumb =
-                      _extractTag(
-                        eBody,
-                        r'"image_url"\s*:\s*"((?:[^"\\]|\\.)*)"',
-                      ) ??
-                      _extractTag(
-                        eBody,
-                        r'"poster"\s*:\s*"((?:[^"\\]|\\.)*)"',
-                      ) ??
-                      _extractTag(
-                        eBody,
-                        r'property="og:image"\s+content="([^"]+)"',
-                      ) ??
-                      _extractTag(eBody, r'poster="([^"]+)"');
-                  if (eThumb != null && eThumb.isNotEmpty) {
-                    thumbnail = _cleanExtractedUrl(eThumb);
+                if (thumbnail.isEmpty || !isPermanentPornhubThumbnail(thumbnail)) {
+                  final eThumb = extractPornhubPermanentThumbnail(eBody, viewkey: viewkey);
+                  if (eThumb.isNotEmpty) {
+                    thumbnail = eThumb;
                   }
                 }
                 if (title != null && title.isNotEmpty && thumbnail.isNotEmpty) {
@@ -2771,6 +2926,79 @@ class UrlExtractorService {
     return lower.contains('instagram.com/') || lower.contains('instagr.am/');
   }
 
+  /// Decode Snapsave / SnapInsta packed JavaScript payload
+  static String _decodeSnapsave(String h, int u, String n, int t, int e, int r) {
+    const charset = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ+/";
+
+    String decodeBase(String d, int baseE, int baseF) {
+      final g = charset.substring(0, baseE).split('');
+      final hArr = charset.substring(0, baseF).split('');
+
+      BigInt j = BigInt.zero;
+      final reversedD = d.split('').reversed.toList();
+      for (int power = 0; power < reversedD.length; power++) {
+        final char = reversedD[power];
+        final idx = g.indexOf(char);
+        if (idx != -1) {
+          j += BigInt.from(idx) * BigInt.from(baseE).pow(power);
+        }
+      }
+
+      String k = "";
+      final bigF = BigInt.from(baseF);
+      while (j > BigInt.zero) {
+        final rem = (j % bigF).toInt();
+        k = hArr[rem] + k;
+        j = j ~/ bigF;
+      }
+      return k.isNotEmpty ? k : "0";
+    }
+
+    final buffer = StringBuffer();
+    int i = 0;
+    final nCharE = n[e];
+
+    while (i < h.length) {
+      final sBuf = StringBuffer();
+      while (i < h.length && h[i] != nCharE) {
+        sBuf.write(h[i]);
+        i++;
+      }
+      i++;
+
+      String s = sBuf.toString();
+      for (int j = 0; j < n.length; j++) {
+        s = s.replaceAll(n[j], j.toString());
+      }
+
+      if (s.isNotEmpty) {
+        try {
+          final decodedVal = int.parse(decodeBase(s, e, 10));
+          final charCode = decodedVal - t;
+          buffer.writeCharCode(charCode);
+        } catch (_) {}
+      }
+    }
+
+    return buffer.toString();
+  }
+
+  /// Decode direct CDN URL from RapidCDN / JWT token parameter
+  static String? _extractUrlFromJwtToken(String rawUrl) {
+    if (!rawUrl.contains('token=')) return null;
+    try {
+      final tokenPart = rawUrl.split('token=')[1].split('&')[0];
+      final payloadPart = tokenPart.split('.')[1];
+      final normalized = base64Url.normalize(payloadPart);
+      final decodedBytes = base64Url.decode(normalized);
+      final Map<String, dynamic> payload = jsonDecode(utf8.decode(decodedBytes));
+      if (payload['url'] != null && payload['url'].toString().isNotEmpty) {
+        return payload['url'].toString();
+      }
+    } catch (_) {}
+    return null;
+  }
+
   /// Dedicated Instagram extractor with 5-tier multi-strategy resilient pipeline
   static Future<ExtractionResult> _extractInstagram(
     String rawUrl,
@@ -2813,69 +3041,182 @@ class UrlExtractorService {
       final canonicalUrl = "https://www.instagram.com/reel/$shortcode/";
       String? mp4Url;
       String? thumbnail;
-      String? title = "Instagram Reel ($shortcode)";
+      String? title;
 
-      // --- STRATEGY 1: Public High-Speed Extractor APIs (SaveIg / SnapInsta / FastDL) ---
+      // --- STRATEGY 0: Official Instagram OEmbed API (Worker Proxy / Direct) ---
       try {
-        final saveIgRes = await http
-            .post(
-              Uri.parse('https://saveig.app/api/ajaxSearch'),
+        final oembedTarget =
+            'https://www.instagram.com/api/v1/oembed/?url=${Uri.encodeComponent(canonicalUrl)}';
+        final List<Uri> candidates = [];
+        if (AppConstants.cloudflareWorkerUrl.isNotEmpty) {
+          candidates.add(
+            Uri.parse(
+              '${AppConstants.cloudflareWorkerUrl}/proxy?url=${Uri.encodeComponent(oembedTarget)}',
+            ),
+          );
+        }
+        candidates.add(Uri.parse(oembedTarget));
+
+        for (final cand in candidates) {
+          try {
+            final res = await http.get(
+              cand,
               headers: {
-                'Content-Type':
-                    'application/x-www-form-urlencoded; charset=UTF-8',
                 'User-Agent':
                     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-                'X-Requested-With': 'XMLHttpRequest',
-                'Referer': 'https://saveig.app/',
+                'Accept': 'application/json, */*',
               },
-              body: 'q=${Uri.encodeComponent(canonicalUrl)}&t=media&lang=en',
-            )
-            .timeout(const Duration(seconds: 4));
+            ).timeout(const Duration(seconds: 5));
 
-        if (saveIgRes.statusCode == 200) {
-          final Map<String, dynamic> json = jsonDecode(saveIgRes.body);
-          if (json['data'] != null) {
-            final htmlData = json['data'].toString();
-            final mp4Match =
-                RegExp(
-                  r'href="(https?:\\?\\?\/\\?\/[^\s"]+\.mp4[^\s"]*)"',
-                  caseSensitive: false,
-                ).firstMatch(htmlData) ??
-                RegExp(
-                  r'(https?://[^\s"<>]+\.mp4[^\s"<>]*)',
-                  caseSensitive: false,
-                ).firstMatch(htmlData) ??
-                RegExp(
-                  r'href="([^"]+)"[^>]*download',
-                  caseSensitive: false,
-                ).firstMatch(htmlData);
-            if (mp4Match != null) {
-              mp4Url = mp4Match
-                  .group(1)
-                  ?.replaceAll(r'\/', '/')
-                  .replaceAll(r'\', '');
+            if (res.statusCode == 200 && res.body.trim().isNotEmpty) {
+              final dynamic odata = jsonDecode(res.body);
+              if (odata is Map) {
+                if (odata['title'] != null &&
+                    odata['title'].toString().trim().isNotEmpty) {
+                  title = odata['title'].toString().trim();
+                }
+                if (odata['thumbnail_url'] != null &&
+                    odata['thumbnail_url'].toString().trim().isNotEmpty) {
+                  thumbnail = odata['thumbnail_url'].toString().trim();
+                }
+                if (title != null && title.isNotEmpty) break;
+              }
             }
-
-            final thumbMatch =
-                RegExp(
-                  r'src="(https?:\\?\\?\/\\?\/[^\s"]+\.(?:jpg|jpeg|webp)[^\s"]*)"',
-                  caseSensitive: false,
-                ).firstMatch(htmlData) ??
-                RegExp(
-                  r'(https?://[^\s"<>]+\.(?:jpg|jpeg|webp)[^\s"<>]*)',
-                  caseSensitive: false,
-                ).firstMatch(htmlData);
-            if (thumbMatch != null) {
-              thumbnail = thumbMatch
-                  .group(1)
-                  ?.replaceAll(r'\/', '/')
-                  .replaceAll(r'\', '');
-            }
-          }
+          } catch (_) {}
         }
       } catch (_) {}
 
-      // --- STRATEGY 2: Bot User-Agent HTML Meta Scraper (facebookexternalhit & Googlebot) ---
+      title ??= "Instagram Reel ($shortcode)";
+
+      // --- STRATEGY 1: Snapsave / SnapInsta Packed Scraper Engine ---
+      final scraperEndpoints = [
+        "https://snapsave.app/action.php?lang=en",
+        "https://snapinsta.app/action.php?lang=en",
+      ];
+
+      for (final endpoint in scraperEndpoints) {
+        if (mp4Url != null && mp4Url.isNotEmpty) break;
+        try {
+          final res = await http.post(
+            Uri.parse(endpoint),
+            headers: {
+              'User-Agent':
+                  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+              'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+              'X-Requested-With': 'XMLHttpRequest',
+              'Referer': endpoint.contains('snapinsta') ? 'https://snapinsta.app/' : 'https://snapsave.app/',
+            },
+            body: 'url=${Uri.encodeComponent(canonicalUrl)}',
+          ).timeout(const Duration(seconds: 10));
+
+          if (res.statusCode == 200 && res.body.isNotEmpty) {
+            final m = RegExp(
+              r'}\s*\(\s*"([^"]+)"\s*,\s*(\d+)\s*,\s*"([^"]+)"\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)',
+            ).firstMatch(res.body);
+
+            if (m != null) {
+              final h = m.group(1)!;
+              final u = int.tryParse(m.group(2)!) ?? 0;
+              final n = m.group(3)!;
+              final t = int.tryParse(m.group(4)!) ?? 0;
+              final e = int.tryParse(m.group(5)!) ?? 0;
+              final r = int.tryParse(m.group(6)!) ?? 0;
+
+              final unpacked = _decodeSnapsave(h, u, n, t, e, r);
+
+              // 1. Extract Video stream URL
+              for (final match in RegExp(r'href=\\?"([^"\\]+)\\?"').allMatches(unpacked)) {
+                final rawHref = match.group(1) ?? '';
+                if (rawHref.contains('token=')) {
+                  mp4Url = _extractUrlFromJwtToken(rawHref) ?? rawHref;
+                  break;
+                } else if (rawHref.contains('.mp4')) {
+                  mp4Url = rawHref;
+                  break;
+                }
+              }
+
+              // 2. Extract Thumbnail URL if not already set
+              if (thumbnail == null || thumbnail.isEmpty) {
+                for (final match in RegExp(r'src=\\?"([^"\\]+)\\?"').allMatches(unpacked)) {
+                  final rawSrc = match.group(1) ?? '';
+                  if (rawSrc.contains('token=')) {
+                    thumbnail = _extractUrlFromJwtToken(rawSrc) ?? rawSrc;
+                    break;
+                  } else if (rawSrc.contains('.jpg') || rawSrc.contains('.jpeg') || rawSrc.contains('.webp') || rawSrc.contains('.png')) {
+                    thumbnail = rawSrc;
+                    break;
+                  }
+                }
+              }
+            }
+          }
+        } catch (_) {}
+      }
+
+      // --- STRATEGY 2: Public High-Speed Extractor APIs (SaveIg / FastDL) ---
+      if (mp4Url == null || mp4Url.isEmpty) {
+        try {
+          final saveIgRes = await http
+              .post(
+                Uri.parse('https://saveig.app/api/ajaxSearch'),
+                headers: {
+                  'Content-Type':
+                      'application/x-www-form-urlencoded; charset=UTF-8',
+                  'User-Agent':
+                      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+                  'X-Requested-With': 'XMLHttpRequest',
+                  'Referer': 'https://saveig.app/',
+                },
+                body: 'q=${Uri.encodeComponent(canonicalUrl)}&t=media&lang=en',
+              )
+              .timeout(const Duration(seconds: 5));
+
+          if (saveIgRes.statusCode == 200) {
+            final Map<String, dynamic> json = jsonDecode(saveIgRes.body);
+            if (json['data'] != null) {
+              final htmlData = json['data'].toString();
+              final mp4Match =
+                  RegExp(
+                    r'href="(https?:\\?\\?\/\\?\/[^\s"]+\.mp4[^\s"]*)"',
+                    caseSensitive: false,
+                  ).firstMatch(htmlData) ??
+                  RegExp(
+                    r'(https?://[^\s"<>]+\.mp4[^\s"<>]*)',
+                    caseSensitive: false,
+                  ).firstMatch(htmlData) ??
+                  RegExp(
+                    r'href="([^"]+)"[^>]*download',
+                    caseSensitive: false,
+                  ).firstMatch(htmlData);
+              if (mp4Match != null) {
+                mp4Url = mp4Match
+                    .group(1)
+                    ?.replaceAll(r'\/', '/')
+                    .replaceAll(r'\', '');
+              }
+
+              final thumbMatch =
+                  RegExp(
+                    r'src="(https?:\\?\\?\/\\?\/[^\s"]+\.(?:jpg|jpeg|webp)[^\s"]*)"',
+                    caseSensitive: false,
+                  ).firstMatch(htmlData) ??
+                  RegExp(
+                    r'(https?://[^\s"<>]+\.(?:jpg|jpeg|webp)[^\s"<>]*)',
+                    caseSensitive: false,
+                  ).firstMatch(htmlData);
+              if (thumbMatch != null && (thumbnail == null || thumbnail.isEmpty)) {
+                thumbnail = thumbMatch
+                    .group(1)
+                    ?.replaceAll(r'\/', '/')
+                    .replaceAll(r'\', '');
+              }
+            }
+          }
+        } catch (_) {}
+      }
+
+      // --- STRATEGY 3: Bot User-Agent HTML Meta Scraper (facebookexternalhit & Googlebot) ---
       if (mp4Url == null || mp4Url.isEmpty) {
         try {
           final botRes = await http
@@ -2940,7 +3281,7 @@ class UrlExtractorService {
         } catch (_) {}
       }
 
-      // --- STRATEGY 3: OpenGraph Proxy Service (instafix.app / ddinstagram.com) ---
+      // --- STRATEGY 4: OpenGraph Proxy Service (instafix.app / ddinstagram.com) ---
       if (mp4Url == null || mp4Url.isEmpty) {
         try {
           final proxyUrl = Uri.parse("https://instafix.app/reel/$shortcode/");
@@ -2973,7 +3314,7 @@ class UrlExtractorService {
         } catch (_) {}
       }
 
-      // --- STRATEGY 4: Embed HTML Decode & Regex CDN Finder ---
+      // --- STRATEGY 5: Embed HTML Decode & Regex CDN Finder ---
       if (mp4Url == null || mp4Url.isEmpty) {
         try {
           final embedRes = await http
@@ -3030,16 +3371,18 @@ class UrlExtractorService {
         mp4Url = mp4Url
             .replaceAll(r'\/', '/')
             .replaceAll(r'\u0026', '&')
-            .replaceAll('&amp;', '&');
+            .replaceAll('&amp;', '&')
+            .trim();
       }
       if (thumbnail != null && thumbnail.isNotEmpty) {
         thumbnail = thumbnail
             .replaceAll(r'\/', '/')
             .replaceAll(r'\u0026', '&')
-            .replaceAll('&amp;', '&');
+            .replaceAll('&amp;', '&')
+            .trim();
       }
 
-      // --- STRATEGY 5: Direct Stream or Embed Fallback ---
+      // --- Return Direct Stream or Fallback ---
       if (mp4Url != null && mp4Url.isNotEmpty) {
         return ExtractionResult(
           success: true,
@@ -3051,7 +3394,7 @@ class UrlExtractorService {
         );
       }
 
-      // If direct MP4 link is restricted by IG anti-bot, fallback to embed URL so it plays seamlessly in app player
+      // If direct MP4 link is restricted, fallback to embed URL so it plays seamlessly
       final embedFallbackUrl = "https://www.instagram.com/p/$shortcode/embed/";
       return ExtractionResult(
         success: true,
@@ -4133,8 +4476,12 @@ class UrlExtractorService {
   static Future<ExtractionResult> extractMediaUrl(String rawUrl) async {
     ExtractionResult result = await _extractMediaUrlInternal(rawUrl);
 
-    // If duration or videoUploadDate are missing, attempt lightweight HTML metadata fetch fallback
-    if (result.success && (result.duration == null || result.videoUploadDate == null)) {
+    // If duration or videoUploadDate are missing, attempt lightweight HTML metadata fetch fallback (skip for live streams)
+    if (result.success &&
+        (result.duration == null || result.videoUploadDate == null) &&
+        result.category != 'Live TV' &&
+        !rawUrl.toLowerCase().contains('yupptv') &&
+        !rawUrl.toLowerCase().contains('.m3u8')) {
       try {
         final cleanRaw = rawUrl.trim();
         final uri = Uri.parse(cleanRaw.startsWith('http') ? cleanRaw : 'https://$cleanRaw');
@@ -4285,6 +4632,16 @@ class UrlExtractorService {
     // 0i. Dedicated IndianSexStories extractor
     if (_isIndianSexStories(cleanUrl)) {
       return _extractIndianSexStories(cleanUrl, uri);
+    }
+
+    // 0j. Dedicated MKVFun & DooPlay Movie/Stream extractor
+    if (MkvFunExtractor.isMatch(cleanUrl) || cleanUrl.contains('ok.ru/video')) {
+      return MkvFunExtractor.extract(cleanUrl, uri);
+    }
+
+    // 0k. Dedicated Instagram extractor
+    if (_isInstagram(cleanUrl)) {
+      return _extractInstagram(cleanUrl, uri);
     }
 
     // Try Render Backend Serverless Extractor (<500ms)

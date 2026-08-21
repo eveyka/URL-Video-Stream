@@ -83,7 +83,6 @@ class WatchHistoryService {
 
   // Synchronous in-memory RAM cache
   static final Map<String, WatchEntry> _memoryCache = {};
-  static bool _hasLoadedFromPrefs = false;
 
   static void _updateCache(WatchEntry entry) {
     if (entry.linkId.isNotEmpty) {
@@ -238,7 +237,6 @@ class WatchHistoryService {
     for (final item in list) {
       _updateCache(item);
     }
-    _hasLoadedFromPrefs = true;
     return list;
   }
 

@@ -51,7 +51,7 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
   String _selectedCategory = "All";
   String _searchQuery = "";
   int _selectedMediaFilter = 0; // 0 = All, 1 = Videos, 2 = Images, 3 = Portrait / Reels
-  String _currentSortMode = 'random'; // 'random', 'recent', 'date_desc', 'date_asc', 'name_asc', 'name_desc', 'duration_desc', 'duration_asc'
+  String _currentSortMode = 'recent'; // 'recent', 'random', 'date_desc', 'date_asc', 'name_asc', 'name_desc', 'duration_desc', 'duration_asc'
   int _randomSeed = DateTime.now().millisecondsSinceEpoch;
 
   final List<String> _categories = [
@@ -82,18 +82,18 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
   void _showSortFilterBottomSheet() {
     final sortOptions = [
       {
+        'id': 'recent',
+        'title': 'Recently Added (Default)',
+        'subtitle': 'Most recently added videos & links at top',
+        'icon': Icons.bolt_rounded,
+        'color': AppColors.primaryLight,
+      },
+      {
         'id': 'random',
-        'title': 'Random / Shuffle (Default)',
+        'title': 'Random / Shuffle',
         'subtitle': 'Mixed & randomized sequence',
         'icon': Icons.shuffle_rounded,
         'color': Colors.deepOrangeAccent,
-      },
-      {
-        'id': 'recent',
-        'title': 'Recently Added',
-        'subtitle': 'Most recently added links at top',
-        'icon': Icons.bolt_rounded,
-        'color': AppColors.primaryLight,
       },
       {
         'id': 'date_desc',
@@ -643,7 +643,7 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
       }
     }
 
-    // 2. Sort according to _currentSortMode (Default: 'random' - randomized shuffled sequence)
+    // 2. Sort according to _currentSortMode (Default: 'recent' - most recently added links at top)
     if (_currentSortMode == 'random') {
       userAddedLinks.shuffle(Random(_randomSeed));
     } else {
@@ -672,9 +672,7 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
           if (durCmp != 0) return durCmp;
         }
 
-        final aId = int.tryParse(a.id) ?? 0;
-        final bId = int.tryParse(b.id) ?? 0;
-        return bId.compareTo(aId);
+        return b.id.compareTo(a.id);
       });
     }
 
@@ -796,15 +794,15 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
                             height: 42,
                             width: 42,
                             decoration: BoxDecoration(
-                              color: (_selectedMediaFilter != 0 || _currentSortMode != 'random' || _selectedFilter != 'All')
+                              color: (_selectedMediaFilter != 0 || _currentSortMode != 'recent' || _selectedFilter != 'All')
                                   ? AppColors.primary.withValues(alpha: 0.2)
                                   : AppColors.cardBg,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: (_selectedMediaFilter != 0 || _currentSortMode != 'random' || _selectedFilter != 'All')
+                                color: (_selectedMediaFilter != 0 || _currentSortMode != 'recent' || _selectedFilter != 'All')
                                     ? AppColors.primaryLight
                                     : AppColors.glassBorder,
-                                width: (_selectedMediaFilter != 0 || _currentSortMode != 'random' || _selectedFilter != 'All')
+                                width: (_selectedMediaFilter != 0 || _currentSortMode != 'recent' || _selectedFilter != 'All')
                                     ? 1.5
                                     : 1.0,
                               ),
@@ -814,12 +812,12 @@ class _ExtractedLinksScreenState extends State<ExtractedLinksScreen> {
                               children: [
                                 Icon(
                                   Icons.tune_rounded,
-                                  color: (_selectedMediaFilter != 0 || _currentSortMode != 'random' || _selectedFilter != 'All')
+                                  color: (_selectedMediaFilter != 0 || _currentSortMode != 'recent' || _selectedFilter != 'All')
                                       ? AppColors.primaryLight
                                       : AppColors.textSecondary,
                                   size: 20,
                                 ),
-                                if (_selectedMediaFilter != 0 || _currentSortMode != 'random' || _selectedFilter != 'All')
+                                if (_selectedMediaFilter != 0 || _currentSortMode != 'recent' || _selectedFilter != 'All')
                                   Positioned(
                                     top: 6,
                                     right: 6,

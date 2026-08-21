@@ -12,22 +12,6 @@ class IptvService {
 
 
   // Free-TV IPTV Live Master Playlist (updated continuously on GitHub)
-  static const String freeTvMasterPlaylistUrl =
-      'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8';
-
-  // Country M3U Playlist Mapping for 9 Countries
-  static const Map<String, Map<String, String>> _countryPlaylistMap = {
-    'IN': {'name': 'India', 'url': 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/in.m3u'},
-    'US': {'name': 'USA', 'url': 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/us.m3u'},
-    'GB': {'name': 'UK', 'url': 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/uk.m3u'},
-    'JP': {'name': 'Japan', 'url': 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/jp.m3u'},
-    'DE': {'name': 'Germany', 'url': 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/de.m3u'},
-    'SG': {'name': 'Singapore', 'url': 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/sg.m3u'},
-    'CA': {'name': 'Canada', 'url': 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/ca.m3u'},
-    'FR': {'name': 'France', 'url': 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/fr.m3u'},
-    'KR': {'name': 'South Korea', 'url': 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/kr.m3u'},
-  };
-
   // In-Memory Cache for Instant Zero-Delay Load
   static List<ChannelModel>? _cachedChannels;
 
@@ -152,24 +136,22 @@ class IptvService {
     // 1. Try loading from Firestore first
     try {
       final snap = await _db.collection('custom_channels').get();
-      if (snap.docs.isNotEmpty) {
-        final firestoreList = snap.docs.map((d) {
-          final data = d.data();
-          return ChannelModel.fromJson(data);
-        }).toList();
+      final firestoreList = snap.docs.map((d) {
+        final data = d.data();
+        return ChannelModel.fromJson(data);
+      }).toList();
 
-        // Update local SharedPreferences cache
-        final prefs = await SharedPreferences.getInstance();
-        final encoded = jsonEncode(firestoreList.map((c) => c.toJson()).toList());
-        await prefs.setString(_keyAdminChannels, encoded);
+      // Update local SharedPreferences cache
+      final prefs = await SharedPreferences.getInstance();
+      final encoded = jsonEncode(firestoreList.map((c) => c.toJson()).toList());
+      await prefs.setString(_keyAdminChannels, encoded);
 
-        return firestoreList;
-      }
+      return firestoreList;
     } catch (e) {
       debugPrint('loadCustomChannels from Firestore error: $e');
     }
 
-    // 2. Fallback to local SharedPreferences cache if offline or Firestore empty
+    // 2. Fallback to local SharedPreferences cache if offline or Firestore query error
     try {
       final prefs = await SharedPreferences.getInstance();
       final jsonString = prefs.getString(_keyAdminChannels);
@@ -181,12 +163,26 @@ class IptvService {
     return [];
   }
 
+  /// Generates a clean normalized key for channel matching & deduplication
+  static String normalizeChannelKey(String name) {
+    String clean = name.toLowerCase().trim();
+    // Remove resolution & quality tags: (720p), (1080p), [fhd], etc.
+    clean = clean.replaceAll(RegExp(r'\((?:1080p|720p|480p|360p|hd|fhd|sd|live|in)\)', caseSensitive: false), '');
+    clean = clean.replaceAll(RegExp(r'\[(?:1080p|720p|480p|360p|hd|fhd|sd|live|in)\]', caseSensitive: false), '');
+    clean = clean.replaceAll(RegExp(r'\b(hd|fhd|sd|4k|live|tv|channel|online)\b', caseSensitive: false), '');
+    clean = clean.replaceAll(RegExp(r'[^a-z0-9]'), '');
+    return clean.isNotEmpty ? clean : name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+  }
+
   /// Add new custom admin channel to Firestore and local cache
   static Future<void> saveCustomChannel(ChannelModel channel) async {
     try {
+      final normKey = normalizeChannelKey(channel.name);
+
       // 1. Save to SharedPreferences & memory cache
       final list = await loadCustomChannels();
       list.removeWhere((c) =>
+          (normKey.isNotEmpty && normalizeChannelKey(c.name) == normKey) ||
           c.name.toLowerCase() == channel.name.toLowerCase() ||
           c.streamUrl == channel.streamUrl);
       list.insert(0, channel);
@@ -197,6 +193,7 @@ class IptvService {
 
       if (_cachedChannels != null) {
         _cachedChannels!.removeWhere((c) =>
+            (normKey.isNotEmpty && normalizeChannelKey(c.name) == normKey) ||
             c.name.toLowerCase() == channel.name.toLowerCase() ||
             c.streamUrl == channel.streamUrl);
         _cachedChannels!.insert(0, channel);
@@ -215,9 +212,12 @@ class IptvService {
   /// Delete a channel permanently from Firestore and local storage
   static Future<void> deleteCustomChannel(ChannelModel channel) async {
     try {
+      final normKey = normalizeChannelKey(channel.name);
+
       // 1. Remove from local SharedPreferences cache & memory cache
       final list = await loadCustomChannels();
       list.removeWhere((c) =>
+          (normKey.isNotEmpty && normalizeChannelKey(c.name) == normKey) ||
           c.name.toLowerCase() == channel.name.toLowerCase() ||
           c.streamUrl == channel.streamUrl);
 
@@ -227,11 +227,12 @@ class IptvService {
 
       if (_cachedChannels != null) {
         _cachedChannels!.removeWhere((c) =>
+            (normKey.isNotEmpty && normalizeChannelKey(c.name) == normKey) ||
             c.name.toLowerCase() == channel.name.toLowerCase() ||
             c.streamUrl == channel.streamUrl);
       }
 
-      // Also add streamUrl to dead stream URLs set to prevent reload
+      // Also add streamUrl to dead stream URLs set to prevent reload of base channel
       _deadStreamUrls.add(channel.streamUrl);
       await prefs.setStringList(_deadUrlsPrefsKey, _deadStreamUrls.toList());
 
@@ -412,80 +413,15 @@ class IptvService {
     return false;
   }
 
-  /// Fetches channels with instant memory caching directly from GitHub playlists (100% Standalone)
+  /// Fetches only the channels curated and added by Admin from Firestore & local storage
   static Future<List<ChannelModel>> fetchChannels({bool forceRefresh = false}) async {
-    await loadDeadUrls();
-    final customChannels = await loadCustomChannels();
-
     if (!forceRefresh && _cachedChannels != null && _cachedChannels!.isNotEmpty) {
-      final merged = _mergeCustomChannels(_cachedChannels!, customChannels);
-      return _getFilteredChannels(merged);
+      return _cachedChannels!;
     }
 
-    final List<ChannelModel> fallbackAll = [];
-
-    // Fetch India playlist FIRST, then other countries, then global master playlist
-    final List<Future<List<ChannelModel>>> fetchFutures = [];
-
-    // 1. India channels playlist first
-    if (_countryPlaylistMap.containsKey('IN')) {
-      fetchFutures.add(_fetchFromUrl(
-        _countryPlaylistMap['IN']!['url']!,
-        defaultGroup: _countryPlaylistMap['IN']!['name']!,
-        countryCode: 'IN',
-      ));
-    }
-
-    // 2. Other country playlists
-    for (final entry in _countryPlaylistMap.entries) {
-      if (entry.key == 'IN') continue;
-      fetchFutures.add(_fetchFromUrl(
-        entry.value['url']!,
-        defaultGroup: entry.value['name']!,
-        countryCode: entry.key,
-      ));
-    }
-
-    // 3. Free-TV master playlist
-    fetchFutures.add(_fetchFromUrl(
-      freeTvMasterPlaylistUrl,
-      defaultGroup: 'Global Live TV',
-      countryCode: '',
-    ));
-
-    try {
-      final results = await Future.wait(fetchFutures);
-      for (final list in results) {
-        fallbackAll.addAll(list);
-      }
-    } catch (_) {}
-
-    if (fallbackAll.isNotEmpty) {
-      final merged = _mergeCustomChannels(fallbackAll, customChannels);
-      merged.sort((a, b) {
-        final aIndia = isIndianChannel(a);
-        final bIndia = isIndianChannel(b);
-        if (aIndia && !bIndia) return -1;
-        if (!aIndia && bIndia) return 1;
-        return 0;
-      });
-      _cachedChannels = merged;
-    }
-
-    return _getFilteredChannels(_cachedChannels ?? customChannels);
-  }
-
-  static List<ChannelModel> _mergeCustomChannels(
-      List<ChannelModel> base, List<ChannelModel> custom) {
-    if (custom.isEmpty) return base;
-    final Set<String> customUrls = custom.map((c) => c.streamUrl).toSet();
-    final filteredBase = base.where((c) => !customUrls.contains(c.streamUrl)).toList();
-    return [...custom, ...filteredBase];
-  }
-
-  /// Filter out dead stream URLs
-  static List<ChannelModel> _getFilteredChannels(List<ChannelModel> list) {
-    return list.where((ch) => !_deadStreamUrls.contains(ch.streamUrl)).toList();
+    final customChannels = await loadCustomChannels();
+    _cachedChannels = customChannels;
+    return customChannels;
   }
 
   /// Reports a playback failure on a stream URL.
@@ -499,66 +435,6 @@ class IptvService {
 
   /// Check if a channel stream URL is marked dead
   static bool isDead(String streamUrl) => _deadStreamUrls.contains(streamUrl);
-
-  static Future<List<ChannelModel>> _fetchFromUrl(
-    String url, {
-    String defaultGroup = '',
-    String countryCode = '',
-  }) async {
-    try {
-      final response = await http.get(
-        Uri.parse(url),
-        headers: {'Accept': '*/*'},
-      ).timeout(const Duration(seconds: 15));
-
-      if (response.statusCode != 200) return [];
-
-      return _parseM3u(response.body, defaultGroup: defaultGroup, countryCode: countryCode);
-    } catch (_) {
-      return [];
-    }
-  }
-
-  static List<ChannelModel> _parseM3u(
-    String content, {
-    String defaultGroup = '',
-    String countryCode = '',
-  }) {
-    final List<ChannelModel> channels = [];
-    final lines = content.split('\n');
-
-    for (int i = 0; i < lines.length - 1; i++) {
-      final line = lines[i].trim();
-
-      if (line.startsWith('#EXTINF:')) {
-        String streamUrl = '';
-        for (int j = i + 1; j < lines.length; j++) {
-          final nextLine = lines[j].trim();
-          if (nextLine.isNotEmpty &&
-              !nextLine.startsWith('#') &&
-              !nextLine.startsWith('//')) {
-            streamUrl = nextLine;
-            i = j;
-            break;
-          }
-        }
-
-        if (streamUrl.isNotEmpty) {
-          try {
-            final channel = ChannelModel.fromM3uEntry(
-              extinfLine: line,
-              streamUrl: streamUrl,
-              defaultGroup: defaultGroup,
-              defaultCountry: countryCode,
-            );
-            channels.add(channel);
-          } catch (_) {}
-        }
-      }
-    }
-
-    return channels;
-  }
 
   /// Groups channels by country/group-title
   static Map<String, List<ChannelModel>> groupByCountry(

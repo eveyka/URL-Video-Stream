@@ -125,7 +125,13 @@ class YoutubeDownloaderService {
 
       if (manifest == null) {
         yt.close();
-        debugPrint("Manifest null/timed out, returning default quality options...");
+        debugPrint("Manifest null/timed out, attempting Innertube API fallback...");
+        final innertubeOptions = await _fetchViaInnertubeAndroidApi(videoId.value);
+        if (innertubeOptions.isNotEmpty) {
+          _qualitiesCache[youtubeUrl] = innertubeOptions;
+          return innertubeOptions;
+        }
+        debugPrint("Innertube fallback empty, returning default quality options...");
         final fallbackOptions = _getDefaultQualityOptions();
         _qualitiesCache[youtubeUrl] = fallbackOptions;
         return fallbackOptions;
@@ -242,6 +248,14 @@ class YoutubeDownloaderService {
       debugPrint("YoutubeDownloaderService.getAvailableQualities error: $e");
       debugPrint(stack.toString());
       yt.close();
+      try {
+        final videoId = VideoId(youtubeUrl);
+        final innertubeOptions = await _fetchViaInnertubeAndroidApi(videoId.value);
+        if (innertubeOptions.isNotEmpty) {
+          _qualitiesCache[youtubeUrl] = innertubeOptions;
+          return innertubeOptions;
+        }
+      } catch (_) {}
       final fallbackOptions = _getDefaultQualityOptions();
       _qualitiesCache[youtubeUrl] = fallbackOptions;
       return fallbackOptions;

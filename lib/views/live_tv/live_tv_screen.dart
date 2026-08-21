@@ -265,7 +265,8 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
           ? true
           : _selectedCategory.contains('India')
               ? _isIndianChannel(ch)
-              : ch.genre.toLowerCase() == _selectedCategory.toLowerCase();
+              : (ch.genre.toLowerCase().contains(_selectedCategory.toLowerCase()) ||
+                 ch.groupTitle.toLowerCase().contains(_selectedCategory.toLowerCase()));
 
       return matchesQuery && matchesCategory;
     }).toList();
@@ -304,9 +305,25 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
       return a.name.toLowerCase().compareTo(b.name.toLowerCase());
     });
 
+    // Ensure unique channels by streamUrl and normalized name
+    final List<ChannelModel> dedupedFiltered = [];
+    final Set<String> seenFilteredUrls = {};
+    final Set<String> seenFilteredKeys = {};
+    for (final ch in filtered) {
+      final u = ch.streamUrl.trim().toLowerCase();
+      final k = IptvService.normalizeChannelKey(ch.name);
+      if (u.isNotEmpty && !seenFilteredUrls.contains(u)) {
+        if (k.isEmpty || !seenFilteredKeys.contains(k)) {
+          seenFilteredUrls.add(u);
+          if (k.isNotEmpty) seenFilteredKeys.add(k);
+          dedupedFiltered.add(ch);
+        }
+      }
+    }
+
     if (mounted) {
       setState(() {
-        _filteredChannels = filtered;
+        _filteredChannels = dedupedFiltered;
       });
     }
   }
@@ -518,6 +535,8 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
     final streamUrlController = TextEditingController(text: channel.streamUrl);
     final logoUrlController = TextEditingController(text: channel.logoUrl);
     final groupController = TextEditingController(text: channel.groupTitle);
+    final languageController = TextEditingController(text: channel.language.isNotEmpty ? channel.language : 'Hindi');
+    final qualityController = TextEditingController(text: channel.quality.isNotEmpty ? channel.quality : '1080p FHD');
     final autoExtractUrlController = TextEditingController(text: channel.originalUrl ?? '');
     bool isExtracting = false;
 
@@ -670,6 +689,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                                           final result = await UrlExtractorService.extractMediaUrl(inputUrl);
                                           setExtractState(() => isExtracting = false);
 
+                                          if (!context.mounted) return;
                                           if (result.success || (result.extractedMp4Url != null && result.extractedMp4Url!.isNotEmpty)) {
                                             if (result.title != null && result.title!.isNotEmpty) {
                                               nameController.text = result.title!;
@@ -683,6 +703,13 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                                             if (result.category != null && result.category!.isNotEmpty) {
                                               groupController.text = result.category!;
                                             }
+                                            final inferredLang = ChannelModel.inferLanguage(nameController.text, groupController.text, 'IN');
+                                            if (inferredLang.isNotEmpty) {
+                                              languageController.text = inferredLang;
+                                            }
+                                            final inferredQual = ChannelModel.inferQuality(nameController.text, streamUrlController.text);
+                                            qualityController.text = inferredQual;
+
                                             ScaffoldMessenger.of(context).showSnackBar(
                                               SnackBar(
                                                 content: Text("⚡ Auto-extracted: ${nameController.text}"),
@@ -727,9 +754,9 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                     controller: nameController,
                     style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
                     decoration: InputDecoration(
-                      hintText: "Enter channel title",
+                      hintText: "Enter channel title (e.g. Prag News Live)",
                       hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12),
-                      prefixIcon: Icon(Icons.tv_rounded, color: AppColors.primaryLight, size: 18),
+                      prefixIcon: const Icon(Icons.tv_rounded, color: Colors.cyanAccent, size: 18),
                       filled: true,
                       fillColor: AppColors.background,
                       border: OutlineInputBorder(
@@ -750,7 +777,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                     controller: streamUrlController,
                     style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
                     decoration: InputDecoration(
-                      hintText: "Playing stream URL (.m3u8 / .mp4)",
+                      hintText: "Paste playing stream URL (.m3u8 / .mp4)",
                       hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12),
                       prefixIcon: const Icon(Icons.play_circle_fill_rounded, color: Colors.greenAccent, size: 18),
                       filled: true,
@@ -765,7 +792,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
 
                   // 3. Thumbnail / Logo URL Field
                   Text(
-                    "Thumbnail / Logo URL",
+                    "Channel Logo URL",
                     style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 6),
@@ -807,6 +834,90 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 14),
+
+                  // 5. Language Field with Chips
+                  Text(
+                    "Language",
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: languageController,
+                    style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
+                    decoration: InputDecoration(
+                      hintText: "Channel Language (e.g. Hindi, English, Bengali)",
+                      hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                      prefixIcon: const Icon(Icons.language_rounded, color: Colors.blueAccent, size: 18),
+                      filled: true,
+                      fillColor: AppColors.background,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: AppColors.glassBorder),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: ["Hindi", "English", "Bengali", "Tamil", "Telugu", "Marathi", "Punjabi", "Gujarati", "Urdu"].map((lang) {
+                      return GestureDetector(
+                        onTap: () => languageController.text = lang,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: Colors.blue.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: Colors.blueAccent.withValues(alpha: 0.4), width: 0.8),
+                          ),
+                          child: Text(lang, style: const TextStyle(color: Colors.blueAccent, fontSize: 10.5, fontWeight: FontWeight.w600)),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // 6. Quality Field with Chips
+                  Text(
+                    "Video Quality",
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: qualityController,
+                    style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
+                    decoration: InputDecoration(
+                      hintText: "Quality (e.g. 1080p FHD, 4K Ultra, 720p HD)",
+                      hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                      prefixIcon: const Icon(Icons.high_quality_rounded, color: Colors.cyanAccent, size: 18),
+                      filled: true,
+                      fillColor: AppColors.background,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: AppColors.glassBorder),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: ["1080p FHD", "4K Ultra", "720p HD", "576p SD", "Auto"].map((q) {
+                      return GestureDetector(
+                        onTap: () => qualityController.text = q,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: Colors.cyan.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: Colors.cyanAccent.withValues(alpha: 0.4), width: 0.8),
+                          ),
+                          child: Text(q, style: const TextStyle(color: Colors.cyanAccent, fontSize: 10.5, fontWeight: FontWeight.w600)),
+                        ),
+                      );
+                    }).toList(),
+                  ),
                   const SizedBox(height: 22),
 
                   // Save Changes Button
@@ -821,6 +932,8 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                       final newStream = streamUrlController.text.trim();
                       final newLogo = logoUrlController.text.trim();
                       final newGroup = groupController.text.trim();
+                      final newLanguage = languageController.text.trim();
+                      final newQuality = qualityController.text.trim();
 
                       if (newName.isEmpty || newStream.isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
@@ -841,8 +954,8 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                         country: channel.country,
                         groupTitle: newGroup.isNotEmpty ? newGroup : channel.groupTitle,
                         tvgId: channel.tvgId,
-                        language: channel.language,
-                        quality: channel.quality,
+                        language: newLanguage.isNotEmpty ? newLanguage : ChannelModel.inferLanguage(newName, newGroup, 'IN'),
+                        quality: newQuality.isNotEmpty ? newQuality : ChannelModel.inferQuality(newName, newStream),
                         isYouTube: newStream.contains('youtube.com') || newStream.contains('youtu.be'),
                         originalUrl: originalUrl,
                       );
@@ -947,6 +1060,8 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
     final streamUrlController = TextEditingController();
     final logoUrlController = TextEditingController();
     final groupController = TextEditingController(text: 'News');
+    final languageController = TextEditingController(text: 'Hindi');
+    final qualityController = TextEditingController(text: '1080p FHD');
     final autoExtractUrlController = TextEditingController();
     bool isExtracting = false;
 
@@ -1095,6 +1210,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                                           final result = await UrlExtractorService.extractMediaUrl(inputUrl);
                                           setExtractState(() => isExtracting = false);
 
+                                          if (!context.mounted) return;
                                           if (result.success || (result.extractedMp4Url != null && result.extractedMp4Url!.isNotEmpty)) {
                                             if (result.title != null && result.title!.isNotEmpty) {
                                               nameController.text = result.title!;
@@ -1108,6 +1224,13 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                                             if (result.category != null && result.category!.isNotEmpty) {
                                               groupController.text = result.category!;
                                             }
+                                            final inferredLang = ChannelModel.inferLanguage(nameController.text, groupController.text, 'IN');
+                                            if (inferredLang.isNotEmpty) {
+                                              languageController.text = inferredLang;
+                                            }
+                                            final inferredQual = ChannelModel.inferQuality(nameController.text, streamUrlController.text);
+                                            qualityController.text = inferredQual;
+
                                             ScaffoldMessenger.of(context).showSnackBar(
                                               SnackBar(
                                                 content: Text("⚡ Auto-extracted: ${nameController.text}"),
@@ -1188,9 +1311,9 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                   ),
                   const SizedBox(height: 14),
 
-                  // 3. Thumbnail URL Field
+                  // 3. Channel Logo URL Field
                   Text(
-                    "Thumbnail / Logo URL",
+                    "Channel Logo URL",
                     style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 6),
@@ -1232,6 +1355,90 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 14),
+
+                  // 5. Language Field with Chips
+                  Text(
+                    "Language",
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: languageController,
+                    style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
+                    decoration: InputDecoration(
+                      hintText: "Channel Language (e.g. Hindi, English, Bengali)",
+                      hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                      prefixIcon: const Icon(Icons.language_rounded, color: Colors.blueAccent, size: 18),
+                      filled: true,
+                      fillColor: AppColors.background,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: AppColors.glassBorder),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: ["Hindi", "English", "Bengali", "Tamil", "Telugu", "Marathi", "Punjabi", "Gujarati", "Urdu"].map((lang) {
+                      return GestureDetector(
+                        onTap: () => languageController.text = lang,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: Colors.blue.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: Colors.blueAccent.withValues(alpha: 0.4), width: 0.8),
+                          ),
+                          child: Text(lang, style: const TextStyle(color: Colors.blueAccent, fontSize: 10.5, fontWeight: FontWeight.w600)),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // 6. Quality Field with Chips
+                  Text(
+                    "Video Quality",
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: qualityController,
+                    style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
+                    decoration: InputDecoration(
+                      hintText: "Quality (e.g. 1080p FHD, 4K Ultra, 720p HD)",
+                      hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                      prefixIcon: const Icon(Icons.high_quality_rounded, color: Colors.cyanAccent, size: 18),
+                      filled: true,
+                      fillColor: AppColors.background,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: AppColors.glassBorder),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: ["1080p FHD", "4K Ultra", "720p HD", "576p SD", "Auto"].map((q) {
+                      return GestureDetector(
+                        onTap: () => qualityController.text = q,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: Colors.cyan.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: Colors.cyanAccent.withValues(alpha: 0.4), width: 0.8),
+                          ),
+                          child: Text(q, style: const TextStyle(color: Colors.cyanAccent, fontSize: 10.5, fontWeight: FontWeight.w600)),
+                        ),
+                      );
+                    }).toList(),
+                  ),
                   const SizedBox(height: 22),
 
                   // Save & Publish Button
@@ -1246,6 +1453,8 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                       final stream = streamUrlController.text.trim();
                       final logo = logoUrlController.text.trim();
                       final group = groupController.text.trim();
+                      final language = languageController.text.trim();
+                      final quality = qualityController.text.trim();
 
                       if (name.isEmpty || stream.isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
@@ -1266,8 +1475,8 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                         country: 'IN',
                         groupTitle: group.isNotEmpty ? group : 'General',
                         tvgId: name.toLowerCase().replaceAll(' ', '_'),
-                        language: ChannelModel.inferLanguage(name, group, 'IN'),
-                        quality: ChannelModel.inferQuality(name, stream),
+                        language: language.isNotEmpty ? language : ChannelModel.inferLanguage(name, group, 'IN'),
+                        quality: quality.isNotEmpty ? quality : ChannelModel.inferQuality(name, stream),
                         isYouTube: stream.contains('youtube.com') || stream.contains('youtu.be'),
                         originalUrl: originalUrl,
                       );

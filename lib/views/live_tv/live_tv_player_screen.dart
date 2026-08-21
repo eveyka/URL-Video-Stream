@@ -206,11 +206,24 @@ class _LiveTvPlayerScreenState extends State<LiveTvPlayerScreen> with WidgetsBin
     }
 
     // Determine Stream URL (Direct vs Smart VPN Proxy)
-    final targetStreamUrl = forceVpn
+    String cleanUrl = (forceVpn
         ? IptvService.getProxiedStreamUrl(channel)
-        : channel.streamUrl;
+        : channel.streamUrl).trim();
 
-    final cleanUrl = targetStreamUrl.trim();
+    // If stream URL is a web link / YuppTV page instead of direct stream, extract playable media URL first!
+    if (!cleanUrl.contains('.m3u8') && !cleanUrl.contains('.mp4') && cleanUrl.startsWith('http')) {
+      try {
+        final extResult = await UrlExtractorService.extractMediaUrl(cleanUrl);
+        if (extResult.extractedMp4Url != null && extResult.extractedMp4Url!.isNotEmpty) {
+          cleanUrl = extResult.extractedMp4Url!;
+          _currentChannel = _currentChannel.copyWith(
+            streamUrl: cleanUrl,
+            originalUrl: channel.streamUrl,
+          );
+        }
+      } catch (_) {}
+    }
+
     final lowerUrl = cleanUrl.toLowerCase();
     final isHlsStream = lowerUrl.contains('.m3u8') ||
         lowerUrl.contains('manifest') ||
@@ -224,13 +237,14 @@ class _LiveTvPlayerScreenState extends State<LiveTvPlayerScreen> with WidgetsBin
       formatHint = VideoFormat.hls;
     }
 
-    String referer = 'https://www.yupptv.com/';
-    String origin = 'https://www.yupptv.com';
+    String referer = '';
+    String origin = '';
     try {
       final uri = Uri.parse(cleanUrl);
       origin = '${uri.scheme}://${uri.host}';
       if (cleanUrl.contains('yuppcdn') || cleanUrl.contains('yupptv')) {
         referer = 'https://www.yupptv.com/';
+        origin = 'https://www.yupptv.com';
       } else {
         referer = '$origin/';
       }
@@ -240,15 +254,11 @@ class _LiveTvPlayerScreenState extends State<LiveTvPlayerScreen> with WidgetsBin
       'User-Agent':
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
       'Accept': '*/*',
-      'Referer': referer,
-      'Origin': origin,
-      'Connection': 'keep-alive',
-      'Keep-Alive': 'timeout=300, max=5000',
-      'Range': 'bytes=0-',
-      'Cache-Control': 'no-cache',
+      if (referer.isNotEmpty) 'Referer': referer,
+      if (origin.isNotEmpty) 'Origin': origin,
     };
 
-    // HLS / M3U8 Direct Stream with Max Buffer & Keep-Alive Headers
+    // HLS / M3U8 Direct Stream with Standard Headers
     try {
       if (mounted) {
         setState(() => _statusMessage = "Pre-buffering live stream...");
@@ -349,14 +359,11 @@ class _LiveTvPlayerScreenState extends State<LiveTvPlayerScreen> with WidgetsBin
         return _initPlayer(forceVpn: forceVpn);
       }
 
-      // Report playback failure for 2-attempt dead URL removal rule
-      IptvService.reportPlaybackFailure(channel.streamUrl);
-
       if (mounted) {
         setState(() {
           _isInitializing = false;
           _errorMessage =
-              "Could not connect to this live stream.\n\nThe channel may be offline or geo-restricted.\n\n${e.toString().split('\n').first}";
+              "Could not connect to this live stream.\n\nThe channel may be temporarily offline.\n\n${e.toString().split('\n').first}";
         });
       }
     }

@@ -15,25 +15,25 @@ class RecentAddedScreen extends StatefulWidget {
 
 class _RecentAddedScreenState extends State<RecentAddedScreen> {
   String _searchQuery = '';
-  String _currentSortMode = 'random'; // 'random', 'recent', 'date_desc', 'date_asc', 'name_asc', 'name_desc', 'items_desc'
+  String _currentSortMode = 'recent'; // 'recent', 'random', 'date_desc', 'date_asc', 'name_asc', 'name_desc', 'items_desc'
   int _randomSeed = DateTime.now().millisecondsSinceEpoch;
   String _selectedFilter = 'All'; // 'All', 'Free', 'Paid'
 
   void _showSortFilterBottomSheet() {
     final sortOptions = [
       {
+        'id': 'recent',
+        'title': 'Recently Added (Default)',
+        'subtitle': 'Most recently created & added collections at top',
+        'icon': Icons.bolt_rounded,
+        'color': Colors.amber,
+      },
+      {
         'id': 'random',
-        'title': 'Random / Shuffle (Default)',
+        'title': 'Random / Shuffle',
         'subtitle': 'Mixed & randomized sequence',
         'icon': Icons.shuffle_rounded,
         'color': Colors.deepOrangeAccent,
-      },
-      {
-        'id': 'recent',
-        'title': 'Recent Added',
-        'subtitle': 'Most recently created collections at top',
-        'icon': Icons.bolt_rounded,
-        'color': Colors.amber,
       },
       {
         'id': 'date_desc',
@@ -423,15 +423,15 @@ class _RecentAddedScreenState extends State<RecentAddedScreen> {
                       height: 44,
                       width: 44,
                       decoration: BoxDecoration(
-                        color: (_currentSortMode != 'random' || _selectedFilter != 'All')
+                        color: (_currentSortMode != 'recent' || _selectedFilter != 'All')
                             ? Colors.amber.withValues(alpha: 0.2)
                             : AppColors.cardBg,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: (_currentSortMode != 'random' || _selectedFilter != 'All')
+                          color: (_currentSortMode != 'recent' || _selectedFilter != 'All')
                               ? Colors.amber
                               : AppColors.glassBorder,
-                          width: (_currentSortMode != 'random' || _selectedFilter != 'All')
+                          width: (_currentSortMode != 'recent' || _selectedFilter != 'All')
                               ? 1.5
                               : 1.0,
                         ),
@@ -441,12 +441,12 @@ class _RecentAddedScreenState extends State<RecentAddedScreen> {
                         children: [
                           Icon(
                             Icons.tune_rounded,
-                            color: (_currentSortMode != 'random' || _selectedFilter != 'All')
+                            color: (_currentSortMode != 'recent' || _selectedFilter != 'All')
                                 ? Colors.amber
                                 : AppColors.textSecondary,
                             size: 20,
                           ),
-                          if (_currentSortMode != 'random' || _selectedFilter != 'All')
+                          if (_currentSortMode != 'recent' || _selectedFilter != 'All')
                             Positioned(
                               top: 6,
                               right: 6,

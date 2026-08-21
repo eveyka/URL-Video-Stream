@@ -28,7 +28,9 @@ class BaseExtractor {
     return text
         .replaceAll('&amp;', '&')
         .replaceAll('&#39;', "'")
+        .replaceAll('&#x27;', "'")
         .replaceAll('&quot;', '"')
+        .replaceAll('&#34;', '"')
         .replaceAll('&lt;', '<')
         .replaceAll('&gt;', '>')
         .replaceAll('&nbsp;', ' ')
@@ -36,7 +38,21 @@ class BaseExtractor {
         .replaceAll('&apos;', "'")
         .replaceAll('&ndash;', '-')
         .replaceAll('&mdash;', '-')
+        .replaceAll('&#x2F;', '/')
         .trim();
+  }
+
+  static String? extractMetaContent(String html, String key) {
+    try {
+      final p1 = RegExp('<meta[^>]+(?:property|name)=[\\x22\\x27]$key[\\x22\\x27][^>]+content=[\\x22\\x27]([^\\x22\\x27]+)[\\x22\\x27]', caseSensitive: false, dotAll: true);
+      final m1 = p1.firstMatch(html);
+      if (m1 != null && m1.groupCount >= 1) return m1.group(1)?.trim();
+
+      final p2 = RegExp('<meta[^>]+content=[\\x22\\x27]([^\\x22\\x27]+)[\\x22\\x27][^>]+(?:property|name)=[\\x22\\x27]$key[\\x22\\x27]', caseSensitive: false, dotAll: true);
+      final m2 = p2.firstMatch(html);
+      if (m2 != null && m2.groupCount >= 1) return m2.group(1)?.trim();
+    } catch (_) {}
+    return null;
   }
 
   static String? extractTag(String html, String pattern) {
@@ -51,8 +67,6 @@ class BaseExtractor {
   }
 
   static String generateTitleFromUrl(Uri uri) {
-    final fullUrl = uri.toString();
-
     final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
     if (segments.isNotEmpty) {
       String rawSegment = segments.last;

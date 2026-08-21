@@ -1266,6 +1266,12 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
             : '$origin/';
       } else if (cleanUrl.contains('hdm2') || cleanUrl.contains('hdmovie2')) {
         referer = 'https://hdm2.ink/';
+      } else if (cleanUrl.contains('ok.ru') || cleanUrl.contains('okcdn.ru')) {
+        referer = 'https://ok.ru/';
+        origin = 'https://ok.ru';
+      } else if (cleanUrl.contains('molop.art') || cleanUrl.contains('streamembed')) {
+        referer = 'https://molop.art/';
+        origin = 'https://molop.art';
       }
     } catch (_) {}
 
@@ -1577,9 +1583,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
 
   bool _isWebPlayerUrl(String url) {
     final lower = url.toLowerCase();
-    return lower.contains('instagram.com') ||
-        lower.contains('instagr.am') ||
-        lower.contains('tiktok.com') ||
+    return lower.contains('tiktok.com') ||
         lower.contains('pinterest.com') ||
         lower.contains('pin.it') ||
         lower.contains('hanna427def.com') ||
@@ -1631,6 +1635,15 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       setState(() => _statusMessage = "Buffering direct stream...");
       final ok = await _tryPlay(originalUrl, startAtPosition: startPosition);
       if (!mounted) return;
+      if (ok) return;
+    }
+
+    // 2b. If cached extractedMp4Url is available and valid direct stream, play directly!
+    if (_currentLink.extractedMp4Url != null &&
+        _currentLink.extractedMp4Url!.isNotEmpty &&
+        !_currentLink.extractedMp4Url!.contains('/embed/') &&
+        isDirectMediaUrl(_currentLink.extractedMp4Url!)) {
+      final ok = await _tryPlay(_currentLink.extractedMp4Url!, startAtPosition: startPosition);
       if (ok) return;
     }
 
@@ -1759,7 +1772,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       'Connection': 'keep-alive',
     };
     final origUrl = _currentLink.originalUrl;
-    if (origUrl.isNotEmpty) {
+    final streamUrl = _currentLink.extractedMp4Url ?? '';
+    if (streamUrl.contains('ok.ru') || streamUrl.contains('okcdn.ru') || origUrl.contains('mkvfun')) {
+      headers['Referer'] = 'https://ok.ru/';
+      headers['Origin'] = 'https://ok.ru';
+    } else if (origUrl.isNotEmpty) {
       headers['Referer'] = origUrl;
       try {
         final uri = Uri.parse(origUrl);
@@ -3338,6 +3355,19 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
 
   Widget _buildPlayerViewport() {
     if (_isWebPlayer && _webViewController != null) {
+      final isInstagram = _currentLink.originalUrl.contains('instagram.com') ||
+          _currentLink.originalUrl.contains('instagr.am');
+      if (isInstagram) {
+        return Container(
+          color: Colors.black,
+          height: 380,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: WebViewWidget(controller: _webViewController!),
+          ),
+        );
+      }
+
       return Container(
         color: Colors.black,
         height: 230,
