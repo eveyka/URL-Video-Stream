@@ -1,7 +1,5 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/link_provider.dart';
@@ -22,18 +20,8 @@ import 'views/auth/app_lock_screen.dart';
 import 'widgets/in_app_mini_player_bar.dart';
 import 'utils/constants.dart';
 
-class _MyHttpOverrides extends HttpOverrides {
-  @override
-  HttpClient createHttpClient(SecurityContext? context) {
-    return super.createHttpClient(context)
-      ..badCertificateCallback =
-          (X509Certificate cert, String host, int port) => true;
-  }
-}
-
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  HttpOverrides.global = _MyHttpOverrides();
 
   // Boost image cache capacity for butter-smooth scrolling & instant rendering
   PaintingBinding.instance.imageCache.maximumSize = 300;
@@ -70,12 +58,6 @@ void main() async {
       systemNavigationBarIconBrightness: Brightness.light,
     ));
   } catch (_) {}
-
-  try {
-    await Firebase.initializeApp();
-  } catch (e) {
-    debugPrint("Firebase initialization note: $e");
-  }
 
   runApp(const LinkSaverApp());
 }
@@ -118,11 +100,14 @@ class LinkSaverApp extends StatelessWidget {
       ],
       child: Consumer<ThemeProvider>(
         builder: (context, themeProvider, _) {
+          themeProvider.applySystemUiOverlayStyle();
           return MaterialApp(
             navigatorKey: appNavigatorKey,
             title: 'LinkStream',
             debugShowCheckedModeBanner: false,
-            theme: themeProvider.themeData,
+            themeMode: themeProvider.themeMode,
+            theme: themeProvider.lightThemeData,
+            darkTheme: themeProvider.darkThemeData,
             scrollBehavior: const _AppScrollBehavior(),
             builder: (context, child) {
               return AppLockLifecycleWrapper(
@@ -171,7 +156,7 @@ class _AppLockLifecycleWrapperState extends State<AppLockLifecycleWrapper> with 
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final lockProvider = context.read<AppLockProvider>();
 
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden || state == AppLifecycleState.inactive) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
       if (!_isBackgrounded) {
         setState(() {
           _isBackgrounded = true;

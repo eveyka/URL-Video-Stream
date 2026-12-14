@@ -13,7 +13,7 @@ import '../../providers/wallet_provider.dart';
 import '../../providers/coupon_provider.dart';
 import '../../services/razorpay_service.dart';
 import '../../services/url_extractor_service.dart';
-import '../../services/firestore_service.dart';
+import '../../services/cloudflare_api_service.dart';
 import '../../services/playback_settings_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/content_filter_util.dart';
@@ -527,31 +527,26 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
         .toList();
 
     // 0ms instant display from in-memory cache
+    final cloudFuture = CloudflareApiService.instance.fetchAlbumLinks(_currentAlbum.id, recursive: true);
     _fetchLinksFuture = inMemoryLinks.isNotEmpty
         ? Future.value(inMemoryLinks)
-        : FirestoreService().getLinksForAlbum(_currentAlbum);
+        : cloudFuture.then((r) => r.links);
     _subAlbumsFuture = inMemorySubAlbums.isNotEmpty
         ? Future.value(inMemorySubAlbums)
-        : FirestoreService().fetchAllSubAlbumsRecursive(_currentAlbum);
+        : cloudFuture.then((r) => r.subAlbums);
 
     // Silently fetch and update fresh data in the background
-    FirestoreService().getLinksForAlbum(_currentAlbum).then((links) {
-      if (mounted && links.isNotEmpty) {
-        albumProvider.cacheAlbumLinks(_currentAlbum.id, links);
+    cloudFuture.then((res) {
+      if (mounted) {
+        if (res.links.isNotEmpty) {
+          albumProvider.cacheAlbumLinks(_currentAlbum.id, res.links);
+        }
         setState(() {
-          _fetchLinksFuture = Future.value(links);
+          if (res.links.isNotEmpty) _fetchLinksFuture = Future.value(res.links);
+          if (res.subAlbums.isNotEmpty) _subAlbumsFuture = Future.value(res.subAlbums);
         });
       }
-      return links;
-    });
-
-    FirestoreService().fetchAllSubAlbumsRecursive(_currentAlbum).then((subs) {
-      if (mounted && subs.isNotEmpty) {
-        setState(() {
-          _subAlbumsFuture = Future.value(subs);
-        });
-      }
-      return subs;
+      return res;
     });
   }
 
@@ -584,14 +579,15 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
   void _refreshAlbumData() {
     if (!mounted) return;
     final updated = context.read<AlbumProvider>().getAlbumById(_currentAlbum.id);
+    final cloudFuture = CloudflareApiService.instance.fetchAlbumLinks(_currentAlbum.id, recursive: true);
     setState(() {
       if (updated != null) _currentAlbum = updated;
-      _subAlbumsFuture = FirestoreService().fetchAllSubAlbumsRecursive(_currentAlbum);
-      _fetchLinksFuture = FirestoreService().getLinksForAlbum(_currentAlbum).then((links) {
-        if (mounted && links.isNotEmpty) {
-          context.read<AlbumProvider>().cacheAlbumLinks(_currentAlbum.id, links);
+      _subAlbumsFuture = cloudFuture.then((r) => r.subAlbums);
+      _fetchLinksFuture = cloudFuture.then((res) {
+        if (mounted && res.links.isNotEmpty) {
+          context.read<AlbumProvider>().cacheAlbumLinks(_currentAlbum.id, res.links);
         }
-        return links;
+        return res.links;
       });
     });
   }
@@ -1492,7 +1488,6 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                             ? null
                             : () async {
                                 final user = context.read<AuthProvider>().userModel;
-                                final messenger = ScaffoldMessenger.of(context);
                                 final navigator = Navigator.of(ctx);
 
                                 if (selectedPaymentMethod == 'wallet') {
@@ -1506,29 +1501,33 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                                     return;
                                   }
                                   setModalState(() => isProcessing = true);
-                                  final ok = await walletProvider.purchaseAlbumWithWallet(
+                                  final purchasedAlbum = await walletProvider.purchaseAlbumWithWallet(
                                     targetAlbum,
                                     user.uid,
                                     user.displayName,
                                     selectedPrice: currentPrice,
                                     selectedPlanKey: selectedPlanKey,
+                                    couponCode: appliedCoupon?.code,
                                   );
-                                  if (ok && mounted) {
-                                    if (appliedCoupon != null) {
-                                      await couponProvider.incrementCouponUses(appliedCoupon!.code);
-                                    }
+                                  if (purchasedAlbum != null && mounted) {
+                                    context.read<AlbumProvider>().markAlbumPurchasedLocally(purchasedAlbum);
                                     navigator.pop();
                                     setState(() {
-                                      _currentAlbum = _currentAlbum.copyWith(
-                                        purchasedUserIds: [..._currentAlbum.purchasedUserIds, user.uid],
-                                      );
+                                      _currentAlbum = purchasedAlbum;
                                     });
-                                    messenger.showSnackBar(
-                                      SnackBar(
-                                        content: Text("🎉 Album unlocked & added to your collection!"),
-                                        backgroundColor: AppColors.primary,
-                                        behavior: SnackBarBehavior.floating,
-                                      ),
+                                    InAppNotification.show(
+                                      context,
+                                      title: "Album Unlocked! 🎉",
+                                      message: "Album unlocked & added to your collection!",
+                                      type: NotificationType.success,
+                                    );
+                                  } else if (mounted) {
+                                    setModalState(() => isProcessing = false);
+                                    InAppNotification.show(
+                                      context,
+                                      title: "Purchase Failed",
+                                      message: "Unable to complete purchase. Please try again.",
+                                      type: NotificationType.error,
                                     );
                                   }
                                 } else {
@@ -1553,28 +1552,36 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
 
                                   if (checkoutResult.success && mounted) {
                                     setModalState(() => isProcessing = true);
-                                    final ok = await walletProvider.purchaseAlbumWithRazorpay(
+                                    final purchasedAlbum = await walletProvider.purchaseAlbumWithRazorpay(
                                       targetAlbum,
                                       user.uid,
                                       user.displayName,
+                                      orderId: checkoutResult.orderId ?? '',
+                                      paymentId: checkoutResult.paymentId ?? '',
+                                      signature: checkoutResult.signature ?? '',
                                       selectedPrice: currentPrice,
                                       selectedPlanKey: selectedPlanKey,
+                                      couponCode: appliedCoupon?.code,
                                     );
-                                    if (ok && mounted) {
-                                      if (appliedCoupon != null) {
-                                        await couponProvider.incrementCouponUses(appliedCoupon!.code);
-                                      }
+                                    if (purchasedAlbum != null && mounted) {
+                                      context.read<AlbumProvider>().markAlbumPurchasedLocally(purchasedAlbum);
                                       navigator.pop();
                                       setState(() {
-                                        _currentAlbum = _currentAlbum.copyWith(
-                                          purchasedUserIds: [..._currentAlbum.purchasedUserIds, user.uid],
-                                        );
+                                        _currentAlbum = purchasedAlbum;
                                       });
                                       InAppNotification.show(
                                         context,
                                         title: "Payment Successful! 🎉",
                                         message: "Album unlocked successfully!",
                                         type: NotificationType.success,
+                                      );
+                                    } else if (mounted) {
+                                      setModalState(() => isProcessing = false);
+                                      InAppNotification.show(
+                                        context,
+                                        title: "Verification Failed",
+                                        message: "Server could not verify payment signature.",
+                                        type: NotificationType.error,
                                       );
                                     }
                                   } else if (!checkoutResult.success && checkoutResult.message != "Payment cancelled by user." && mounted) {

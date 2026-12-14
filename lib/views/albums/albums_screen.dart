@@ -7,7 +7,7 @@ import '../../providers/album_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/link_provider.dart';
 import '../../providers/theme_provider.dart';
-import '../../services/firestore_service.dart';
+import '../../services/cloudflare_api_service.dart';
 import '../../utils/constants.dart';
 import '../../utils/content_filter_util.dart';
 import '../../widgets/album_card.dart';
@@ -29,21 +29,24 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
   String _currentSortMode = 'random'; // 'random', 'admin', 'date_desc', 'date_asc', 'name_asc', 'name_desc', 'items_desc'
   int _randomSeed = DateTime.now().millisecondsSinceEpoch;
 
-  final FirestoreService _firestoreService = FirestoreService();
+  final CloudflareApiService _api = CloudflareApiService.instance;
   List<String> _pinnedFeedIds = [];
-  StreamSubscription<List<String>>? _pinnedSub;
 
   @override
   void initState() {
     super.initState();
-    _pinnedSub = _firestoreService.getPinnedPublicFeedItemIdsStream().listen((ids) {
+    _loadPinnedIds();
+  }
+
+  Future<void> _loadPinnedIds() async {
+    try {
+      final ids = await _api.fetchPinnedIds();
       if (mounted) setState(() => _pinnedFeedIds = ids);
-    });
+    } catch (_) {}
   }
 
   @override
   void dispose() {
-    _pinnedSub?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -632,8 +635,11 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
                               onTogglePublicPin: (isAdmin && album.isPublic)
                                   ? () async {
                                       try {
-                                        await _firestoreService.togglePinPublicFeedItem(album.id);
-                                        final isNowPinned = !_pinnedFeedIds.contains(album.id);
+                                        final updatedPins = await _api.togglePinItem(album.id);
+                                        final isNowPinned = updatedPins.contains(album.id);
+                                        if (mounted) {
+                                          setState(() => _pinnedFeedIds = updatedPins);
+                                        }
                                         if (context.mounted) {
                                           InAppNotification.show(
                                             context,

@@ -5,12 +5,13 @@ import '../providers/link_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/album_provider.dart';
 import '../providers/theme_provider.dart';
-import '../services/firestore_service.dart';
+import '../services/cloudflare_api_service.dart';
 import '../utils/constants.dart';
 import '../utils/content_filter_util.dart';
 import '../views/albums/album_detail_screen.dart';
 import '../views/profile/public_profile_screen.dart';
 import 'fast_network_image.dart';
+import 'in_app_notification.dart';
 import 'create_album_dialog.dart';
 import 'delete_album_dialog.dart';
 import 'reorder_album_items_sheet.dart';
@@ -94,15 +95,16 @@ class _AlbumCardState extends State<AlbumCard> {
       return;
     }
 
-    _fetchCoverFromFirestore();
+    _fetchCoverFromCloud();
   }
 
-  Future<void> _fetchCoverFromFirestore() async {
+  Future<void> _fetchCoverFromCloud() async {
     if (_isFetching) return;
     _isFetching = true;
 
     try {
-      final links = await FirestoreService().getLinksForAlbum(widget.album);
+      final res = await CloudflareApiService.instance.fetchAlbumLinks(widget.album.id);
+      final links = res.links;
       if (links.isNotEmpty) {
         if (mounted) {
           context.read<AlbumProvider>().cacheAlbumLinks(widget.album.id, links);
@@ -115,10 +117,13 @@ class _AlbumCardState extends State<AlbumCard> {
               setState(() {
                 _fetchedCover = foundThumb;
               });
+              // Persist resolved cover only if current user owns the album
+              final uid = context.read<AuthProvider>().userModel.uid;
+              if (uid.isNotEmpty && widget.album.userId == uid) {
+                final updatedAlbum = widget.album.copyWith(coverUrl: foundThumb);
+                CloudflareApiService.instance.updateAlbum(updatedAlbum).catchError((_) => updatedAlbum);
+              }
             }
-            // Persist resolved cover to Firestore so subsequent loads are instant
-            final updatedAlbum = widget.album.copyWith(coverUrl: foundThumb);
-            FirestoreService().updateAlbum(updatedAlbum);
             break;
           }
         }
@@ -893,7 +898,7 @@ class _AlbumCardState extends State<AlbumCard> {
   }
 
   Widget _priceBadge(BuildContext context, {bool compact = false}) {
-    final currentUserId = context.watch<AuthProvider>().userModel.uid;
+    final currentUserId = context.select<AuthProvider, String>((a) => a.userModel.uid);
     final isPurchased = widget.album.purchasedUserIds.contains(currentUserId);
     final isOwner = widget.album.userId == currentUserId;
 
@@ -1128,17 +1133,13 @@ class _AlbumCardState extends State<AlbumCard> {
       onTap: () {
         if (currentUserId.isEmpty) return;
         context.read<AlbumProvider>().toggleBookmarkAlbum(currentUserId, widget.album);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              isBookmarked
-                  ? "Removed from Bookmarked Albums"
-                  : "Saved to Bookmarked Albums!",
-            ),
-            backgroundColor: isBookmarked ? AppColors.textMuted : AppColors.primary,
-            behavior: SnackBarBehavior.floating,
-            duration: const Duration(seconds: 2),
-          ),
+        InAppNotification.show(
+          context,
+          title: isBookmarked ? "Bookmark Removed" : "Album Saved",
+          message: isBookmarked
+              ? "Removed from Bookmarked Albums"
+              : "Saved to Bookmarked Albums!",
+          type: isBookmarked ? NotificationType.info : NotificationType.success,
         );
       },
       child: Container(
@@ -1307,7 +1308,8 @@ class _AlbumCardState extends State<AlbumCard> {
                         .where((a) => a.parentAlbumId == widget.album.id || widget.album.subAlbumIds.contains(a.id))
                         .toList();
 
-                    final albumLinks = await FirestoreService().getLinksForAlbum(widget.album);
+                    final res = await CloudflareApiService.instance.fetchAlbumLinks(widget.album.id);
+                    final albumLinks = res.links;
 
                     if (context.mounted) {
                       ReorderAlbumItemsSheet.show(

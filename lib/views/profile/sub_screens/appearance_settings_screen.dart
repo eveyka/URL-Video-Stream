@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/theme_provider.dart';
+import '../../../widgets/in_app_notification.dart';
 
 class AppearanceSettingsScreen extends StatelessWidget {
   const AppearanceSettingsScreen({super.key});
@@ -144,14 +145,12 @@ class AppearanceSettingsScreen extends StatelessWidget {
                     ),
                     onTap: () {
                       context.read<ThemeProvider>().setThemeIndex(index);
-                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text("Applied '${theme.name}' theme"),
-                          duration: const Duration(seconds: 1),
-                          behavior: SnackBarBehavior.floating,
-                          backgroundColor: currentPrimaryLight,
-                        ),
+                      InAppNotification.show(
+                        context,
+                        title: "Theme Applied",
+                        message: "Applied '${theme.name}' theme",
+                        type: NotificationType.success,
+                        duration: const Duration(seconds: 2),
                       );
                     },
                   ),
@@ -182,14 +181,12 @@ class AppearanceSettingsScreen extends StatelessWidget {
                 return GestureDetector(
                   onTap: () {
                     context.read<ThemeProvider>().setColorIndex(index);
-                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text("Accent color set to '${item.name}'"),
-                        duration: const Duration(seconds: 1),
-                        behavior: SnackBarBehavior.floating,
-                        backgroundColor: color,
-                      ),
+                    InAppNotification.show(
+                      context,
+                      title: "Accent Updated",
+                      message: "Accent color set to '${item.name}'",
+                      type: NotificationType.success,
+                      duration: const Duration(seconds: 2),
                     );
                   },
                   child: Column(

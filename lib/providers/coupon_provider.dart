@@ -1,10 +1,10 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../models/album_model.dart';
 import '../models/coupon_model.dart';
+import '../services/cloudflare_api_service.dart';
 
 class CouponProvider extends ChangeNotifier {
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  final CloudflareApiService _api = CloudflareApiService.instance;
 
   List<CouponModel> _userCoupons = [];
   List<CouponModel> _adminCoupons = [];
@@ -14,33 +14,25 @@ class CouponProvider extends ChangeNotifier {
   List<CouponModel> get adminCoupons => _adminCoupons;
   bool get isLoading => _isLoading;
 
-  /// Listen to current user's generated coupons
-  void listenToUserCoupons(String userId) {
+  /// Load current user's generated coupons from Cloudflare D1
+  Future<void> loadUserCoupons(String userId) async {
     if (userId.isEmpty) return;
-    _db
-        .collection('coupons')
-        .where('createdByUserId', isEqualTo: userId)
-        .snapshots()
-        .listen((query) {
-      _userCoupons = query.docs
-          .map((doc) => CouponModel.fromMap(doc.data(), doc.id))
-          .toList();
+    try {
+      _userCoupons = await _api.fetchMyCoupons();
       notifyListeners();
-    });
+    } catch (e) {
+      debugPrint('CouponProvider.loadUserCoupons error: $e');
+    }
   }
 
-  /// Listen to Admin Global Coupons
-  void listenToAdminCoupons() {
-    _db
-        .collection('coupons')
-        .where('isAdminGlobal', isEqualTo: true)
-        .snapshots()
-        .listen((query) {
-      _adminCoupons = query.docs
-          .map((doc) => CouponModel.fromMap(doc.data(), doc.id))
-          .toList();
+  /// Load Admin Global Coupons (Admin-only endpoint)
+  Future<void> loadAdminCoupons() async {
+    try {
+      _adminCoupons = await _api.fetchAdminCoupons();
       notifyListeners();
-    });
+    } catch (e) {
+      debugPrint('CouponProvider.loadAdminCoupons error: $e');
+    }
   }
 
   /// Create a new Coupon (Validates code format: US... for User, AM... for Admin)
@@ -61,19 +53,6 @@ class CouponProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // Check if code already exists
-      final existing = await _db
-          .collection('coupons')
-          .where('code', isEqualTo: codeUpper)
-          .get();
-
-      if (existing.docs.isNotEmpty) {
-        _isLoading = false;
-        notifyListeners();
-        return "Coupon code '$codeUpper' already exists!";
-      }
-
-      final docRef = _db.collection('coupons').doc(codeUpper);
       final finalCoupon = CouponModel(
         id: codeUpper,
         code: codeUpper,
@@ -88,20 +67,25 @@ class CouponProvider extends ChangeNotifier {
         isActive: true,
       );
 
-      await docRef.set(finalCoupon.toMap());
+      final created = await _api.createCoupon(finalCoupon);
+      if (isAdmin) {
+        _adminCoupons.insert(0, created);
+      } else {
+        _userCoupons.insert(0, created);
+      }
 
       _isLoading = false;
       notifyListeners();
-      return null; // Success!
+      return null;
     } catch (e) {
       debugPrint("createCoupon Error: $e");
       _isLoading = false;
       notifyListeners();
-      return "Failed to create coupon: $e";
+      return e.toString();
     }
   }
 
-  /// Validate & Apply Coupon code for an Album Purchase
+  /// Validate Coupon code for an Album Purchase via server
   Future<({CouponModel? coupon, String? error})> validateCoupon({
     required String code,
     required AlbumModel album,
@@ -112,60 +96,13 @@ class CouponProvider extends ChangeNotifier {
     }
 
     try {
-      final doc = await _db.collection('coupons').doc(cleanCode).get();
-      if (!doc.exists || doc.data() == null) {
-        return (coupon: null, error: "Invalid coupon code '$cleanCode'");
-      }
-
-      final coupon = CouponModel.fromMap(doc.data()!, doc.id);
-
-      if (!coupon.isActive) {
-        return (coupon: null, error: "This coupon is currently inactive.");
-      }
-
-      if (coupon.usedCount >= coupon.maxUses) {
-        return (coupon: null, error: "Coupon usage limit reached.");
-      }
-
-      if (coupon.expiryDate != null &&
-          DateTime.now().isAfter(coupon.expiryDate!)) {
-        return (coupon: null, error: "This coupon has expired.");
-      }
-
-      // Check User coupon (US...) vs Admin coupon (AM...) rule
-      if (cleanCode.startsWith('US')) {
-        if (coupon.createdByUserId != album.userId) {
-          return (
-            coupon: null,
-            error:
-                "User coupon '$cleanCode' is only valid for albums created by ${coupon.createdByUserName}."
-          );
-        }
-      }
-
-      if (!coupon.isValidForAlbum(album)) {
-        return (
-          coupon: null,
-          error: "Coupon is not applicable to this album."
-        );
-      }
-
+      final coupon = await _api.validateCoupon(
+        code: cleanCode,
+        albumId: album.id,
+      );
       return (coupon: coupon, error: null);
     } catch (e) {
-      debugPrint("validateCoupon Error: $e");
-      return (coupon: null, error: "Error checking coupon code.");
-    }
-  }
-
-  /// Increment coupon usage count after successful purchase
-  Future<void> incrementCouponUses(String couponCode) async {
-    try {
-      final docRef = _db.collection('coupons').doc(couponCode.toUpperCase());
-      await docRef.update({
-        'usedCount': FieldValue.increment(1),
-      });
-    } catch (e) {
-      debugPrint("incrementCouponUses Error: $e");
+      return (coupon: null, error: e.toString());
     }
   }
 }

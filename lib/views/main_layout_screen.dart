@@ -20,6 +20,7 @@ import '../providers/app_lock_provider.dart';
 import '../providers/in_app_mini_player_provider.dart';
 import '../models/link_model.dart';
 import '../services/url_extractor_service.dart';
+import '../widgets/in_app_notification.dart';
 import 'player/video_player_screen.dart';
 import 'player/play_by_url_screen.dart';
 
@@ -57,12 +58,15 @@ class _MainLayoutScreenState extends State<MainLayoutScreen> {
       const ProfileScreen(),
     ];
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final user = context.read<AuthProvider>().userModel;
-      context.read<LinkProvider>().listenToFirestoreStreams(user.uid);
-      context.read<AlbumProvider>().listenToAlbumStreams(user.uid);
-      context.read<WalletProvider>().listenToWallet(user.uid);
-      context.read<CouponProvider>().listenToUserCoupons(user.uid);
-      context.read<CouponProvider>().listenToAdminCoupons();
+      final authProvider = context.read<AuthProvider>();
+      final user = authProvider.userModel;
+      context.read<LinkProvider>().loadLinks(user.uid);
+      context.read<AlbumProvider>().loadAlbums(user.uid);
+      context.read<WalletProvider>().loadWallet(user.uid);
+      context.read<CouponProvider>().loadUserCoupons(user.uid);
+      if (authProvider.isAdmin) {
+        context.read<CouponProvider>().loadAdminCoupons();
+      }
       _initSharingListener();
     });
   }
@@ -104,105 +108,94 @@ class _MainLayoutScreenState extends State<MainLayoutScreen> {
     return match?.group(0);
   }
 
-  void _handleSharedText(String text, String userId) {
+  Future<void> _handleSharedText(String text, String userId) async {
     final cleanUrl = _extractUrl(text);
-    if (cleanUrl == null) return;
+    if (cleanUrl == null || !mounted) return;
 
-    // 1. Play instantly
-    final tempLink = LinkModel(
-      id: 'temp_${DateTime.now().millisecondsSinceEpoch}',
-      userId: userId,
-      title: "Shared Playback",
-      originalUrl: cleanUrl,
-      isPublic: false,
-      createdAt: DateTime.now(),
-    );
-
-    Navigator.push(
-      context,
-      VideoPlayerScreen.route(link: tempLink),
-    );
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text("Playing shared video... Saving privately to your library."),
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-        duration: Duration(seconds: 4),
-      ),
-    );
-
-    // 2. Save privately in background
-    _saveSharedLinkPrivately(cleanUrl, userId);
-  }
-
-  Future<void> _saveSharedLinkPrivately(String url, String userId) async {
-    final authProvider = context.read<AuthProvider>();
     final linkProvider = context.read<LinkProvider>();
+    final authProvider = context.read<AuthProvider>();
 
-    if (linkProvider.isUrlAlreadySaved(url)) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Already saved in your library!"),
-            backgroundColor: AppColors.warningYellow,
-            behavior: SnackBarBehavior.floating,
-            duration: Duration(seconds: 3),
-          ),
-        );
-      }
+    // Reuse already-saved link if present (avoids duplicate extraction)
+    final existing = linkProvider.getExistingLink(cleanUrl);
+    if (existing != null) {
+      InAppNotification.show(
+        context,
+        title: "Opening Saved Video",
+        message: "Already in your library — launching player.",
+        type: NotificationType.info,
+      );
+      Navigator.push(context, VideoPlayerScreen.route(link: existing));
       return;
     }
 
-    final userName = authProvider.userModel.displayName;
-    final userAvatar = authProvider.userModel.photoUrl;
+    InAppNotification.show(
+      context,
+      title: "Preparing Shared Video ⚡",
+      message: "Extracting stream & saving privately to your library...",
+      type: NotificationType.info,
+    );
 
+    // Single deduplicated extraction for both player & private save
+    LinkModel linkToPlay;
     try {
-      final result = await UrlExtractorService.extractMediaUrl(url);
-
+      final result = await UrlExtractorService.extractMediaUrl(cleanUrl);
       final title = (result.title != null && result.title!.isNotEmpty)
           ? result.title!
           : "Shared Video Link";
-
       final thumbnailUrl =
           (result.thumbnailUrl != null && result.thumbnailUrl!.isNotEmpty)
               ? result.thumbnailUrl!
               : "";
-
       final extractedUrl = (result.extractedMp4Url != null &&
               UrlExtractorService.shouldSaveExtractedUrl(result.extractedMp4Url!))
           ? result.extractedMp4Url
           : null;
 
-      final finalLink = LinkModel(
+      linkToPlay = LinkModel(
         id: 'share_${DateTime.now().millisecondsSinceEpoch}',
         userId: userId,
-        userName: userName,
-        userAvatar: userAvatar,
+        userName: authProvider.userModel.displayName,
+        userAvatar: authProvider.userModel.photoUrl,
         title: title,
         description: "Shared via LinkStream Play share sheet.",
-        originalUrl: url,
+        originalUrl: cleanUrl,
         extractedMp4Url: extractedUrl,
         thumbnailUrl: thumbnailUrl,
-        category: "Other",
-        isPublic: false, // Force Private
+        category: (result.category != null && result.category!.isNotEmpty)
+            ? result.category!
+            : "Other",
+        isPublic: false,
+        duration: result.duration,
+        videoUploadDate: result.videoUploadDate,
         createdAt: DateTime.now(),
       );
 
-      final success = await linkProvider.addLink(finalLink);
-
-      if (success && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Saved privately to library: $title"),
-            backgroundColor: AppColors.success,
-            behavior: SnackBarBehavior.floating,
-            duration: const Duration(seconds: 3),
-          ),
+      final saved = await linkProvider.addLink(linkToPlay);
+      if (saved && mounted) {
+        InAppNotification.show(
+          context,
+          title: "Saved Privately",
+          message: "Saved to library: $title",
+          type: NotificationType.success,
         );
       }
     } catch (e) {
-      debugPrint("Error saving shared link: $e");
+      debugPrint("Error extracting shared link: $e");
+      linkToPlay = LinkModel(
+        id: 'temp_${DateTime.now().millisecondsSinceEpoch}',
+        userId: userId,
+        title: "Shared Playback",
+        originalUrl: cleanUrl,
+        isPublic: false,
+        createdAt: DateTime.now(),
+      );
+    }
+
+    if (mounted) {
+      Navigator.push(
+        context,
+        VideoPlayerScreen.route(link: linkToPlay),
+      );
     }
   }
 
@@ -228,12 +221,11 @@ class _MainLayoutScreenState extends State<MainLayoutScreen> {
         if (_lastBackPressTime == null ||
             now.difference(_lastBackPressTime!) > const Duration(seconds: 2)) {
           _lastBackPressTime = now;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text("Press back again to exit"),
-              duration: Duration(seconds: 2),
-              behavior: SnackBarBehavior.floating,
-            ),
+          InAppNotification.show(
+            context,
+            message: "Press back again to exit",
+            type: NotificationType.info,
+            duration: const Duration(seconds: 2),
           );
           return;
         }

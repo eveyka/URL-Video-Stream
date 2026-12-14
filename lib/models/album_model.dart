@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'link_model.dart';
 
 class AlbumCountResult {
@@ -334,7 +333,7 @@ class AlbumModel {
       'title': title,
       'description': description,
       'isPublic': isPublic,
-      'createdAt': Timestamp.fromDate(createdAt),
+      'createdAt': createdAt.toIso8601String(),
       'coverUrl': coverUrl,
       'linkIds': linkIds,
       'isPaid': isPaid,
@@ -362,14 +361,12 @@ class AlbumModel {
   }
 
   factory AlbumModel.fromMap(Map<String, dynamic> map, String docId) {
-    DateTime parsedDate;
-    if (map['createdAt'] is Timestamp) {
-      parsedDate = (map['createdAt'] as Timestamp).toDate();
-    } else if (map['createdAt'] is String) {
-      parsedDate = DateTime.tryParse(map['createdAt']) ?? DateTime.now();
-    } else {
-      parsedDate = DateTime.now();
-    }
+    final DateTime parsedDate =
+        map['createdAt'] is String
+            ? (DateTime.tryParse(map['createdAt'] as String) ?? DateTime.now())
+            : (map['createdAt'] is int
+                ? DateTime.fromMillisecondsSinceEpoch(map['createdAt'] as int)
+                : DateTime.now());
 
     final rawLinkIds = map['linkIds'];
     List<String> parsedLinkIds = [];

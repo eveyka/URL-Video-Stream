@@ -4,7 +4,7 @@ import '../../models/album_model.dart';
 import '../../models/link_model.dart';
 import '../../providers/album_provider.dart';
 import '../../providers/theme_provider.dart';
-import '../../services/firestore_service.dart';
+import '../../services/cloudflare_api_service.dart';
 import '../../utils/constants.dart';
 import '../../widgets/album_card.dart';
 import '../../widgets/link_card.dart';
@@ -46,7 +46,14 @@ class PublicProfileScreen extends StatefulWidget {
 
 class _PublicProfileScreenState extends State<PublicProfileScreen> {
   int _selectedTab = 0; // 0: Collections, 1: All Media, 2: Videos, 3: Photos
-  final FirestoreService _firestoreService = FirestoreService();
+  late Future<List<LinkModel>> _publicLinksFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _publicLinksFuture = CloudflareApiService.instance
+        .fetchLinks(scope: 'user_public', userId: widget.userId, limit: 100);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -83,8 +90,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
         ),
         centerTitle: true,
       ),
-      body: StreamBuilder<List<LinkModel>>(
-        stream: _firestoreService.getUserUploadedLinksStream(widget.userId),
+      body: FutureBuilder<List<LinkModel>>(
+        future: _publicLinksFuture,
         builder: (context, snapshot) {
           final List<LinkModel> uploadedLinks = snapshot.data ?? [];
           final Map<String, LinkModel> linkMap = {};

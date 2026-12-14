@@ -6,32 +6,30 @@ import '../models/existing_video_match.dart';
 import '../models/link_model.dart';
 import '../providers/album_provider.dart';
 import '../providers/link_provider.dart';
-import 'firestore_service.dart';
+import 'cloudflare_api_service.dart';
 
 class DuplicateDetectorService {
-  static final FirestoreService _firestoreService = FirestoreService();
+  static final CloudflareApiService _api = CloudflareApiService.instance;
 
   /// Normalize any video URL into a canonical comparison key.
-  /// Handles YouTube (watch, shorts, embed, youtu.be), Pornhub (viewkey), XVideos (ID),
-  /// Dailymotion, Vimeo, IndianSexStories, and strips tracking/referral parameters.
   static String normalizeUrl(String rawUrl) {
     if (rawUrl.trim().isEmpty) return '';
     try {
       String clean = rawUrl.trim();
 
-      // Extract raw link if contained in string
-      final urlMatch = RegExp(r'https?://[^\s]+', caseSensitive: false).firstMatch(clean);
+      final urlMatch =
+          RegExp(r'https?://[^\s]+', caseSensitive: false).firstMatch(clean);
       if (urlMatch != null) {
         clean = urlMatch.group(0)!;
       }
 
-      clean = clean.split('#').first.replaceAll(RegExp(r'/+$'), '').toLowerCase();
+      clean =
+          clean.split('#').first.replaceAll(RegExp(r'/+$'), '').toLowerCase();
 
       final uri = Uri.parse(clean);
       final host = uri.host.replaceFirst(RegExp(r'^(?:www\.|m\.)'), '');
       String path = uri.path.replaceAll(RegExp(r'/+$'), '');
 
-      // 1. YouTube normalization
       if (host.contains('youtube') || host.contains('youtu.be')) {
         final ytId = YoutubePlayer.convertUrlToId(rawUrl);
         if (ytId != null && ytId.isNotEmpty) {
@@ -41,7 +39,9 @@ class DuplicateDetectorService {
         if (v != null && v.isNotEmpty) {
           return 'yt_$v';
         }
-        final shortsMatch = RegExp(r'/(?:shorts|embed|v|live)/([a-zA-Z0-9_-]+)').firstMatch(path);
+        final shortsMatch =
+            RegExp(r'/(?:shorts|embed|v|live)/([a-zA-Z0-9_-]+)')
+                .firstMatch(path);
         if (shortsMatch != null) {
           return 'yt_${shortsMatch.group(1)}';
         }
@@ -51,7 +51,6 @@ class DuplicateDetectorService {
         }
       }
 
-      // 2. Pornhub normalization
       if (host.contains('pornhub')) {
         final vk = uri.queryParameters['viewkey'];
         if (vk != null && vk.isNotEmpty) {
@@ -59,13 +58,11 @@ class DuplicateDetectorService {
         }
       }
 
-      // 3. XVideos normalization
       if (host.contains('xvideos')) {
         final xvMatch = RegExp(r'video(\d+)').firstMatch(path);
         if (xvMatch != null) return 'xv_${xvMatch.group(1)}';
       }
 
-      // 4. Dailymotion normalization
       if (host.contains('dailymotion') || host.contains('dai.ly')) {
         if (host.contains('dai.ly')) {
           final id = path.replaceFirst('/', '');
@@ -75,20 +72,17 @@ class DuplicateDetectorService {
         if (dmMatch != null) return 'dm_${dmMatch.group(1)}';
       }
 
-      // 5. Vimeo normalization
       if (host.contains('vimeo')) {
         final vimMatch = RegExp(r'/(\d+)').firstMatch(path);
         if (vimMatch != null) return 'vimeo_${vimMatch.group(1)}';
       }
 
-      // 6. IndianSexStories normalization
       if (host.contains('indiansexstories')) {
         final segments = path.split('/').where((s) => s.isNotEmpty).toList();
         final slug = segments.isNotEmpty ? segments.last : path;
         return 'iss_$slug';
       }
 
-      // 7. Generic URL normalization: strip common dynamic tracking parameters
       final allowedParams = <String, String>{};
       uri.queryParameters.forEach((key, value) {
         final kLower = key.toLowerCase();
@@ -108,7 +102,8 @@ class DuplicateDetectorService {
 
       final sortedQuery = allowedParams.entries.toList()
         ..sort((a, b) => a.key.compareTo(b.key));
-      final queryString = sortedQuery.map((e) => '${e.key}=${e.value}').join('&');
+      final queryString =
+          sortedQuery.map((e) => '${e.key}=${e.value}').join('&');
 
       return '$host$path${queryString.isNotEmpty ? '?$queryString' : ''}';
     } catch (_) {
@@ -117,14 +112,13 @@ class DuplicateDetectorService {
   }
 
   /// Deep duplicate analysis: Searches across in-memory links, all albums/folders,
-  /// and Firestore to see if this video already exists.
-  /// If found, resolves the complete folder breadcrumb hierarchy.
+  /// and Cloudflare D1 to see if this video already exists.
   static Future<ExistingVideoMatch?> detectDuplicate(
     BuildContext context,
     String rawUrl, {
     String? mp4Url,
     List<LinkModel>? extraLinks,
-    bool checkRemoteFirestore = true,
+    bool checkRemote = true,
   }) async {
     final cleanInputUrl = normalizeUrl(rawUrl);
     final cleanInputMp4 = mp4Url != null ? normalizeUrl(mp4Url) : '';
@@ -141,7 +135,10 @@ class DuplicateDetectorService {
       if (cleanInputUrl.isNotEmpty) {
         if (orig == cleanInputUrl) return true;
         if (mp4.isNotEmpty && mp4 == cleanInputUrl) return true;
-        if (link.originalUrl.trim().toLowerCase() == rawUrl.trim().toLowerCase()) return true;
+        if (link.originalUrl.trim().toLowerCase() ==
+            rawUrl.trim().toLowerCase()) {
+          return true;
+        }
       }
       if (cleanInputMp4.isNotEmpty) {
         if (mp4 == cleanInputMp4) return true;
@@ -152,7 +149,6 @@ class DuplicateDetectorService {
 
     LinkModel? foundLink;
 
-    // 1. Check extra links provided (e.g. current dialog links)
     if (extraLinks != null) {
       for (final l in extraLinks) {
         if (matches(l)) {
@@ -162,7 +158,6 @@ class DuplicateDetectorService {
       }
     }
 
-    // 2. Check all LinkProvider streams (public, uploaded, saved, history)
     if (foundLink == null) {
       for (final l in linkProvider.allRawLinks) {
         if (matches(l)) {
@@ -172,7 +167,6 @@ class DuplicateDetectorService {
       }
     }
 
-    // 3. Check all cached album links in AlbumProvider
     if (foundLink == null) {
       for (final album in albumProvider.accessibleAlbums) {
         final cachedLinks = albumProvider.getCachedLinks(album.id);
@@ -188,16 +182,13 @@ class DuplicateDetectorService {
       }
     }
 
-    // 4. Remote Firestore query fallback if not found in memory
-    if (foundLink == null && checkRemoteFirestore) {
+    if (foundLink == null && checkRemote) {
       try {
-        final remoteMatches = await _firestoreService.findLinksByUrl(rawUrl);
-        if (remoteMatches.isNotEmpty) {
-          for (final l in remoteMatches) {
-            if (matches(l)) {
-              foundLink = l;
-              break;
-            }
+        final remoteMatches = await _api.fetchLinks(url: rawUrl.trim());
+        for (final l in remoteMatches) {
+          if (matches(l)) {
+            foundLink = l;
+            break;
           }
         }
       } catch (_) {}
@@ -205,15 +196,12 @@ class DuplicateDetectorService {
 
     if (foundLink == null) return null;
 
-    // ── Folder / Subfolder Hierarchy Resolution ──
     AlbumModel? targetAlbum;
 
-    // A. Check if link explicitly contains albumId
     if (foundLink.albumId != null && foundLink.albumId!.isNotEmpty) {
       targetAlbum = albumProvider.getAlbumById(foundLink.albumId!);
     }
 
-    // B. If not on link, search all accessible albums for link.id in album.linkIds
     if (targetAlbum == null) {
       for (final a in albumProvider.accessibleAlbums) {
         if (a.linkIds.contains(foundLink.id)) {
@@ -223,7 +211,6 @@ class DuplicateDetectorService {
       }
     }
 
-    // C. Resolve folder breadcrumbs ancestor chain (from root to target)
     final List<AlbumModel> breadcrumbs = [];
     if (targetAlbum != null) {
       breadcrumbs.add(targetAlbum);
@@ -231,12 +218,12 @@ class DuplicateDetectorService {
       final Set<String> visited = {targetAlbum.id};
 
       while (currentParentId != null && currentParentId.trim().isNotEmpty) {
-        if (visited.contains(currentParentId)) break; // prevent cyclic
+        if (visited.contains(currentParentId)) break;
         visited.add(currentParentId);
 
         final parent = albumProvider.getAlbumById(currentParentId);
         if (parent != null) {
-          breadcrumbs.insert(0, parent); // Prepend to build root -> leaf
+          breadcrumbs.insert(0, parent);
           currentParentId = parent.parentAlbumId;
         } else {
           break;

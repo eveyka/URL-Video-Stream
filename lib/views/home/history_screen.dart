@@ -6,6 +6,7 @@ import '../../services/watch_history_service.dart';
 import '../../utils/constants.dart';
 import '../../widgets/skeleton_loader.dart';
 import '../../widgets/fast_network_image.dart';
+import '../../widgets/in_app_notification.dart';
 import '../player/video_player_screen.dart';
 
 class HistoryScreen extends StatefulWidget {
@@ -116,7 +117,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       if (mounted) {
         setState(() => _isLoading = true);
       }
-      await linkProvider.clearFirebaseHistory();
+      await linkProvider.clearWatchHistory();
       if (mounted) {
         setState(() {
           _entries = [];
@@ -133,13 +134,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
       setState(() {
         _entries.removeWhere((e) => e.linkId == entry.linkId);
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text("Removed from History"),
-          backgroundColor: AppColors.surface,
-          behavior: SnackBarBehavior.floating,
-          duration: Duration(milliseconds: 1500),
-        ),
+      InAppNotification.show(
+        context,
+        title: "History Updated",
+        message: "Removed from History",
+        type: NotificationType.info,
+        duration: const Duration(seconds: 2),
       );
     }
   }

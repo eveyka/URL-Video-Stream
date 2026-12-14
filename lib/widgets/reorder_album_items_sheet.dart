@@ -238,7 +238,7 @@ class _ReorderAlbumItemsSheetState extends State<ReorderAlbumItemsSheet>
               height: 48,
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: const Color(0xFF161922),
+                color: AppColors.surfaceLight,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: AppColors.glassBorder, width: 1),
                 boxShadow: [
@@ -381,7 +381,7 @@ class _ReorderAlbumItemsSheetState extends State<ReorderAlbumItemsSheet>
           margin: const EdgeInsets.all(24.0),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
           decoration: BoxDecoration(
-            color: const Color(0xFF161922),
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AppColors.glassBorder),
           ),
@@ -393,7 +393,7 @@ class _ReorderAlbumItemsSheetState extends State<ReorderAlbumItemsSheet>
               SizedBox(height: 12),
               Text(
                 "No Sub-Albums in this Album",
-                style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.bold),
               ),
               SizedBox(height: 6),
               Text(
@@ -559,7 +559,7 @@ class _ReorderAlbumItemsSheetState extends State<ReorderAlbumItemsSheet>
           margin: const EdgeInsets.all(24.0),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
           decoration: BoxDecoration(
-            color: const Color(0xFF161922),
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AppColors.glassBorder),
           ),
@@ -571,7 +571,7 @@ class _ReorderAlbumItemsSheetState extends State<ReorderAlbumItemsSheet>
               SizedBox(height: 12),
               Text(
                 "No Videos in this Album",
-                style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.bold),
               ),
               SizedBox(height: 6),
               Text(
@@ -757,7 +757,7 @@ class _ReorderAlbumItemsSheetState extends State<ReorderAlbumItemsSheet>
           margin: const EdgeInsets.all(24.0),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
           decoration: BoxDecoration(
-            color: const Color(0xFF161922),
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AppColors.glassBorder),
           ),
@@ -769,7 +769,7 @@ class _ReorderAlbumItemsSheetState extends State<ReorderAlbumItemsSheet>
               SizedBox(height: 12),
               Text(
                 "No Photos in this Album",
-                style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.bold),
               ),
               SizedBox(height: 6),
               Text(

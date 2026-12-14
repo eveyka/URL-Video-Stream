@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:video_player/video_player.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 import '../providers/in_app_mini_player_provider.dart';
-import '../utils/constants.dart';
+import '../providers/theme_provider.dart';
 import 'fast_network_image.dart';
 
 class InAppMiniPlayerBar extends StatefulWidget {
@@ -16,6 +16,7 @@ class InAppMiniPlayerBar extends StatefulWidget {
 
 class _InAppMiniPlayerBarState extends State<InAppMiniPlayerBar> {
   Offset? _position;
+  bool _isDragging = false;
 
   // System PiP Window dimensions (16:9 Aspect Ratio)
   double _customWidth = 190.0;
@@ -62,49 +63,80 @@ class _InAppMiniPlayerBarState extends State<InAppMiniPlayerBar> {
 
   @override
   Widget build(BuildContext context) {
-    final miniPlayer = context.watch<InAppMiniPlayerProvider>();
-    final isVisible = miniPlayer.isVisible && miniPlayer.currentLink != null;
-    final link = miniPlayer.currentLink;
-    final isPlaying = miniPlayer.isPlaying;
-
-    if (!isVisible || link == null) {
+    final isVisible = context.select<InAppMiniPlayerProvider, bool>(
+      (m) => m.isVisible && m.currentLink != null,
+    );
+    if (!isVisible) {
       return const SizedBox.shrink();
     }
 
-    final screenSize = MediaQuery.of(context).size;
-    final padding = MediaQuery.of(context).padding;
+    final miniPlayer = context.watch<InAppMiniPlayerProvider>();
+    final link = miniPlayer.currentLink;
+    if (link == null) {
+      return const SizedBox.shrink();
+    }
+    final isPlaying = miniPlayer.isPlaying;
+    final colors = context.appColors;
 
-    // Default position at bottom-right corner above bottom navigation
-    final defaultX = screenSize.width - _width - 14;
-    final defaultY = screenSize.height - _height - padding.bottom - 74;
+    final mq = MediaQuery.of(context);
+    final screenSize = mq.size;
+    final padding = mq.padding;
+    final keyboardBottom = mq.viewInsets.bottom;
 
-    final currentX = (_position?.dx ?? defaultX).clamp(8.0, screenSize.width - _width - 8.0);
-    final currentY = (_position?.dy ?? defaultY).clamp(padding.top + 8, screenSize.height - _height - padding.bottom - 8);
+    final minX = 8.0;
+    final maxX = (screenSize.width - _width - 8.0).clamp(8.0, screenSize.width);
+    final minY = padding.top + 8.0;
+    final bottomReserve = keyboardBottom > 0 ? keyboardBottom + 12.0 : padding.bottom + 8.0;
+    final maxY = (screenSize.height - _height - bottomReserve).clamp(minY, screenSize.height);
+
+    // Default position at bottom-right corner above bottom navigation / keyboard
+    final defaultX = maxX - 6.0;
+    final defaultY = (screenSize.height - _height - (keyboardBottom > 0 ? keyboardBottom + 16.0 : padding.bottom + 74.0))
+        .clamp(minY, maxY);
+
+    final currentX = (_position?.dx ?? defaultX).clamp(minX, maxX);
+    final currentY = (_position?.dy ?? defaultY).clamp(minY, maxY);
 
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Positioned(
+        AnimatedPositioned(
+          duration: _isDragging
+              ? Duration.zero
+              : const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
           left: currentX,
           top: currentY,
           child: GestureDetector(
             onScaleStart: (details) {
               _baseWidthForPinch = _customWidth;
+              if (details.pointerCount == 1) {
+                setState(() => _isDragging = true);
+              }
             },
             onScaleUpdate: (details) {
               setState(() {
                 if (details.pointerCount >= 2) {
-                  _customWidth = (_baseWidthForPinch * details.scale).clamp(140.0, 320.0);
+                  _customWidth =
+                      (_baseWidthForPinch * details.scale).clamp(140.0, 320.0);
                 } else {
-                  final newX = currentX + details.focalPointDelta.dx;
-                  final newY = currentY + details.focalPointDelta.dy;
+                  final newX = (currentX + details.focalPointDelta.dx).clamp(minX, maxX);
+                  final newY = (currentY + details.focalPointDelta.dy).clamp(minY, maxY);
                   _position = Offset(newX, newY);
                 }
               });
             },
-            onDoubleTap: () {
-              miniPlayer.restoreToFullScreen(context);
+            onScaleEnd: (_) {
+              // Magnetic horizontal edge-snapping on drag end
+              final midX = screenSize.width / 2;
+              final center = currentX + _width / 2;
+              final snappedX = center < midX ? minX : maxX;
+              setState(() {
+                _isDragging = false;
+                _position = Offset(snappedX, currentY);
+              });
             },
+            // Single-tap only (no onDoubleTap conflict / zero 300ms delay)
             onTap: _triggerControlsOverlay,
             child: Material(
               color: Colors.transparent,
@@ -117,18 +149,18 @@ class _InAppMiniPlayerBarState extends State<InAppMiniPlayerBar> {
                   color: Colors.black,
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
-                    color: AppColors.primaryLight.withValues(alpha: 0.35),
+                    color: colors.primaryLight.withValues(alpha: 0.35),
                     width: 1.2,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.7),
+                      color: Colors.black.withValues(alpha: 0.55),
                       blurRadius: 20,
                       spreadRadius: 2,
                       offset: const Offset(0, 6),
                     ),
                     BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.25),
+                      color: colors.primary.withValues(alpha: 0.25),
                       blurRadius: 10,
                       spreadRadius: -1,
                       offset: const Offset(0, 2),
@@ -138,12 +170,12 @@ class _InAppMiniPlayerBarState extends State<InAppMiniPlayerBar> {
                 clipBehavior: Clip.antiAlias,
                 child: Stack(
                   children: [
-                    // 1. Edge-to-Edge Pure Video Viewport (System PiP style)
+                    // 1. Edge-to-Edge Pure Video Viewport
                     Positioned.fill(
-                      child: _buildMiniVideoWidget(miniPlayer),
+                      child: _buildMiniVideoWidget(miniPlayer, colors),
                     ),
 
-                    // 2. Animated Overlay Controls (Fades in/out on tap - System PiP feel)
+                    // 2. Animated Overlay Controls
                     AnimatedOpacity(
                       opacity: _showControls ? 1.0 : 0.0,
                       duration: const Duration(milliseconds: 200),
@@ -151,7 +183,6 @@ class _InAppMiniPlayerBarState extends State<InAppMiniPlayerBar> {
                         ignoring: !_showControls,
                         child: Stack(
                           children: [
-                            // Subtle Backdrop Gradient for readable controls
                             Positioned.fill(
                               child: Container(
                                 decoration: BoxDecoration(
@@ -218,7 +249,7 @@ class _InAppMiniPlayerBarState extends State<InAppMiniPlayerBar> {
                               ),
                             ),
 
-                            // Center: Clean Play / Pause Button
+                            // Center: Play / Pause Button
                             Center(
                               child: GestureDetector(
                                 onTap: () {
@@ -245,7 +276,9 @@ class _InAppMiniPlayerBarState extends State<InAppMiniPlayerBar> {
                                           ),
                                         )
                                       : Icon(
-                                          isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                                          isPlaying
+                                              ? Icons.pause_rounded
+                                              : Icons.play_arrow_rounded,
                                           color: Colors.white,
                                           size: _width < 200 ? 20 : 24,
                                         ),
@@ -253,7 +286,7 @@ class _InAppMiniPlayerBarState extends State<InAppMiniPlayerBar> {
                               ),
                             ),
 
-                            // Bottom: Clean 1-Line Video Title
+                            // Bottom: 1-Line Video Title (Tap to Expand)
                             Positioned(
                               left: 10,
                               right: 10,
@@ -293,7 +326,8 @@ class _InAppMiniPlayerBarState extends State<InAppMiniPlayerBar> {
     );
   }
 
-  Widget _buildMiniVideoWidget(InAppMiniPlayerProvider miniPlayer) {
+  Widget _buildMiniVideoWidget(
+      InAppMiniPlayerProvider miniPlayer, AppThemeColors colors) {
     if (miniPlayer.isYouTube && miniPlayer.youtubeController != null) {
       return Center(
         child: AspectRatio(
@@ -325,9 +359,10 @@ class _InAppMiniPlayerBarState extends State<InAppMiniPlayerBar> {
             )
           else
             Container(
-              color: AppColors.surface,
+              color: colors.surface,
               child: Center(
-                child: Icon(Icons.video_library_rounded, color: AppColors.textMuted, size: 24),
+                child: Icon(Icons.video_library_rounded,
+                    color: colors.textMuted, size: 24),
               ),
             ),
           if (miniPlayer.isExtractingInBackground)
@@ -340,7 +375,8 @@ class _InAppMiniPlayerBarState extends State<InAppMiniPlayerBar> {
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.5,
-                      valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryLight),
+                      valueColor:
+                          AlwaysStoppedAnimation<Color>(colors.primaryLight),
                     ),
                   ),
                 ),

@@ -337,7 +337,7 @@ class _LiveTvPlayerScreenState extends State<LiveTvPlayerScreen> with WidgetsBin
               name: (result.title != null && result.title!.isNotEmpty) ? result.title : channel.name,
               logoUrl: (result.thumbnailUrl != null && result.thumbnailUrl!.isNotEmpty) ? result.thumbnailUrl : channel.logoUrl,
             );
-            return _initPlayer(forceVpn: false);
+            return await _initPlayer(forceVpn: false);
           }
         } catch (_) {}
       }
@@ -408,7 +408,7 @@ class _LiveTvPlayerScreenState extends State<LiveTvPlayerScreen> with WidgetsBin
             originalUrl: targetWebUrl,
           );
           _isReExtractingOnRuntimeError = false;
-          return _initPlayer(forceVpn: false);
+          return await _initPlayer(forceVpn: false);
         }
       } catch (_) {}
     }

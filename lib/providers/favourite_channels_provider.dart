@@ -13,25 +13,21 @@ class FavouriteChannelsProvider extends ChangeNotifier {
     return _favourites.any((f) => f.streamUrl == channel.streamUrl);
   }
 
-  /// Load from local cache first (fast), then merge with Firebase
+  /// Load from local cache first (fast), then merge with Cloudflare D1
   Future<void> load(String userId) async {
-    // 1. Load local immediately
     final local = await FavouriteChannelsService.loadLocal();
     _favourites = local;
     _isLoaded = true;
     notifyListeners();
 
-    // 2. Merge with Firebase in background
     if (userId.isNotEmpty) {
-      final remote = await FavouriteChannelsService.loadFromFirebase(userId);
+      final remote = await FavouriteChannelsService.loadFromCloud(userId);
       if (remote.isNotEmpty) {
-        // Merge: remote overrides local (de-duplicate by streamUrl)
         final map = <String, ChannelModel>{};
         for (final ch in [...local, ...remote]) {
           map[ch.streamUrl] = ch;
         }
         _favourites = map.values.toList();
-        // Persist merged list locally
         await FavouriteChannelsService.saveLocal(_favourites);
         notifyListeners();
       }
@@ -50,15 +46,13 @@ class FavouriteChannelsProvider extends ChangeNotifier {
 
     notifyListeners();
 
-    // Persist locally
     await FavouriteChannelsService.saveLocal(_favourites);
 
-    // Sync to Firebase
     if (userId.isNotEmpty) {
       if (isCurrentlyFav) {
-        await FavouriteChannelsService.removeFromFirebase(userId, channel);
+        await FavouriteChannelsService.removeFromCloud(userId, channel);
       } else {
-        await FavouriteChannelsService.addToFirebase(userId, channel);
+        await FavouriteChannelsService.addToCloud(userId, channel);
       }
     }
   }

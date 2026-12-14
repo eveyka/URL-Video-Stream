@@ -11,7 +11,7 @@ import '../../providers/album_provider.dart';
 import '../../providers/favourite_channels_provider.dart';
 import '../../providers/theme_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../services/firestore_service.dart';
+import '../../services/cloudflare_api_service.dart';
 import '../../services/iptv_service.dart';
 import '../../utils/constants.dart';
 import '../../widgets/link_card.dart';
@@ -46,18 +46,21 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
   Timer? _scrollStopTimer;
 
   // ── Public Feed Pinning ──────────────────────────────────────────────────
-  final FirestoreService _firestoreService = FirestoreService();
+  final CloudflareApiService _api = CloudflareApiService.instance;
   List<String> _pinnedFeedIds = [];
-  StreamSubscription<List<String>>? _pinnedSub;
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
-    // Subscribe to pinned public feed IDs from Firestore
-    _pinnedSub = _firestoreService.getPinnedPublicFeedItemIdsStream().listen((ids) {
+    _loadPinnedIds();
+  }
+
+  Future<void> _loadPinnedIds() async {
+    try {
+      final ids = await _api.fetchPinnedIds();
       if (mounted) setState(() => _pinnedFeedIds = ids);
-    });
+    } catch (_) {}
   }
 
   void _onScroll() {
@@ -128,7 +131,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
   @override
   void dispose() {
     _scrollStopTimer?.cancel();
-    _pinnedSub?.cancel();
+    _headerVisibleNotifier.dispose();
     _searchController.dispose();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
@@ -141,9 +144,9 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
+        title: Text(
           "Delete Uploaded Link?",
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.bold),
         ),
         content: Text(
           "Are you sure you want to delete '${item.title}'? This action cannot be undone.",
@@ -179,33 +182,33 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final linkProvider = context.watch<LinkProvider>();
-    final authUser = context.watch<AuthProvider>().userModel;
-    final publicLinks = linkProvider.filteredPublicLinks;
-    final history = linkProvider.watchHistoryLinks.take(10).toList();
-
-    final favouriteChannels =
-        context.watch<FavouriteChannelsProvider>().favourites;
-    final albumProvider = context.watch<AlbumProvider>();
-    final theme = context.watch<ThemeProvider>();
-    final bool isSearchActive = linkProvider.searchQuery.isNotEmpty ||
-        (_isSearching && _searchController.text.trim().isNotEmpty);
+    final colors = context.appColors;
+    final authUid = context.select<AuthProvider, String>((a) => a.userModel.uid);
+    final isAdmin = context.select<AuthProvider, bool>((a) => a.isAdmin);
+    final searchQuery = context.select<LinkProvider, String>((l) => l.searchQuery);
+    final selectedCategory = context.select<LinkProvider, String>((l) => l.selectedCategory);
+    final publicLinks = context.select<LinkProvider, List<LinkModel>>((l) => l.filteredPublicLinks);
+    final history = context.select<LinkProvider, List<LinkModel>>(
+      (l) => l.watchHistoryLinks.take(10).toList(),
+    );
+    final bool isSearchActive =
+        searchQuery.isNotEmpty || (_isSearching && _searchController.text.trim().isNotEmpty);
 
     return PopScope(
-      canPop: !_isSearching && linkProvider.searchQuery.isEmpty && _searchController.text.trim().isEmpty,
+      canPop: !_isSearching && searchQuery.isEmpty && _searchController.text.trim().isEmpty,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
-        if (_isSearching || linkProvider.searchQuery.isNotEmpty || _searchController.text.trim().isNotEmpty) {
+        if (_isSearching || searchQuery.isNotEmpty || _searchController.text.trim().isNotEmpty) {
           FocusScope.of(context).unfocus();
           setState(() {
             _isSearching = false;
             _searchController.clear();
           });
-          linkProvider.setSearchQuery("");
+          context.read<LinkProvider>().setSearchQuery("");
         }
       },
       child: Scaffold(
-        backgroundColor: theme.backgroundColor,
+        backgroundColor: colors.background,
         body: SafeArea(
           child: Stack(
           children: [
@@ -244,35 +247,45 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                   const SliverToBoxAdapter(child: SizedBox(height: 4)),
                 ],
 
-                // ── Favourite Channels Section ─────────────────────────────────
-                if (!isSearchActive && favouriteChannels.isNotEmpty) ...[
-                  SliverToBoxAdapter(
-                    child: _SectionHeader(
-                      icon: Icons.favorite_rounded,
-                      title: "Favourite Channels",
-                      subtitle: "${favouriteChannels.length} channels",
-                      color: AppColors.primary,
-                    ),
+                // ── Favourite Channels Section (isolated Selector) ─────────
+                if (!isSearchActive)
+                  Selector<FavouriteChannelsProvider, List<ChannelModel>>(
+                    selector: (_, p) => p.favourites,
+                    builder: (context, favouriteChannels, _) {
+                      if (favouriteChannels.isEmpty) {
+                        return const SliverToBoxAdapter(child: SizedBox.shrink());
+                      }
+                      return SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _SectionHeader(
+                              icon: Icons.favorite_rounded,
+                              title: "Favourite Channels",
+                              subtitle: "${favouriteChannels.length} channels",
+                              color: colors.primary,
+                            ),
+                            SizedBox(
+                              height: 110,
+                              child: ListView.builder(
+                                scrollDirection: Axis.horizontal,
+                                padding: const EdgeInsets.only(left: 14, right: 6),
+                                itemCount: favouriteChannels.length,
+                                itemBuilder: (context, index) {
+                                  final ch = favouriteChannels[index];
+                                  return _FavChannelCard(
+                                    channel: ch,
+                                    onTap: () => _openChannel(context, ch),
+                                  );
+                                },
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                          ],
+                        ),
+                      );
+                    },
                   ),
-                  SliverToBoxAdapter(
-                    child: SizedBox(
-                      height: 110,
-                      child: ListView.builder(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.only(left: 14, right: 6),
-                        itemCount: favouriteChannels.length,
-                        itemBuilder: (context, index) {
-                          final ch = favouriteChannels[index];
-                          return _FavChannelCard(
-                            channel: ch,
-                            onTap: () => _openChannel(context, ch),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 6)),
-                ],
 
                 // ── History Section ──────────────────────────────────────
                 if (!isSearchActive && history.isNotEmpty) ...[
@@ -281,7 +294,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                       icon: Icons.history_rounded,
                       title: "Recently Viewed",
                       subtitle: "${history.length} videos",
-                      color: AppColors.primary,
+                      color: colors.primary,
                       onViewAll: () => Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -301,7 +314,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                           link: history[index],
                           badge: "WATCH",
                           badgeIcon: Icons.play_arrow_rounded,
-                          badgeColor: AppColors.primary,
+                          badgeColor: colors.primary,
                           onTap: () => _openPlayer(context, history[index]),
                         ),
                       ),
@@ -316,9 +329,9 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                     icon: isSearchActive ? Icons.search_rounded : Icons.public_rounded,
                     title: isSearchActive ? "Search Results" : "Public Feed",
                     subtitle: isSearchActive
-                        ? "Showing ${publicLinks.length} items matching '${linkProvider.searchQuery}'"
+                        ? "Showing ${publicLinks.length} items matching '$searchQuery'"
                         : "${publicLinks.length} items • Random Mix",
-                    color: AppColors.primary,
+                    color: colors.primary,
                     actionLabel: isSearchActive ? null : "Shuffle",
                     actionIcon: isSearchActive ? null : Icons.shuffle_rounded,
                     onViewAll: isSearchActive
@@ -336,10 +349,10 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                 ),
 
                 // ── Public Feed List (Video Links + Public Albums Interspersed) ──
-                Builder(
-                  builder: (context) {
-                    final isAdmin = context.watch<AuthProvider>().isAdmin;
-
+                Selector2<AlbumProvider, LinkProvider, List<AlbumModel>>(
+                  selector: (_, albumProv, linkProv) =>
+                      albumProv.getFilteredRootPublicAlbums(linkProv.allRawLinks),
+                  builder: (context, rawPublicAlbums, _) {
                     if (publicLinks.isEmpty) {
                       return SliverPadding(
                         padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -359,11 +372,11 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                     // Filter root public albums (excluding sub-albums) by search query if active and deduplicate by ID
                     final Set<String> seenAlbumIds = {};
                     final List<AlbumModel> filteredPublicAlbums = [];
-                    for (final album in albumProvider.getFilteredRootPublicAlbums(linkProvider.allRawLinks)) {
+                    for (final album in rawPublicAlbums) {
                       if (!seenAlbumIds.contains(album.id)) {
                         seenAlbumIds.add(album.id);
-                        if (linkProvider.searchQuery.isNotEmpty) {
-                          final query = linkProvider.searchQuery.toLowerCase();
+                        if (searchQuery.isNotEmpty) {
+                          final query = searchQuery.toLowerCase();
                           final matches = album.title.toLowerCase().contains(query) ||
                               album.userName.toLowerCase().contains(query) ||
                               album.description.toLowerCase().contains(query);
@@ -381,7 +394,6 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                       final bPinned = _pinnedFeedIds.contains(b.id);
                       if (aPinned && !bPinned) return -1;
                       if (!aPinned && bPinned) return 1;
-                      // Within pinned, respect insertion order (first pinned = first in list)
                       if (aPinned && bPinned) {
                         return _pinnedFeedIds.indexOf(a.id).compareTo(_pinnedFeedIds.indexOf(b.id));
                       }
@@ -402,7 +414,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                     // Build feed entries list (links + albums interspersed)
                     final List<_FeedEntry> feedEntries = [];
 
-                    if (linkProvider.selectedCategory == "Albums") {
+                    if (selectedCategory == "Albums") {
                       for (final album in sortedAlbums) {
                         feedEntries.add(_FeedEntry(album: album));
                       }
@@ -431,12 +443,12 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(Icons.video_library_outlined,
-                                    size: 56, color: AppColors.textMuted),
-                                SizedBox(height: 14),
+                                    size: 56, color: colors.textMuted),
+                                const SizedBox(height: 14),
                                 Text(
                                   "No items available in this category",
                                   style: TextStyle(
-                                      color: AppColors.textSecondary, fontSize: 14),
+                                      color: colors.textSecondary, fontSize: 14),
                                 ),
                               ],
                             ),
@@ -455,7 +467,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                             if (entry.link != null) {
                               final item = entry.link!;
                               final isPinned = _pinnedFeedIds.contains(item.id);
-                              final isOwner = item.userId == authUser.uid;
+                              final isOwner = item.userId == authUid;
                               child = LinkCard(
                                 link: item,
                                 isOwner: isOwner,
@@ -484,7 +496,6 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                                 ),
                               );
                             }
-                            // Staggered fade-in animation
                             return _FeedItemAnimator(
                               index: index,
                               child: child,
@@ -581,7 +592,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                                             autofocus: true,
                                             onChanged: (val) {
                                               setState(() {
-                                                linkProvider.setSearchQuery(val);
+                                                context.read<LinkProvider>().setSearchQuery(val);
                                               });
                                               if (val.trim().isNotEmpty &&
                                                   _scrollController.hasClients &&
@@ -616,7 +627,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                                           GestureDetector(
                                             onTap: () {
                                               _searchController.clear();
-                                              linkProvider.setSearchQuery("");
+                                              context.read<LinkProvider>().setSearchQuery("");
                                               setState(() {});
                                             },
                                             child: Padding(
@@ -636,7 +647,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                                               _isSearching = false;
                                               _searchController.clear();
                                             });
-                                            linkProvider.setSearchQuery("");
+                                            context.read<LinkProvider>().setSearchQuery("");
                                           },
                                           child: Container(
                                             padding: const EdgeInsets.symmetric(
@@ -732,15 +743,19 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                           // Category Pills
                           SizedBox(
                             height: 34,
-                            child: ListView.builder(
-                              scrollDirection: Axis.horizontal,
-                              itemCount: AppConstants.categories.length,
-                              itemBuilder: (context, index) {
-                                final cat = AppConstants.categories[index];
-                                final isSelected =
-                                    linkProvider.selectedCategory == cat;
-                                return GestureDetector(
-                                  onTap: () => linkProvider.setCategory(cat),
+                            child: Selector<LinkProvider, String>(
+                              selector: (_, p) => p.selectedCategory,
+                              builder: (context, selectedCategory, _) =>
+                                  ListView.builder(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: AppConstants.categories.length,
+                                itemBuilder: (context, index) {
+                                  final cat = AppConstants.categories[index];
+                                  final isSelected = selectedCategory == cat;
+                                  return GestureDetector(
+                                    onTap: () => context
+                                        .read<LinkProvider>()
+                                        .setCategory(cat),
                                   child: AnimatedContainer(
                                     duration:
                                         const Duration(milliseconds: 180),
@@ -779,6 +794,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                                 );
                               },
                             ),
+                            ),
                           ),
                         ],
                       ],
@@ -796,8 +812,11 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
 
   void _togglePinFeedItem(BuildContext context, String itemId) async {
     try {
-      await _firestoreService.togglePinPublicFeedItem(itemId);
-      final isPinned = !_pinnedFeedIds.contains(itemId);
+      final updatedPins = await _api.togglePinItem(itemId);
+      final isPinned = updatedPins.contains(itemId);
+      if (mounted) {
+        setState(() => _pinnedFeedIds = updatedPins);
+      }
       if (context.mounted) {
         InAppNotification.show(
           context,
@@ -1551,9 +1570,9 @@ class _InstagramStoryBarState extends State<_InstagramStoryBar> {
       final prefs = await SharedPreferences.getInstance();
 
       if (userId.isNotEmpty) {
-        final firestorePins = await IptvService.loadPinnedChannelsFromFirestore(userId);
-        if (firestorePins.containsKey('pinnedHomeChannels')) {
-          await prefs.setStringList('iptv_home_pinned_channels', firestorePins['pinnedHomeChannels']!);
+        final cloudPins = await IptvService.loadPinnedChannelsFromCloud(userId);
+        if (cloudPins.containsKey('pinnedHomeChannels')) {
+          await prefs.setStringList('iptv_home_pinned_channels', cloudPins['pinnedHomeChannels']!);
         }
       }
 

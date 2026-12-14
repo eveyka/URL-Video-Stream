@@ -1,34 +1,32 @@
 import 'dart:async';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
+import 'cloudflare_api_service.dart';
 
 class RazorpayConfigModel {
   final String keyId;
-  final String keySecret;
   final bool isEnabled;
+  final bool hasSecretConfigured;
 
   RazorpayConfigModel({
     this.keyId = '',
-    this.keySecret = '',
     this.isEnabled = false,
+    this.hasSecretConfigured = false,
   });
 
   Map<String, dynamic> toMap() {
     return {
       'keyId': keyId,
-      'keySecret': keySecret,
       'isEnabled': isEnabled,
-      'updatedAt': FieldValue.serverTimestamp(),
     };
   }
 
   factory RazorpayConfigModel.fromMap(Map<String, dynamic>? map) {
     if (map == null) return RazorpayConfigModel();
     return RazorpayConfigModel(
-      keyId: map['keyId'] ?? '',
-      keySecret: map['keySecret'] ?? '',
-      isEnabled: map['isEnabled'] ?? false,
+      keyId: map['keyId']?.toString() ?? '',
+      isEnabled: map['isEnabled'] == true,
+      hasSecretConfigured: map['hasSecretConfigured'] == true,
     );
   }
 
@@ -52,15 +50,15 @@ class RazorpayCheckoutResult {
 }
 
 class RazorpayService {
-  static final FirebaseFirestore _db = FirebaseFirestore.instance;
-  static const String _configDocPath = 'admin_settings/razorpay_config';
+  static final CloudflareApiService _api = CloudflareApiService.instance;
 
-  /// Get current Razorpay configuration from Firestore
+  /// Get public Razorpay configuration (never exposes keySecret to client)
   static Future<RazorpayConfigModel> getConfig() async {
     try {
-      final doc = await _db.doc(_configDocPath).get();
-      if (doc.exists && doc.data() != null) {
-        return RazorpayConfigModel.fromMap(doc.data()!);
+      final data = await _api.fetchPublicConfig();
+      final rz = data['razorpay'] as Map?;
+      if (rz != null) {
+        return RazorpayConfigModel.fromMap(Map<String, dynamic>.from(rz));
       }
     } catch (e) {
       debugPrint('RazorpayService.getConfig error: $e');
@@ -68,12 +66,26 @@ class RazorpayService {
     return RazorpayConfigModel();
   }
 
-  /// Save / Update Razorpay configuration in Firestore
-  static Future<void> saveConfig(RazorpayConfigModel config) async {
-    await _db.doc(_configDocPath).set(config.toMap(), SetOptions(merge: true));
+  /// Get admin Razorpay configuration status
+  static Future<RazorpayConfigModel> getAdminConfig() async {
+    try {
+      final data = await _api.fetchAdminConfig();
+      final rz = data['razorpay'] as Map?;
+      if (rz != null) {
+        return RazorpayConfigModel.fromMap(Map<String, dynamic>.from(rz));
+      }
+    } catch (e) {
+      debugPrint('RazorpayService.getAdminConfig error: $e');
+    }
+    return RazorpayConfigModel();
   }
 
-  /// Launches Official Razorpay Payment SDK Gateway
+  /// Save / Update non-secret Razorpay configuration via Admin API
+  static Future<void> saveConfig(RazorpayConfigModel config) async {
+    await _api.saveAdminConfig(razorpay: config.toMap());
+  }
+
+  /// Creates an authoritative server-side Razorpay order, then launches Razorpay Checkout SDK
   static Future<RazorpayCheckoutResult> processPayment({
     required double amount,
     required String userEmail,
@@ -96,21 +108,33 @@ class RazorpayService {
       );
     }
 
-    final Completer<RazorpayCheckoutResult> completer = Completer<RazorpayCheckoutResult>();
+    late ({String orderId, String keyId, int amountPaise}) order;
+    try {
+      order = await _api.createRazorpayOrder(amount);
+    } catch (e) {
+      return RazorpayCheckoutResult(
+        success: false,
+        message: "Failed to initialize payment order: $e",
+      );
+    }
+
+    final Completer<RazorpayCheckoutResult> completer =
+        Completer<RazorpayCheckoutResult>();
     late Razorpay razorpay;
 
     try {
       razorpay = Razorpay();
 
-      razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, (PaymentSuccessResponse response) {
+      razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS,
+          (PaymentSuccessResponse response) {
         debugPrint("Razorpay Payment SUCCESS: ${response.paymentId}");
         if (!completer.isCompleted) {
           completer.complete(
             RazorpayCheckoutResult(
               success: true,
-              message: "Payment verified successfully by Razorpay!",
+              message: "Payment authorized — verifying with server...",
               paymentId: response.paymentId,
-              orderId: response.orderId,
+              orderId: response.orderId ?? order.orderId,
               signature: response.signature,
             ),
           );
@@ -120,12 +144,15 @@ class RazorpayService {
         } catch (_) {}
       });
 
-      razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, (PaymentFailureResponse response) {
-        debugPrint("Razorpay Payment ERROR: ${response.code} - ${response.message}");
+      razorpay.on(Razorpay.EVENT_PAYMENT_ERROR,
+          (PaymentFailureResponse response) {
+        debugPrint(
+            "Razorpay Payment ERROR: ${response.code} - ${response.message}");
         if (!completer.isCompleted) {
-          final errorMsg = response.message != null && response.message!.isNotEmpty
-              ? response.message!
-              : "Payment cancelled or failed (Code: ${response.code})";
+          final errorMsg =
+              response.message != null && response.message!.isNotEmpty
+                  ? response.message!
+                  : "Payment cancelled or failed (Code: ${response.code})";
           completer.complete(
             RazorpayCheckoutResult(
               success: false,
@@ -138,7 +165,8 @@ class RazorpayService {
         } catch (_) {}
       });
 
-      razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, (ExternalWalletResponse response) {
+      razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET,
+          (ExternalWalletResponse response) {
         debugPrint("Razorpay External Wallet: ${response.walletName}");
         if (!completer.isCompleted) {
           completer.complete(
@@ -153,16 +181,16 @@ class RazorpayService {
         } catch (_) {}
       });
 
-      final amountInPaise = (amount * 100).toInt();
-
       final options = {
-        'key': config.keyId.trim(),
-        'amount': amountInPaise,
+        'key': order.keyId.isNotEmpty ? order.keyId : config.keyId.trim(),
+        'amount': order.amountPaise,
+        'order_id': order.orderId,
         'name': 'LinkStream Play',
         'description': description,
         'prefill': {
           'contact': '',
-          'email': userEmail.isNotEmpty ? userEmail : 'customer@linkstream.app',
+          'email':
+              userEmail.isNotEmpty ? userEmail : 'customer@linkstream.app',
         },
         'external': {
           'wallets': ['paytm']

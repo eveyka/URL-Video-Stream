@@ -2,10 +2,12 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import '../../../services/auth_service.dart';
-import '../../../services/firestore_service.dart';
+import 'package:provider/provider.dart';
+import '../../../providers/auth_provider.dart';
+import '../../../services/cloudflare_api_service.dart';
 import '../../../services/r2_storage_service.dart';
 import '../../../utils/constants.dart';
+import '../../../widgets/in_app_notification.dart';
 
 class FeedbackScreen extends StatefulWidget {
   const FeedbackScreen({super.key});
@@ -79,11 +81,10 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   void _submitFeedback() async {
     final msg = _msgController.text.trim();
     if (msg.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Please write a short message before submitting."),
-          backgroundColor: AppColors.accentPink,
-        ),
+      InAppNotification.show(
+        context,
+        message: "Please write a short message before submitting.",
+        type: NotificationType.warning,
       );
       return;
     }
@@ -91,7 +92,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     setState(() => _isSubmitting = true);
 
     try {
-      final user = AuthService().currentUser;
+      final user = context.read<AuthProvider>().userModel;
       final contactEmail = _emailController.text.trim();
       String? screenshotUrl;
 
@@ -111,32 +112,30 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         }
       }
 
-      await FirestoreService().submitFeedback(
+      await CloudflareApiService.instance.submitFeedback(
         category: _selectedCategory,
         message: msg,
         contactEmail: contactEmail.isNotEmpty ? contactEmail : null,
-        userId: user?.uid,
-        userEmail: user?.email,
-        userName: user?.displayName,
+        userId: user.uid,
+        userEmail: user.email,
+        userName: user.displayName,
         screenshotUrl: screenshotUrl,
       );
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Thank you! Your feedback has been sent to our team."),
-            backgroundColor: AppColors.success,
-          ),
+        InAppNotification.show(
+          context,
+          message: "Thank you! Your feedback has been sent to our team.",
+          type: NotificationType.success,
         );
         Navigator.pop(context);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Failed to submit feedback: $e"),
-            backgroundColor: AppColors.accentPink,
-          ),
+        InAppNotification.show(
+          context,
+          message: "Failed to submit feedback: $e",
+          type: NotificationType.error,
         );
       }
     } finally {

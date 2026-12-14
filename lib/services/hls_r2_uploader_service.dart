@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import '../utils/constants.dart';
+import 'cloudflare_api_service.dart';
 
 class HlsR2UploaderService {
   /// Sanitize filename for R2 keys
@@ -15,6 +16,17 @@ class HlsR2UploaderService {
         .replaceAll(RegExp(r'^_+|_+$'), '');
   }
 
+  static Future<Map<String, String>> _authHeaders(
+      {bool jsonContent = true}) async {
+    final headers = <String, String>{};
+    if (jsonContent) headers['Content-Type'] = 'application/json';
+    final token = await CloudflareApiService.instance.getToken();
+    if (token != null && token.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+    return headers;
+  }
+
   /// Trigger instant fire-and-forget server-side background upload (0 waiting, 0 delay in App!)
   static Future<bool> startBackgroundServerUpload({
     required List<Map<String, dynamic>> lectures,
@@ -23,11 +35,14 @@ class HlsR2UploaderService {
       if (AppConstants.renderBackendUrl.trim().isNotEmpty) {
         final renderBase = AppConstants.renderBackendUrl.trim().replaceAll(RegExp(r'/+$'), '');
         final uri = Uri.parse('$renderBase/background-batch-r2');
-        http.post(
-          uri,
-          headers: {'Content-Type': 'application/json'},
-          body: json.encode({'lectures': lectures}),
-        );
+        final headers = await _authHeaders();
+        await http
+            .post(
+              uri,
+              headers: headers,
+              body: json.encode({'lectures': lectures}),
+            )
+            .timeout(const Duration(seconds: 15));
         return true;
       }
     } catch (_) {}
@@ -50,9 +65,10 @@ class HlsR2UploaderService {
           onProgress("Connecting to Render High-Speed Server...", 0.15);
           final renderBase = AppConstants.renderBackendUrl.trim().replaceAll(RegExp(r'/+$'), '');
           final renderUri = Uri.parse('$renderBase/upload-hls-r2');
+          final headers = await _authHeaders();
           final rResp = await http.post(
             renderUri,
-            headers: {'Content-Type': 'application/json'},
+            headers: headers,
             body: json.encode({
               'videoUrl': videoUrl,
               'title': title,
@@ -81,9 +97,10 @@ class HlsR2UploaderService {
       while (!isComplete) {
         final workerBase = AppConstants.cloudflareWorkerUrl.replaceAll(RegExp(r'/+$'), '');
         final uploadUri = Uri.parse('$workerBase/vidcloud-direct-r2');
+        final headers = await _authHeaders();
         final resp = await http.post(
           uploadUri,
-          headers: {'Content-Type': 'application/json'},
+          headers: headers,
           body: json.encode({
             'videoUrl': videoUrl,
             'title': title,
@@ -124,7 +141,10 @@ class HlsR2UploaderService {
           final thumbUploadUri = Uri.parse(
             '${AppConstants.cloudflareWorkerUrl}/stream-file-to-r2?url=${Uri.encodeComponent(thumbnailUrl)}&key=${Uri.encodeComponent(thumbKey)}',
           );
-          final tResp = await http.get(thumbUploadUri).timeout(const Duration(seconds: 15));
+          final headers = await _authHeaders(jsonContent: false);
+          final tResp = await http
+              .get(thumbUploadUri, headers: headers)
+              .timeout(const Duration(seconds: 15));
           if (tResp.statusCode == 200) {
             final tData = json.decode(tResp.body);
             r2ThumbUrl = tData['r2Url']?.toString() ?? '';
@@ -170,9 +190,10 @@ class HlsR2UploaderService {
       if (!isHls) {
         onProgress("Uploading $title directly to Cloudflare R2...", 0.3);
         final uploadUri = Uri.parse('${AppConstants.cloudflareWorkerUrl}/upload-single-r2');
+        final headers = await _authHeaders();
         final resp = await http.post(
           uploadUri,
-          headers: {'Content-Type': 'application/json'},
+          headers: headers,
           body: json.encode({
             'videoUrl': videoUrl,
             'thumbnailUrl': thumbnailUrl,
@@ -281,6 +302,10 @@ class HlsR2UploaderService {
 
       final streamRequest = http.StreamedRequest('POST', uploadBinaryUri);
       streamRequest.headers['Content-Type'] = 'video/mp4';
+      final token = await CloudflareApiService.instance.getToken();
+      if (token != null && token.isNotEmpty) {
+        streamRequest.headers['Authorization'] = 'Bearer $token';
+      }
       streamRequest.contentLength = totalBytes;
 
       final fileStream = tempFile.openRead();
@@ -311,7 +336,10 @@ class HlsR2UploaderService {
               final thumbUploadUri = Uri.parse(
                 '${AppConstants.cloudflareWorkerUrl}/stream-file-to-r2?url=${Uri.encodeComponent(thumbnailUrl)}&key=${Uri.encodeComponent(thumbKey)}',
               );
-              final tResp = await http.get(thumbUploadUri).timeout(const Duration(seconds: 15));
+              final headers = await _authHeaders(jsonContent: false);
+              final tResp = await http
+                  .get(thumbUploadUri, headers: headers)
+                  .timeout(const Duration(seconds: 15));
               if (tResp.statusCode == 200) {
                 final tData = json.decode(tResp.body);
                 r2ThumbUrl = tData['r2Url']?.toString() ?? '';

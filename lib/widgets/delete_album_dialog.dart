@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import '../models/album_model.dart';
 import '../providers/album_provider.dart';
 import '../providers/link_provider.dart';
-import '../services/firestore_service.dart';
+import '../services/cloudflare_api_service.dart';
 import '../utils/constants.dart';
 
 class DeleteAlbumDialog {
@@ -281,11 +281,11 @@ class DeleteAlbumDialog {
     );
 
     try {
-      final firestoreService = FirestoreService();
+      final api = CloudflareApiService.instance;
       final albumProvider = context.read<AlbumProvider>();
       final linkProvider = context.read<LinkProvider>();
 
-      // Step A: Recursively fetch all descendant sub-albums
+      // Step A: Recursively fetch all descendant sub-albums & links
       progressNotifier.value = _DeletionProgressState(
         progressFraction: 0.05,
         completedItems: 0,
@@ -293,9 +293,8 @@ class DeleteAlbumDialog {
         statusMessage: "Scanning sub-albums & folders...",
       );
 
-      final List<AlbumModel> subAlbums =
-          await firestoreService.fetchAllSubAlbumsRecursive(rootAlbum);
-
+      final rootRes = await api.fetchAlbumLinks(rootAlbum.id, recursive: true);
+      final List<AlbumModel> subAlbums = rootRes.subAlbums;
       final List<AlbumModel> allAlbumsToDelete = [rootAlbum, ...subAlbums];
 
       // Step B: Gather all link IDs to delete across root and all descendant sub-albums
@@ -310,15 +309,8 @@ class DeleteAlbumDialog {
       for (final album in allAlbumsToDelete) {
         linkIdsToDelete.addAll(album.linkIds);
       }
-
-      // Query Firestore for links matching any of the album IDs
-      for (final album in allAlbumsToDelete) {
-        try {
-          final fetchedLinks = await firestoreService.getLinksForAlbum(album);
-          for (final l in fetchedLinks) {
-            linkIdsToDelete.add(l.id);
-          }
-        } catch (_) {}
+      for (final l in rootRes.links) {
+        linkIdsToDelete.add(l.id);
       }
 
       final totalLinks = linkIdsToDelete.length;
@@ -350,9 +342,9 @@ class DeleteAlbumDialog {
         );
       }
 
-      // Step D: Delete all sub-albums & root album in Firestore & Provider
+      // Step D: Delete all sub-albums & root album in D1 & Provider
       for (final album in allAlbumsToDelete) {
-        await firestoreService.deleteAlbum(album.id);
+        await api.deleteAlbum(album.id);
         albumProvider.removeAlbumFromLocalState(album.id);
         completedItems++;
 

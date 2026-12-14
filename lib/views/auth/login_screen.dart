@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../utils/constants.dart';
+import '../../widgets/in_app_notification.dart';
 import '../main_layout_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -92,21 +93,29 @@ class _LoginScreenState extends State<LoginScreen> {
         MaterialPageRoute(builder: (context) => const MainLayoutScreen()),
       );
     } else if (auth.errorMessage != null && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text("Auth notice: ${auth.errorMessage}"),
-          backgroundColor: AppColors.primary,
-        ),
+      InAppNotification.show(
+        context,
+        message: "Auth notice: ${auth.errorMessage}",
+        type: NotificationType.info,
       );
     }
   }
 
-  void _handleGuestSignIn(BuildContext context) {
-    context.read<AuthProvider>().loginAsGuest();
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => const MainLayoutScreen()),
-    );
+  Future<void> _handleGuestSignIn(BuildContext context) async {
+    final auth = context.read<AuthProvider>();
+    final success = await auth.loginAsGuest();
+    if (success && context.mounted) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const MainLayoutScreen()),
+      );
+    } else if (auth.errorMessage != null && context.mounted) {
+      InAppNotification.show(
+        context,
+        message: "Guest login failed: ${auth.errorMessage}",
+        type: NotificationType.error,
+      );
+    }
   }
 
   @override

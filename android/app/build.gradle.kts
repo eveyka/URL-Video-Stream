@@ -6,7 +6,6 @@ plugins {
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
-    id("com.google.gms.google-services")
 }
 
 val keystoreProperties = Properties()
@@ -39,17 +38,25 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            keyAlias = keystoreProperties["keyAlias"] as String? ?: "key0"
-            keyPassword = keystoreProperties["keyPassword"] as String? ?: "12345678"
-            storeFile = keystoreProperties["storeFile"]?.let { file(it) } ?: file("upload-keystore.jks")
-            storePassword = keystoreProperties["storePassword"] as String? ?: "12345678"
+        if (keystorePropertiesFile.exists()) {
+            create("release") {
+                keyAlias = keystoreProperties["keyAlias"] as String?
+                    ?: throw GradleException("keyAlias missing in key.properties")
+                keyPassword = keystoreProperties["keyPassword"] as String?
+                    ?: throw GradleException("keyPassword missing in key.properties")
+                storeFile = keystoreProperties["storeFile"]?.let { file(it) }
+                    ?: throw GradleException("storeFile missing in key.properties")
+                storePassword = keystoreProperties["storePassword"] as String?
+                    ?: throw GradleException("storePassword missing in key.properties")
+            }
         }
     }
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            if (keystorePropertiesFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import '../models/link_model.dart';
-import '../services/firestore_service.dart';
+import '../services/cloudflare_api_service.dart';
 import '../services/url_extractor_service.dart';
 import '../services/watch_history_service.dart';
-
 import '../utils/content_filter_util.dart';
 
 class LinkProvider extends ChangeNotifier {
-  final FirestoreService _firestoreService = FirestoreService();
+  final CloudflareApiService _api = CloudflareApiService.instance;
 
   List<LinkModel> _publicLinks = [];
   List<LinkModel> _uploadedLinks = [];
@@ -25,9 +24,12 @@ class LinkProvider extends ChangeNotifier {
   List<LinkModel> get publicLinks => _publicLinks;
   List<LinkModel> get uploadedLinks => _uploadedLinks;
   List<LinkModel> get savedLinks => _savedLinks;
-  List<LinkModel> get allRawLinks => [..._publicLinks, ..._uploadedLinks, ..._savedLinks];
-  List<LinkModel> get watchHistoryLinks =>
-      _watchHistoryLinks.where((link) => ContentFilterUtil.isLinkVisible(link, isPublicContext: false)).toList();
+  List<LinkModel> get allRawLinks =>
+      [..._publicLinks, ..._uploadedLinks, ..._savedLinks];
+  List<LinkModel> get watchHistoryLinks => _watchHistoryLinks
+      .where((link) =>
+          ContentFilterUtil.isLinkVisible(link, isPublicContext: false))
+      .toList();
   String get selectedCategory => _selectedCategory;
   String get searchQuery => _searchQuery;
   bool get isLoading => _isLoading;
@@ -35,89 +37,73 @@ class LinkProvider extends ChangeNotifier {
 
   LinkProvider();
 
-  // Listen to live Firestore streams for public, uploaded, saved, and watch history links
-  void listenToFirestoreStreams(String currentUserId) {
+  /// Fetch public, uploaded, saved, and watch history links from Cloudflare D1
+  Future<void> loadLinks(String currentUserId, {bool shuffleInitial = true}) async {
     _currentUserId = currentUserId;
-    _firestoreService.getPublicLinksStream().listen((firestoreLinks) {
-      final List<LinkModel> newList = List<LinkModel>.from(firestoreLinks);
+    if (currentUserId.isEmpty) return;
 
-      // Deduplicate by normalized URL
-      final List<LinkModel> uniqueList = [];
-      final Set<String> seenUrls = {};
-      for (final item in newList) {
-        final norm = _normalizeUrlForComparison(item.originalUrl);
-        final key = norm.isNotEmpty ? norm : item.id;
-        if (!seenUrls.contains(key)) {
-          seenUrls.add(key);
-          uniqueList.add(item);
-        }
-      }
+    try {
+      final results = await Future.wait([
+        _api.fetchLinks(scope: 'public', limit: 60),
+        _api.fetchLinks(scope: 'uploaded', limit: 100),
+        _api.fetchLinks(scope: 'saved', limit: 100),
+        _api.fetchWatchHistory(limit: 200),
+      ]);
 
-      if (_publicLinks.isEmpty) {
-        // Initial app startup: shuffle once for fresh experience
-        uniqueList.shuffle();
-        _publicLinks = uniqueList;
+      final publicRaw = results[0] as List<LinkModel>;
+      final uploadedRaw = results[1] as List<LinkModel>;
+      final savedRaw = results[2] as List<LinkModel>;
+      final historyRaw = results[3] as List<Map<String, dynamic>>;
+
+      final uniquePublic = _dedupeByUrl(publicRaw);
+      if (_publicLinks.isEmpty && shuffleInitial) {
+        uniquePublic.shuffle();
+        _publicLinks = uniquePublic;
       } else {
-        // Preserve stable order during real-time updates!
-        final Map<String, LinkModel> newMap = {for (var item in uniqueList) item.id: item};
-        
-        final List<LinkModel> updatedList = [];
-        final Set<String> processedIds = {};
-
-        // Maintain current display order for existing items
-        for (var existing in _publicLinks) {
-          if (newMap.containsKey(existing.id)) {
-            updatedList.add(newMap[existing.id]!);
-            processedIds.add(existing.id);
-          }
-        }
-
-        // Prepend any brand new links added to Firestore
-        for (var item in uniqueList) {
-          if (!processedIds.contains(item.id)) {
-            updatedList.insert(0, item);
-          }
-        }
-
-        _publicLinks = updatedList;
+        _publicLinks = uniquePublic;
       }
-      notifyListeners();
-    });
 
-    _firestoreService.getUserUploadedLinksStream(currentUserId).listen((docs) {
-      final List<LinkModel> uniqueList = [];
-      final Set<String> seenUrls = {};
-      for (final link in docs) {
-        final norm = _normalizeUrlForComparison(link.originalUrl);
-        final key = norm.isNotEmpty ? norm : link.id;
-        if (!seenUrls.contains(key)) {
-          seenUrls.add(key);
-          uniqueList.add(link);
-        }
+      _uploadedLinks = _dedupeByUrl(uploadedRaw);
+      _savedLinks = _dedupeByUrl(
+        savedRaw.where((l) => l.isSavedBy(currentUserId)).toList(),
+      );
+
+      _watchHistoryLinks = historyRaw.map((item) {
+        final linkId = item['linkId']?.toString() ?? '';
+        return LinkModel(
+          id: linkId,
+          userId: item['userId']?.toString() ?? currentUserId,
+          title: item['title']?.toString() ?? 'Saved Video',
+          originalUrl: item['originalUrl']?.toString() ?? '',
+          extractedMp4Url: item['extractedMp4Url']?.toString(),
+          thumbnailUrl: item['thumbnailUrl']?.toString() ?? '',
+          category: item['category']?.toString() ?? 'Other',
+          isPortrait: item['isPortrait'] == true || item['isPortrait'] == 1,
+          createdAt: item['watchedAt'] != null
+              ? (DateTime.tryParse(item['watchedAt'].toString()) ??
+                  DateTime.now())
+              : DateTime.now(),
+        );
+      }).toList();
+
+      notifyListeners();
+    } catch (e) {
+      debugPrint('LinkProvider.loadLinks error: $e');
+    }
+  }
+
+  List<LinkModel> _dedupeByUrl(List<LinkModel> raw) {
+    final List<LinkModel> uniqueList = [];
+    final Set<String> seenUrls = {};
+    for (final item in raw) {
+      final norm = _normalizeUrlForComparison(item.originalUrl);
+      final key = norm.isNotEmpty ? norm : item.id;
+      if (!seenUrls.contains(key)) {
+        seenUrls.add(key);
+        uniqueList.add(item);
       }
-      _uploadedLinks = uniqueList;
-      notifyListeners();
-    });
-
-    _firestoreService.getUserSavedLinksStream(currentUserId).listen((docs) {
-      final List<LinkModel> uniqueList = [];
-      final Set<String> seenUrls = {};
-      for (final link in docs.where((l) => l.isSavedBy(currentUserId))) {
-        final norm = _normalizeUrlForComparison(link.originalUrl);
-        final key = norm.isNotEmpty ? norm : link.id;
-        if (!seenUrls.contains(key)) {
-          seenUrls.add(key);
-          uniqueList.add(link);
-        }
-      }
-      _savedLinks = uniqueList;
-      notifyListeners();
-    });
-
-    _firestoreService.getUserWatchHistoryStream(currentUserId).listen((docs) {
-      _watchHistoryLinks = docs;
-      notifyListeners();
-    });
+    }
+    return uniqueList;
   }
 
   /// Randomize / Shuffle Public Feed Links dynamically
@@ -134,7 +120,8 @@ class LinkProvider extends ChangeNotifier {
   // Filtered Public Feed Links
   List<LinkModel> get filteredPublicLinks {
     return _publicLinks.where((link) {
-      if (!ContentFilterUtil.isLinkVisible(link, isPublicContext: true, currentUserId: _currentUserId)) {
+      if (!ContentFilterUtil.isLinkVisible(link,
+          isPublicContext: true, currentUserId: _currentUserId)) {
         return false;
       }
       final matchesCategory =
@@ -149,7 +136,8 @@ class LinkProvider extends ChangeNotifier {
   // Filtered Uploaded Links
   List<LinkModel> get filteredUploadedLinks {
     return _uploadedLinks.where((link) {
-      if (!ContentFilterUtil.isLinkVisible(link, isPublicContext: false, currentUserId: _currentUserId)) return false;
+      if (!ContentFilterUtil.isLinkVisible(link,
+          isPublicContext: false, currentUserId: _currentUserId)) return false;
       return _searchQuery.isEmpty ||
           link.title.toLowerCase().contains(_searchQuery.toLowerCase()) ||
           link.originalUrl.toLowerCase().contains(_searchQuery.toLowerCase());
@@ -159,8 +147,10 @@ class LinkProvider extends ChangeNotifier {
   // Filtered Saved Links (Only actively bookmarked links by current user)
   List<LinkModel> get filteredSavedLinks {
     return _savedLinks.where((link) {
-      if (!ContentFilterUtil.isLinkVisible(link, isPublicContext: false, currentUserId: _currentUserId)) return false;
-      final isSaved = _currentUserId.isNotEmpty ? link.isSavedBy(_currentUserId) : true;
+      if (!ContentFilterUtil.isLinkVisible(link,
+          isPublicContext: false, currentUserId: _currentUserId)) return false;
+      final isSaved =
+          _currentUserId.isNotEmpty ? link.isSavedBy(_currentUserId) : true;
       final matchesSearch = _searchQuery.isEmpty ||
           link.title.toLowerCase().contains(_searchQuery.toLowerCase()) ||
           link.originalUrl.toLowerCase().contains(_searchQuery.toLowerCase());
@@ -168,16 +158,16 @@ class LinkProvider extends ChangeNotifier {
     }).toList();
   }
 
-  // Recently Viewed History — filters 18+ links based on settings!
   List<LinkModel> get recentHistory => watchHistoryLinks;
 
-  // Extracted MP4/HLS Videos — filters 18+ links based on settings!
   List<LinkModel> get extractedVideos {
     return _uploadedLinks
-        .where((link) => link.isExtracted && ContentFilterUtil.isLinkVisible(link, isPublicContext: false, currentUserId: _currentUserId))
+        .where((link) =>
+            link.isExtracted &&
+            ContentFilterUtil.isLinkVisible(link,
+                isPublicContext: false, currentUserId: _currentUserId))
         .toList();
   }
-
 
   void setCategory(String category) {
     _selectedCategory = category;
@@ -189,13 +179,10 @@ class LinkProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Check if a URL has already been saved or uploaded by the user
-  /// Check if a URL has already been saved or uploaded by the user
   bool isUrlAlreadySaved(String url, {String? mp4Url}) {
     return getExistingLink(url, mp4Url: mp4Url) != null;
   }
 
-  /// Get existing LinkModel if URL (originalUrl or mp4Url) has already been saved
   LinkModel? getExistingLink(String url, {String? mp4Url}) {
     final cleanUrl = _normalizeUrlForComparison(url);
     final cleanMp4 = mp4Url != null ? _normalizeUrlForComparison(mp4Url) : '';
@@ -206,10 +193,12 @@ class LinkProvider extends ChangeNotifier {
       final orig = _normalizeUrlForComparison(link.originalUrl);
       final mp4 = _normalizeUrlForComparison(link.extractedMp4Url ?? '');
 
-      if (cleanUrl.isNotEmpty && (orig == cleanUrl || (mp4.isNotEmpty && mp4 == cleanUrl))) {
+      if (cleanUrl.isNotEmpty &&
+          (orig == cleanUrl || (mp4.isNotEmpty && mp4 == cleanUrl))) {
         return true;
       }
-      if (cleanMp4.isNotEmpty && (mp4 == cleanMp4 || (orig.isNotEmpty && orig == cleanMp4))) {
+      if (cleanMp4.isNotEmpty &&
+          (mp4 == cleanMp4 || (orig.isNotEmpty && orig == cleanMp4))) {
         return true;
       }
       return false;
@@ -231,20 +220,20 @@ class LinkProvider extends ChangeNotifier {
       final host = uri.host.replaceFirst(RegExp(r'^(?:www\.|m\.)'), '');
       String path = uri.path.replaceAll(RegExp(r'/+$'), '');
 
-      // Pornhub URLs: normalize by viewkey query param
       if (host.contains('pornhub')) {
         final vk = uri.queryParameters['viewkey'];
         if (vk != null && vk.isNotEmpty) {
           return 'pornhub_vk_$vk';
         }
       }
-      // YouTube URLs: normalize by video ID
       if (host.contains('youtube') || host.contains('youtu.be')) {
         final v = uri.queryParameters['v'];
         if (v != null && v.isNotEmpty) {
           return 'youtube_v_$v';
         }
-        final ytShortsMatch = RegExp(r'/(?:shorts|embed|v)/([a-zA-Z0-9_-]+)').firstMatch(path);
+        final ytShortsMatch =
+            RegExp(r'/(?:shorts|embed|v|live)/([a-zA-Z0-9_-]+)')
+                .firstMatch(path);
         if (ytShortsMatch != null) {
           return 'youtube_v_${ytShortsMatch.group(1)}';
         }
@@ -254,20 +243,17 @@ class LinkProvider extends ChangeNotifier {
         }
       }
 
-      // XVideos: normalize by video ID
       if (host.contains('xvideos')) {
         final xvMatch = RegExp(r'video(\d+)').firstMatch(path);
         if (xvMatch != null) return 'xvideos_id_${xvMatch.group(1)}';
       }
 
-      // IndianSexStories: normalize by URL path slug
       if (host.contains('indiansexstories')) {
         final segments = path.split('/').where((s) => s.isNotEmpty).toList();
         final slug = segments.isNotEmpty ? segments.last : path;
         return 'indiansexstories_$slug';
       }
 
-      // Generic normalization: strip tracking query params
       final allowedParams = <String, String>{};
       uri.queryParameters.forEach((key, value) {
         final kLower = key.toLowerCase();
@@ -284,7 +270,8 @@ class LinkProvider extends ChangeNotifier {
 
       final sortedQuery = allowedParams.entries.toList()
         ..sort((a, b) => a.key.compareTo(b.key));
-      final queryString = sortedQuery.map((e) => '${e.key}=${e.value}').join('&');
+      final queryString =
+          sortedQuery.map((e) => '${e.key}=${e.value}').join('&');
 
       return '$host$path${queryString.isNotEmpty ? '?$queryString' : ''}';
     } catch (_) {
@@ -317,7 +304,11 @@ class LinkProvider extends ChangeNotifier {
 
     notifyListeners();
 
-    await _firestoreService.toggleBookmark(link.id, userId, isSaved);
+    try {
+      await _api.toggleLinkBookmark(link.id);
+    } catch (e) {
+      debugPrint('toggleBookmarkLink error: $e');
+    }
   }
 
   // Add Link
@@ -326,12 +317,21 @@ class LinkProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final existing = getExistingLink(link.originalUrl, mp4Url: link.extractedMp4Url);
+      final existing =
+          getExistingLink(link.originalUrl, mp4Url: link.extractedMp4Url);
       if (existing != null) {
         final updated = existing.copyWith(
-          title: (link.title.isNotEmpty && link.title != 'Saved Video Link' && link.title != 'Untitled Link') ? link.title : existing.title,
-          extractedMp4Url: (link.extractedMp4Url != null && link.extractedMp4Url!.isNotEmpty) ? link.extractedMp4Url : existing.extractedMp4Url,
-          thumbnailUrl: link.thumbnailUrl.isNotEmpty ? link.thumbnailUrl : existing.thumbnailUrl,
+          title: (link.title.isNotEmpty &&
+                  link.title != 'Saved Video Link' &&
+                  link.title != 'Untitled Link')
+              ? link.title
+              : existing.title,
+          extractedMp4Url: (link.extractedMp4Url != null &&
+                  link.extractedMp4Url!.isNotEmpty)
+              ? link.extractedMp4Url
+              : existing.extractedMp4Url,
+          thumbnailUrl:
+              link.thumbnailUrl.isNotEmpty ? link.thumbnailUrl : existing.thumbnailUrl,
           isPublic: link.isPublic || existing.isPublic,
         );
         await updateLink(updated);
@@ -345,15 +345,20 @@ class LinkProvider extends ChangeNotifier {
         _publicLinks.insert(0, link);
       }
 
-      await _firestoreService.addLink(link);
+      final saved = await _api.createOrUpsertLink(link);
+      final uIdx = _uploadedLinks.indexWhere((i) => i.id == link.id);
+      if (uIdx != -1) _uploadedLinks[uIdx] = saved;
+      final pIdx = _publicLinks.indexWhere((i) => i.id == link.id);
+      if (pIdx != -1) _publicLinks[pIdx] = saved;
 
       _isLoading = false;
       notifyListeners();
       return true;
     } catch (e) {
+      debugPrint('addLink error: $e');
       _isLoading = false;
       notifyListeners();
-      return true;
+      return false;
     }
   }
 
@@ -362,8 +367,7 @@ class LinkProvider extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
 
-    final result =
-        await UrlExtractorService.extractMediaUrl(link.originalUrl);
+    final result = await UrlExtractorService.extractMediaUrl(link.originalUrl);
 
     if (result.success && result.extractedMp4Url != null) {
       final shouldUpdateTitle = !link.hasCustomTitle &&
@@ -379,23 +383,23 @@ class LinkProvider extends ChangeNotifier {
 
       final isCurrentR2 = link.thumbnailUrl.contains('r2.cloudflarestorage.com') ||
           link.thumbnailUrl.contains('pub-') ||
-          link.thumbnailUrl.contains('firebasestorage');
+          link.thumbnailUrl.contains('/r2-stream');
       final isResultR2 = result.thumbnailUrl != null &&
           (result.thumbnailUrl!.contains('r2.cloudflarestorage.com') ||
               result.thumbnailUrl!.contains('pub-') ||
-              result.thumbnailUrl!.contains('firebasestorage'));
+              result.thumbnailUrl!.contains('/r2-stream'));
 
       final shouldUpdateThumbnail = !link.hasCustomThumbnail &&
           (result.thumbnailUrl != null && result.thumbnailUrl!.isNotEmpty) &&
           (!isCurrentR2 || isResultR2);
 
-      final newThumbnailUrl = shouldUpdateThumbnail
-          ? result.thumbnailUrl!
-          : link.thumbnailUrl;
+      final newThumbnailUrl =
+          shouldUpdateThumbnail ? result.thumbnailUrl! : link.thumbnailUrl;
 
       final updatedLink = link.copyWith(
         extractedMp4Url: (result.extractedMp4Url != null &&
-                UrlExtractorService.shouldSaveExtractedUrl(result.extractedMp4Url!))
+                UrlExtractorService.shouldSaveExtractedUrl(
+                    result.extractedMp4Url!))
             ? result.extractedMp4Url
             : null,
         title: newTitle,
@@ -404,7 +408,8 @@ class LinkProvider extends ChangeNotifier {
         duration: (result.duration != null && result.duration!.isNotEmpty)
             ? result.duration
             : link.duration,
-        videoUploadDate: (result.videoUploadDate != null && result.videoUploadDate!.isNotEmpty)
+        videoUploadDate: (result.videoUploadDate != null &&
+                result.videoUploadDate!.isNotEmpty)
             ? result.videoUploadDate
             : link.videoUploadDate,
         hasCustomThumbnail: link.hasCustomThumbnail,
@@ -412,23 +417,18 @@ class LinkProvider extends ChangeNotifier {
         extractedAt: DateTime.now(),
       );
 
-      final uIdx = _uploadedLinks.indexWhere((item) => item.id == link.id);
-      if (uIdx != -1) _uploadedLinks[uIdx] = updatedLink;
-
-      final sIdx = _savedLinks.indexWhere((item) => item.id == link.id);
-      if (sIdx != -1) _savedLinks[sIdx] = updatedLink;
-
-      final pIdx = _publicLinks.indexWhere((item) => item.id == link.id);
-      if (pIdx != -1) _publicLinks[pIdx] = updatedLink;
-
-      final wIdx = _watchHistoryLinks.indexWhere((item) => item.id == link.id);
-      if (wIdx != -1) _watchHistoryLinks[wIdx] = updatedLink;
-
+      _replaceLinkInLists(updatedLink);
       _isLoading = false;
       notifyListeners();
 
       WatchHistoryService.updateEntryLink(updatedLink);
-      _firestoreService.updateLink(updatedLink);
+      if (updatedLink.userId == _currentUserId && _currentUserId.isNotEmpty) {
+        try {
+          await _api.updateLink(updatedLink);
+        } catch (e) {
+          debugPrint('extractMp4ForLink persist error: $e');
+        }
+      }
     } else {
       _isLoading = false;
       notifyListeners();
@@ -437,8 +437,7 @@ class LinkProvider extends ChangeNotifier {
     return result;
   }
 
-  // Update Link (Instant Optimistic Update across all feeds & watch history)
-  Future<bool> updateLink(LinkModel updatedLink) async {
+  void _replaceLinkInLists(LinkModel updatedLink) {
     final uIdx = _uploadedLinks.indexWhere((item) => item.id == updatedLink.id);
     if (uIdx != -1) _uploadedLinks[uIdx] = updatedLink;
 
@@ -456,36 +455,45 @@ class LinkProvider extends ChangeNotifier {
       _publicLinks.insert(0, updatedLink);
     }
 
-    final wIdx = _watchHistoryLinks.indexWhere((item) => item.id == updatedLink.id);
+    final wIdx =
+        _watchHistoryLinks.indexWhere((item) => item.id == updatedLink.id);
     if (wIdx != -1) _watchHistoryLinks[wIdx] = updatedLink;
+  }
 
-    // Refresh UI instantly across all screens
+  // Update Link (Instant Optimistic Update across all feeds & watch history)
+  Future<bool> updateLink(LinkModel updatedLink) async {
+    _replaceLinkInLists(updatedLink);
     notifyListeners();
 
-    // Persist metadata update to local watch history & Firestore
     WatchHistoryService.updateEntryLink(updatedLink);
     if (_currentUserId.isNotEmpty) {
-      _firestoreService.saveWatchHistoryToFirestore(_currentUserId, updatedLink);
+      _api.saveWatchHistory(linkId: updatedLink.id, link: updatedLink).catchError((_) {});
     }
 
     try {
-      await _firestoreService.updateLink(updatedLink);
+      await _api.updateLink(updatedLink);
       return true;
     } catch (e) {
+      debugPrint('updateLink error: $e');
       return false;
     }
   }
 
-  /// Live update real video duration from player across all cached link lists, watch history, and Firestore
+  /// Live update real video duration from player (persists only if owner)
   Future<void> updateVideoDuration(String linkId, String duration) async {
     if (linkId.isEmpty || duration.isEmpty) return;
 
     bool updated = false;
+    LinkModel? ownedTarget;
 
     LinkModel updateDuration(LinkModel item) {
       if (item.id == linkId && item.duration != duration) {
         updated = true;
-        return item.copyWith(duration: duration);
+        final next = item.copyWith(duration: duration);
+        if (next.userId == _currentUserId && _currentUserId.isNotEmpty) {
+          ownedTarget = next;
+        }
+        return next;
       }
       return item;
     }
@@ -499,10 +507,12 @@ class LinkProvider extends ChangeNotifier {
       notifyListeners();
     }
 
-    try {
-      await _firestoreService.updateVideoDuration(linkId, duration);
-    } catch (e) {
-      debugPrint('updateVideoDuration provider error: $e');
+    if (ownedTarget != null) {
+      try {
+        await _api.updateLink(ownedTarget!);
+      } catch (e) {
+        debugPrint('updateVideoDuration error: $e');
+      }
     }
   }
 
@@ -520,8 +530,11 @@ class LinkProvider extends ChangeNotifier {
       if (item.userId == userId) {
         updated = true;
         return item.copyWith(
-          userName: (newName != null && newName.isNotEmpty) ? newName : item.userName,
-          userAvatar: (newAvatar != null && newAvatar.isNotEmpty) ? newAvatar : item.userAvatar,
+          userName:
+              (newName != null && newName.isNotEmpty) ? newName : item.userName,
+          userAvatar: (newAvatar != null && newAvatar.isNotEmpty)
+              ? newAvatar
+              : item.userAvatar,
         );
       }
       return item;
@@ -546,64 +559,75 @@ class LinkProvider extends ChangeNotifier {
     notifyListeners();
 
     await WatchHistoryService.deleteEntry(linkId);
-    await _firestoreService.deleteLink(linkId);
+    try {
+      await _api.deleteLink(linkId);
+    } catch (e) {
+      debugPrint('deleteLink error: $e');
+    }
     if (_currentUserId.isNotEmpty) {
-      await _firestoreService.deleteWatchHistoryItemFromFirestore(_currentUserId, linkId);
+      try {
+        await _api.deleteWatchHistoryItem(linkId);
+      } catch (_) {}
     }
   }
 
-  // Delete single watch history entry without deleting the main link
   Future<void> deleteWatchHistoryEntry(String linkId) async {
     _watchHistoryLinks.removeWhere((item) => item.id == linkId);
     notifyListeners();
 
     await WatchHistoryService.deleteEntry(linkId);
     if (_currentUserId.isNotEmpty) {
-      await _firestoreService.deleteWatchHistoryItemFromFirestore(_currentUserId, linkId);
+      try {
+        await _api.deleteWatchHistoryItem(linkId);
+      } catch (_) {}
     }
   }
 
-  // Record Video Play (Saves to Firestore & SharedPreferences - Most Recently Viewed 1st)
   void recordVideoPlay(String linkId, {LinkModel? link}) {
     LinkModel? targetLink = link;
     if (targetLink == null) {
-      final all = [..._publicLinks, ..._savedLinks, ..._uploadedLinks, ..._watchHistoryLinks];
+      final all = [
+        ..._publicLinks,
+        ..._savedLinks,
+        ..._uploadedLinks,
+        ..._watchHistoryLinks
+      ];
       final idx = all.indexWhere((l) => l.id == linkId);
       if (idx != -1) targetLink = all[idx];
     }
 
     if (targetLink != null) {
-      // Instantly bump to top (index 0 / 1st position) of watch history list in memory
       _watchHistoryLinks.removeWhere((l) => l.id == targetLink!.id);
       _watchHistoryLinks.insert(0, targetLink);
       notifyListeners();
 
-      // 1. Record timestamped entry locally (SharedPreferences)
       WatchHistoryService.record(linkId, link: targetLink);
 
-      // 2. Save directly to Firestore under users/{userId}/watch_history/{linkId}
       if (_currentUserId.isNotEmpty) {
-        _firestoreService.saveWatchHistoryToFirestore(_currentUserId, targetLink);
+        _api.saveWatchHistory(linkId: linkId, link: targetLink).catchError((_) {});
       }
     }
   }
 
-  /// Delete a single watch history item from Firestore & local
   Future<void> deleteWatchHistoryItem(String linkId) async {
     _watchHistoryLinks.removeWhere((item) => item.id == linkId);
     notifyListeners();
+    await WatchHistoryService.deleteEntry(linkId);
     if (_currentUserId.isNotEmpty) {
-      await _firestoreService.deleteWatchHistoryItemFromFirestore(_currentUserId, linkId);
+      try {
+        await _api.deleteWatchHistoryItem(linkId);
+      } catch (_) {}
     }
   }
 
-  /// Clear all watch history from Firestore & local for current user
-  Future<void> clearFirebaseHistory() async {
+  Future<void> clearWatchHistory() async {
     _watchHistoryLinks.clear();
     notifyListeners();
     await WatchHistoryService.clear();
     if (_currentUserId.isNotEmpty) {
-      await _firestoreService.clearWatchHistoryInFirestore(_currentUserId);
+      try {
+        await _api.clearWatchHistory();
+      } catch (_) {}
     }
   }
 }

@@ -1,14 +1,14 @@
 import 'dart:convert';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/channel_model.dart';
+import 'cloudflare_api_service.dart';
 
 /// Manages favourite channels — stored both locally (SharedPreferences) and
-/// in Firestore under users/{userId}/favouriteChannels/{streamUrlHash}
+/// in Cloudflare D1 via Worker API.
 class FavouriteChannelsService {
   static const _localKey = 'fav_channels_v1';
-  static final FirebaseFirestore _db = FirebaseFirestore.instance;
+  static final CloudflareApiService _api = CloudflareApiService.instance;
 
   // ── Local SharedPreferences ───────────────────────────────────────────────
 
@@ -37,43 +37,32 @@ class FavouriteChannelsService {
     return favourites.any((f) => f.streamUrl == channel.streamUrl);
   }
 
-  // ── Firebase ──────────────────────────────────────────────────────────────
+  // ── Cloudflare D1 ─────────────────────────────────────────────────────────
 
-  static CollectionReference _favRef(String userId) =>
-      _db.collection('users').doc(userId).collection('favouriteChannels');
-
-  static String _docId(ChannelModel ch) =>
-      Uri.encodeComponent(ch.streamUrl).replaceAll('%', '_').substring(0, 40.clamp(0, Uri.encodeComponent(ch.streamUrl).replaceAll('%', '_').length));
-
-  static Future<void> addToFirebase(String userId, ChannelModel ch) async {
+  static Future<void> addToCloud(String userId, ChannelModel ch) async {
+    if (userId.isEmpty) return;
     try {
-      await _favRef(userId).doc(_docId(ch)).set({
-        ..._channelToMap(ch),
-        'savedAt': FieldValue.serverTimestamp(),
-      });
+      await _api.addFavouriteChannel(ch);
     } catch (e) {
-      debugPrint('FavouriteChannels addToFirebase error: $e');
+      debugPrint('FavouriteChannels addToCloud error: $e');
     }
   }
 
-  static Future<void> removeFromFirebase(String userId, ChannelModel ch) async {
+  static Future<void> removeFromCloud(String userId, ChannelModel ch) async {
+    if (userId.isEmpty) return;
     try {
-      await _favRef(userId).doc(_docId(ch)).delete();
+      await _api.removeFavouriteChannel(ch);
     } catch (e) {
-      debugPrint('FavouriteChannels removeFromFirebase error: $e');
+      debugPrint('FavouriteChannels removeFromCloud error: $e');
     }
   }
 
-  static Future<List<ChannelModel>> loadFromFirebase(String userId) async {
+  static Future<List<ChannelModel>> loadFromCloud(String userId) async {
+    if (userId.isEmpty) return [];
     try {
-      final snap = await _favRef(userId)
-          .orderBy('savedAt', descending: true)
-          .get();
-      return snap.docs
-          .map((d) => _channelFromMap(d.data() as Map<String, dynamic>))
-          .toList();
+      return await _api.fetchFavouriteChannels();
     } catch (e) {
-      debugPrint('FavouriteChannels loadFromFirebase error: $e');
+      debugPrint('FavouriteChannels loadFromCloud error: $e');
       return [];
     }
   }

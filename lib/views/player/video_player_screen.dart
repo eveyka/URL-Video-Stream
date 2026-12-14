@@ -566,7 +566,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
     super.didChangeAppLifecycleState(state);
     final bool isBackgroundPlay = PlaybackSettingsService.backgroundPlay;
 
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
       final bool wasPlaying = (_isYouTube && _youtubeController != null)
           ? _youtubeController!.value.isPlaying
           : (_videoPlayerController != null && _videoPlayerController!.value.isPlaying);
@@ -643,6 +643,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
     WidgetsBinding.instance.removeObserver(this);
     _pipModeUnsubscribe?.call();
     _pipActionUnsubscribe?.call();
+    _doubleTapTimer?.cancel();
+    _swipeHUDTimer?.cancel();
+    _verticalHUDTimer?.cancel();
+    _playerToastTimer?.cancel();
     _isDisposed = true;
 
     // Reset window brightness back to system default normal brightness on closing player
@@ -651,7 +655,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
     } catch (_) {}
 
     // Only disable PipService and stop controllers if they weren't transferred to mini player
-    if (_videoPlayerController != null || _youtubeController != null) {
+    if (_videoPlayerController != null || _chewieController != null || _youtubeController != null) {
       _videoPlayerController?.removeListener(_onVideoUpdate);
       _youtubeController?.removeListener(_onYouTubeUpdate);
       PipService.setPipEnabled(enabled: false, isPlaying: false);

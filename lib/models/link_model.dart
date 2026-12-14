@@ -1,5 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-
 class LinkModel {
   final String id;
   final String userId;
@@ -88,13 +86,13 @@ class LinkModel {
       'likes': likes,
       'savedByUsers': savedByUsers,
       'isPortrait': isPortrait,
-      'createdAt': Timestamp.fromDate(createdAt),
+      'createdAt': createdAt.toIso8601String(),
       'isImage': isImage,
       'albumId': albumId,
       'albumName': albumName,
       'hasCustomThumbnail': hasCustomThumbnail,
       'hasCustomTitle': hasCustomTitle,
-      'extractedAt': extractedAt != null ? Timestamp.fromDate(extractedAt!) : null,
+      'extractedAt': extractedAt?.toIso8601String(),
       'isProcessing': isProcessing,
       'processingStatus': processingStatus,
       'duration': duration,
@@ -103,21 +101,8 @@ class LinkModel {
   }
 
   factory LinkModel.fromMap(Map<String, dynamic> map, String docId) {
-    DateTime parsedDate;
-    if (map['createdAt'] is Timestamp) {
-      parsedDate = (map['createdAt'] as Timestamp).toDate();
-    } else if (map['createdAt'] is String) {
-      parsedDate = DateTime.tryParse(map['createdAt']) ?? DateTime.now();
-    } else {
-      parsedDate = DateTime.now();
-    }
-
-    DateTime? parsedExtractedAt;
-    if (map['extractedAt'] is Timestamp) {
-      parsedExtractedAt = (map['extractedAt'] as Timestamp).toDate();
-    } else if (map['extractedAt'] is String) {
-      parsedExtractedAt = DateTime.tryParse(map['extractedAt']);
-    }
+    final DateTime parsedDate = _parseDateTime(map['createdAt']) ?? DateTime.now();
+    final DateTime? parsedExtractedAt = _parseDateTime(map['extractedAt']);
 
     final rawSaved = map['savedByUsers'];
     List<String> savedList = [];
@@ -218,4 +203,11 @@ class LinkModel {
 
   /// Convenience getter for display thumbnail
   String get effectiveThumbnailUrl => thumbnailUrl.isNotEmpty ? thumbnailUrl : originalUrl;
+
+  static DateTime? _parseDateTime(dynamic value) {
+    if (value is DateTime) return value;
+    if (value is String && value.isNotEmpty) return DateTime.tryParse(value);
+    if (value is int) return DateTime.fromMillisecondsSinceEpoch(value);
+    return null;
+  }
 }

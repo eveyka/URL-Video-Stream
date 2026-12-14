@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import '../models/album_model.dart';
 import '../models/link_model.dart';
-import '../services/firestore_service.dart';
+import '../services/cloudflare_api_service.dart';
 import '../utils/content_filter_util.dart';
 
 class AlbumProvider extends ChangeNotifier {
-  final FirestoreService _firestoreService = FirestoreService();
+  final CloudflareApiService _api = CloudflareApiService.instance;
 
   List<AlbumModel> _userAlbums = [];
   List<AlbumModel> _publicAlbums = [];
@@ -13,7 +13,6 @@ class AlbumProvider extends ChangeNotifier {
   bool _isLoading = false;
   String _currentUserId = '';
 
-  // Smart In-Memory Cache for Instant Album Opening (albumId -> List<LinkModel>)
   final Map<String, List<LinkModel>> _albumLinksCache = {};
 
   List<LinkModel>? getCachedLinks(String albumId) => _albumLinksCache[albumId];
@@ -38,7 +37,7 @@ class AlbumProvider extends ChangeNotifier {
     if (updated) notifyListeners();
   }
 
-  /// Live remove link inside in-memory album cache & notify instantly (0ms)
+  /// Live remove link inside in-memory album cache & notify instantly
   void removeCachedLinkFromAlbums(String linkId) {
     bool updated = false;
     for (final albumId in _albumLinksCache.keys) {
@@ -70,15 +69,16 @@ class AlbumProvider extends ChangeNotifier {
     if (updated) notifyListeners();
   }
 
-  /// Background pre-fetch links for an album so opening is 100% instant (0ms)
+  /// Background pre-fetch links for an album
   Future<void> prefetchAlbumLinks(AlbumModel album) async {
-    if (_albumLinksCache.containsKey(album.id) && _albumLinksCache[album.id]!.isNotEmpty) {
-      return; // Already pre-cached in memory!
+    if (_albumLinksCache.containsKey(album.id) &&
+        _albumLinksCache[album.id]!.isNotEmpty) {
+      return;
     }
     try {
-      final links = await _firestoreService.getLinksForAlbum(album);
-      if (links.isNotEmpty) {
-        _albumLinksCache[album.id] = links;
+      final res = await _api.fetchAlbumLinks(album.id);
+      if (res.links.isNotEmpty) {
+        _albumLinksCache[album.id] = res.links;
         notifyListeners();
       }
     } catch (_) {}
@@ -90,7 +90,6 @@ class AlbumProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String get currentUserId => _currentUserId;
 
-  /// Returns all albums accessible to the user (Created + Public + Purchased, deduped & sorted)
   List<AlbumModel> get accessibleAlbums {
     final Set<String> seen = {};
     final List<AlbumModel> list = [];
@@ -108,31 +107,27 @@ class AlbumProvider extends ChangeNotifier {
     return list;
   }
 
-  /// Returns top-level (root) albums accessible to the user (excluding sub-albums)
   List<AlbumModel> get rootAlbums {
     return accessibleAlbums
         .where((a) => a.parentAlbumId == null || a.parentAlbumId!.trim().isEmpty)
         .toList();
   }
 
-  /// Returns user's created top-level (root) albums (excluding sub-albums)
   List<AlbumModel> get rootUserAlbums {
     return _userAlbums
         .where((a) => a.parentAlbumId == null || a.parentAlbumId!.trim().isEmpty)
         .toList();
   }
 
-  /// Checks if an album (or any parent album in its chain) is unlocked for a user
   bool isAlbumUnlocked(AlbumModel album, String currentUserId) {
-    return album.isUnlockedForUser(currentUserId, allAlbums: [..._userAlbums, ..._publicAlbums, ..._purchasedAlbums]);
+    return album.isUnlockedForUser(currentUserId,
+        allAlbums: [..._userAlbums, ..._publicAlbums, ..._purchasedAlbums]);
   }
 
-  /// Checks if an album is public
   bool isAlbumPublic(AlbumModel album) {
     return album.isPublic || album.isPaid;
   }
 
-  /// Returns public albums to display in public feeds (root public albums + explicitly public/sale sub-albums + sub-albums of public parent albums)
   List<AlbumModel> get rootPublicAlbums {
     final Set<String> seen = {};
     final List<AlbumModel> list = [];
@@ -147,14 +142,17 @@ class AlbumProvider extends ChangeNotifier {
     return list;
   }
 
-  /// Returns public albums filtered by 18+ content settings
-  List<AlbumModel> getFilteredRootPublicAlbums(List<LinkModel> allLinks, {String currentUserId = ''}) {
+  List<AlbumModel> getFilteredRootPublicAlbums(List<LinkModel> allLinks,
+      {String currentUserId = ''}) {
     final Set<String> seen = {};
     final List<AlbumModel> list = [];
     for (final a in _publicAlbums) {
       if (a.isPublic || a.isPaid || isAlbumPublic(a)) {
         if (!seen.contains(a.id)) {
-          if (ContentFilterUtil.isAlbumVisible(a, allLinks, isPublicContext: true, currentUserId: currentUserId, allAlbums: _publicAlbums)) {
+          if (ContentFilterUtil.isAlbumVisible(a, allLinks,
+              isPublicContext: true,
+              currentUserId: currentUserId,
+              allAlbums: _publicAlbums)) {
             seen.add(a.id);
             list.add(a);
           }
@@ -164,32 +162,31 @@ class AlbumProvider extends ChangeNotifier {
     return list;
   }
 
-  /// Trigger UI update across public album listeners
   void notifyFeedUpdate() {
     notifyListeners();
   }
 
   AlbumProvider();
 
-  // Listen to Firestore streams for User, Public, and Purchased Albums
-  void listenToAlbumStreams(String currentUserId) {
+  /// Fetch User, Public, and Purchased Albums from Cloudflare D1
+  Future<void> loadAlbums(String currentUserId) async {
     _currentUserId = currentUserId;
     if (currentUserId.isEmpty) return;
 
-    _firestoreService.getUserAlbumsStream(currentUserId).listen((albums) {
-      _userAlbums = _deduplicateById(albums);
-      notifyListeners();
-    });
+    try {
+      final results = await Future.wait([
+        _api.fetchAlbums(scope: 'mine'),
+        _api.fetchAlbums(scope: 'public'),
+        _api.fetchAlbums(scope: 'purchased'),
+      ]);
 
-    _firestoreService.getPublicAlbumsStream().listen((albums) {
-      _publicAlbums = _deduplicateById(albums);
+      _userAlbums = _deduplicateById(results[0]);
+      _publicAlbums = _deduplicateById(results[1]);
+      _purchasedAlbums = _deduplicateById(results[2]);
       notifyListeners();
-    });
-
-    _firestoreService.getPurchasedAlbumsStream(currentUserId).listen((albums) {
-      _purchasedAlbums = _deduplicateById(albums);
-      notifyListeners();
-    });
+    } catch (e) {
+      debugPrint('AlbumProvider.loadAlbums error: $e');
+    }
   }
 
   List<AlbumModel> _deduplicateById(List<AlbumModel> raw) {
@@ -227,8 +224,6 @@ class AlbumProvider extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
 
-    final effectiveIsPublic = isPublic;
-
     final newAlbum = AlbumModel(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       userId: userId,
@@ -236,7 +231,7 @@ class AlbumProvider extends ChangeNotifier {
       userAvatar: userAvatar,
       title: title,
       description: description,
-      isPublic: effectiveIsPublic,
+      isPublic: isPublic,
       createdAt: DateTime.now(),
       coverUrl: coverUrl,
       linkIds: [],
@@ -255,13 +250,17 @@ class AlbumProvider extends ChangeNotifier {
     );
 
     _userAlbums.insert(0, newAlbum);
-    if (effectiveIsPublic) {
+    if (isPublic) {
       _publicAlbums.insert(0, newAlbum);
     }
 
-    await _firestoreService.addAlbum(newAlbum);
+    try {
+      final created = await _api.createAlbum(newAlbum);
+      _updateLocalAlbumLists(created);
+    } catch (e) {
+      debugPrint('createAlbum error: $e');
+    }
 
-    // If this is a sub-album, link it to the parent album & propagate sub-album count
     if (parentAlbumId != null && parentAlbumId.isNotEmpty) {
       await addSubAlbumToParent(parentAlbumId, newAlbum.id);
     }
@@ -271,21 +270,24 @@ class AlbumProvider extends ChangeNotifier {
     return newAlbum;
   }
 
-  /// Adds a sub-album ID to a parent album & propagates subAlbumCount increment up the hierarchy
-  Future<void> addSubAlbumToParent(String parentAlbumId, String childAlbumId) async {
+  Future<void> addSubAlbumToParent(
+      String parentAlbumId, String childAlbumId) async {
     final parent = getAlbumById(parentAlbumId);
     if (parent != null && !parent.subAlbumIds.contains(childAlbumId)) {
-      final updatedSubAlbumIds = List<String>.from(parent.subAlbumIds)..add(childAlbumId);
+      final updatedSubAlbumIds = List<String>.from(parent.subAlbumIds)
+        ..add(childAlbumId);
       final updatedParent = parent.copyWith(subAlbumIds: updatedSubAlbumIds);
       _updateLocalAlbumLists(updatedParent);
-      await _firestoreService.updateAlbum(updatedParent);
-
-      // Propagate subAlbumCount +1 to parent and all ancestors
-      await propagateCountDeltas(parentAlbumId, deltaSubAlbums: 1, includeStartSubAlbumDelta: true);
+      try {
+        await _api.updateAlbum(updatedParent);
+        await propagateCountDeltas(parentAlbumId,
+            deltaSubAlbums: 1, includeStartSubAlbumDelta: true);
+      } catch (e) {
+        debugPrint('addSubAlbumToParent error: $e');
+      }
     }
   }
 
-  /// Returns all child sub-albums for a given parent album ID
   List<AlbumModel> getSubAlbums(String parentAlbumId) {
     if (parentAlbumId.isEmpty) return [];
     final parent = getAlbumById(parentAlbumId);
@@ -293,7 +295,8 @@ class AlbumProvider extends ChangeNotifier {
     final List<AlbumModel> list = [];
     for (final a in [..._userAlbums, ..._publicAlbums, ..._purchasedAlbums]) {
       if (!seen.contains(a.id)) {
-        if (a.parentAlbumId == parentAlbumId || (parent != null && parent.subAlbumIds.contains(a.id))) {
+        if (a.parentAlbumId == parentAlbumId ||
+            (parent != null && parent.subAlbumIds.contains(a.id))) {
           seen.add(a.id);
           list.add(a);
         }
@@ -302,7 +305,6 @@ class AlbumProvider extends ChangeNotifier {
     return list;
   }
 
-  // Update Local Album Lists helper to keep local data in sync without triggering a global loading spinner
   void _updateLocalAlbumLists(AlbumModel updatedAlbum) {
     final uIdx = _userAlbums.indexWhere((a) => a.id == updatedAlbum.id);
     if (uIdx != -1) _userAlbums[uIdx] = updatedAlbum;
@@ -322,27 +324,42 @@ class AlbumProvider extends ChangeNotifier {
     final purIdx = _purchasedAlbums.indexWhere((a) => a.id == updatedAlbum.id);
     if (purIdx != -1) {
       _purchasedAlbums[purIdx] = updatedAlbum;
-    } else if (updatedAlbum.isPurchasedBy(_currentUserId)) {
+    } else if (_currentUserId.isNotEmpty &&
+        updatedAlbum.isPurchasedBy(_currentUserId)) {
       _purchasedAlbums.insert(0, updatedAlbum);
     }
   }
 
-  // Update Album
+  void markAlbumPurchasedLocally(AlbumModel updatedAlbum) {
+    _updateLocalAlbumLists(updatedAlbum);
+    notifyListeners();
+  }
+
   Future<void> updateAlbum(AlbumModel updatedAlbum) async {
     _isLoading = true;
     notifyListeners();
 
     _updateLocalAlbumLists(updatedAlbum);
 
-    await _firestoreService.updateAlbum(updatedAlbum);
+    try {
+      final saved = await _api.updateAlbum(updatedAlbum);
+      _updateLocalAlbumLists(saved);
+    } catch (e) {
+      debugPrint('updateAlbum error: $e');
+    }
 
     _isLoading = false;
     notifyListeners();
   }
 
-  // Update Album Display Sequence (Set 1st, 2nd, 3rd position by Admin)
-  Future<void> updateAlbumsSequence(List<Map<String, dynamic>> orderMapList) async {
-    await _firestoreService.updateAlbumsSequence(orderMapList);
+  Future<void> updateAlbumsSequence(
+      List<Map<String, dynamic>> orderMapList) async {
+    try {
+      await _api.reorderAlbums(orderMapList);
+      await loadAlbums(_currentUserId);
+    } catch (e) {
+      debugPrint('updateAlbumsSequence error: $e');
+    }
     notifyListeners();
   }
 
@@ -353,10 +370,11 @@ class AlbumProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Delete Album
   Future<void> deleteAlbum(String albumId) async {
     final target = getAlbumById(albumId);
-    if (target != null && target.parentAlbumId != null && target.parentAlbumId!.isNotEmpty) {
+    if (target != null &&
+        target.parentAlbumId != null &&
+        target.parentAlbumId!.isNotEmpty) {
       await propagateCountDeltas(
         target.parentAlbumId,
         deltaVideos: -(target.videoCount),
@@ -367,66 +385,51 @@ class AlbumProvider extends ChangeNotifier {
     }
 
     removeAlbumFromLocalState(albumId);
-    await _firestoreService.deleteAlbum(albumId);
+    try {
+      await _api.deleteAlbum(albumId);
+    } catch (e) {
+      debugPrint('deleteAlbum error: $e');
+    }
   }
 
-  // Add Link ID to Album & propagate video/photo delta
-  Future<void> addLinkToAlbum(String albumId, String linkId, {bool isImage = false}) async {
-    final albumIdx = _userAlbums.indexWhere((a) => a.id == albumId);
-    if (albumIdx != -1) {
-      final album = _userAlbums[albumIdx];
-      if (!album.linkIds.contains(linkId)) {
-        final updatedList = List<String>.from(album.linkIds)..add(linkId);
-        final updatedAlbum = album.copyWith(linkIds: updatedList);
-        _userAlbums[albumIdx] = updatedAlbum;
+  Future<void> addLinkToAlbum(String albumId, String linkId,
+      {bool isImage = false}) async {
+    final targetAlbum = getAlbumById(albumId);
+    if (targetAlbum != null && !targetAlbum.linkIds.contains(linkId)) {
+      final updatedList = List<String>.from(targetAlbum.linkIds)..add(linkId);
+      final updatedAlbum = targetAlbum.copyWith(linkIds: updatedList);
+      _updateLocalAlbumLists(updatedAlbum);
+      notifyListeners();
 
-        final pIdx = _publicAlbums.indexWhere((a) => a.id == albumId);
-        if (pIdx != -1) _publicAlbums[pIdx] = updatedAlbum;
-
-        notifyListeners();
-        await _firestoreService.updateAlbum(updatedAlbum);
-        await _firestoreService.updateLinkAlbumId(linkId, albumId, album.title);
-
-        // Propagate video/photo count delta up the parent hierarchy!
-        await propagateCountDeltas(albumId, deltaVideos: isImage ? 0 : 1, deltaPhotos: isImage ? 1 : 0);
-      }
-    } else {
-      final targetAlbum = getAlbumById(albumId);
-      if (targetAlbum != null && !targetAlbum.linkIds.contains(linkId)) {
-        final updatedList = List<String>.from(targetAlbum.linkIds)..add(linkId);
-        final updatedAlbum = targetAlbum.copyWith(linkIds: updatedList);
-        _updateLocalAlbumLists(updatedAlbum);
-        await _firestoreService.updateAlbum(updatedAlbum);
-        await _firestoreService.updateLinkAlbumId(linkId, albumId, targetAlbum.title);
-
-        await propagateCountDeltas(albumId, deltaVideos: isImage ? 0 : 1, deltaPhotos: isImage ? 1 : 0);
+      try {
+        await _api.modifyAlbumLink(albumId, linkId, remove: false);
+        await propagateCountDeltas(albumId,
+            deltaVideos: isImage ? 0 : 1, deltaPhotos: isImage ? 1 : 0);
+      } catch (e) {
+        debugPrint('addLinkToAlbum error: $e');
       }
     }
   }
 
-  // Remove Link ID from Album & propagate video/photo delta
-  Future<void> removeLinkFromAlbum(String albumId, String linkId, {bool isImage = false}) async {
-    final albumIdx = _userAlbums.indexWhere((a) => a.id == albumId);
-    if (albumIdx != -1) {
-      final album = _userAlbums[albumIdx];
-      if (album.linkIds.contains(linkId)) {
-        final updatedList = List<String>.from(album.linkIds)..remove(linkId);
-        final updatedAlbum = album.copyWith(linkIds: updatedList);
-        _userAlbums[albumIdx] = updatedAlbum;
+  Future<void> removeLinkFromAlbum(String albumId, String linkId,
+      {bool isImage = false}) async {
+    final targetAlbum = getAlbumById(albumId);
+    if (targetAlbum != null && targetAlbum.linkIds.contains(linkId)) {
+      final updatedList = List<String>.from(targetAlbum.linkIds)..remove(linkId);
+      final updatedAlbum = targetAlbum.copyWith(linkIds: updatedList);
+      _updateLocalAlbumLists(updatedAlbum);
+      notifyListeners();
 
-        final pIdx = _publicAlbums.indexWhere((a) => a.id == albumId);
-        if (pIdx != -1) _publicAlbums[pIdx] = updatedAlbum;
-
-        notifyListeners();
-        await _firestoreService.updateAlbum(updatedAlbum);
-
-        await propagateCountDeltas(albumId, deltaVideos: isImage ? 0 : -1, deltaPhotos: isImage ? -1 : 0);
+      try {
+        await _api.modifyAlbumLink(albumId, linkId, remove: true);
+        await propagateCountDeltas(albumId,
+            deltaVideos: isImage ? 0 : -1, deltaPhotos: isImage ? -1 : 0);
+      } catch (e) {
+        debugPrint('removeLinkFromAlbum error: $e');
       }
     }
   }
 
-  /// Propagates count changes (deltaVideos, deltaPhotos, deltaSubAlbums)
-  /// locally in memory AND in Firestore atomically up the parent hierarchy.
   Future<void> propagateCountDeltas(
     String? startAlbumId, {
     int deltaVideos = 0,
@@ -440,22 +443,22 @@ class AlbumProvider extends ChangeNotifier {
     final Set<String> visited = {};
     String? currId = startAlbumId;
 
-    while (currId != null && currId.trim().isNotEmpty && !visited.contains(currId)) {
+    while (currId != null &&
+        currId.trim().isNotEmpty &&
+        !visited.contains(currId)) {
       visited.add(currId);
       final currentAlbum = getAlbumById(currId);
       if (currentAlbum == null) break;
 
-      int subDelta = 0;
-      if (currId == startAlbumId && includeStartSubAlbumDelta) {
-        subDelta = deltaSubAlbums;
-      } else if (currId != startAlbumId) {
-        subDelta = deltaSubAlbums;
-      }
+      final int subDelta = (currId == startAlbumId && !includeStartSubAlbumDelta)
+          ? 0
+          : deltaSubAlbums;
 
       final updatedAlbum = currentAlbum.copyWith(
         videoCount: (currentAlbum.videoCount + deltaVideos).clamp(0, 9999999),
         photoCount: (currentAlbum.photoCount + deltaPhotos).clamp(0, 9999999),
-        subAlbumCount: (currentAlbum.subAlbumCount + subDelta).clamp(0, 9999999),
+        subAlbumCount:
+            (currentAlbum.subAlbumCount + subDelta).clamp(0, 9999999),
       );
 
       _updateLocalAlbumLists(updatedAlbum);
@@ -463,16 +466,19 @@ class AlbumProvider extends ChangeNotifier {
     }
     notifyListeners();
 
-    await _firestoreService.propagateAlbumCountDeltas(
-      startAlbumId,
-      deltaVideos: deltaVideos,
-      deltaPhotos: deltaPhotos,
-      deltaSubAlbums: deltaSubAlbums,
-      includeStartSubAlbumDelta: includeStartSubAlbumDelta,
-    );
+    try {
+      await _api.propagateAlbumCounts(
+        startAlbumId,
+        deltaVideos: deltaVideos,
+        deltaPhotos: deltaPhotos,
+        deltaSubAlbums: deltaSubAlbums,
+        includeStartSubAlbumDelta: includeStartSubAlbumDelta,
+      );
+    } catch (e) {
+      debugPrint('propagateCountDeltas error: $e');
+    }
   }
 
-  // Toggle Demo status of a link in an album
   Future<void> toggleDemoLink(String albumId, String linkId) async {
     final album = getAlbumById(albumId);
     if (album == null) return;
@@ -487,10 +493,13 @@ class AlbumProvider extends ChangeNotifier {
     final updatedAlbum = album.copyWith(demoLinkIds: updatedDemos);
     _updateLocalAlbumLists(updatedAlbum);
     notifyListeners();
-    await _firestoreService.updateAlbum(updatedAlbum);
+    try {
+      await _api.updateAlbum(updatedAlbum);
+    } catch (e) {
+      debugPrint('toggleDemoLink error: $e');
+    }
   }
 
-  /// Reorder sub-albums and links sequence for an album and persist to Firestore
   Future<void> reorderAlbumSequence(
     String albumId, {
     required List<String> subAlbumIds,
@@ -505,25 +514,30 @@ class AlbumProvider extends ChangeNotifier {
     );
 
     _updateLocalAlbumLists(updatedAlbum);
-    _albumLinksCache.remove(albumId); // Invalidate link cache so order re-loads fresh
+    _albumLinksCache.remove(albumId);
     notifyListeners();
 
-    await _firestoreService.updateAlbum(updatedAlbum);
-
-    // Also update sortOrder for sub-albums in Firestore
-    for (int i = 0; i < subAlbumIds.length; i++) {
-      final subAlbum = getAlbumById(subAlbumIds[i]);
-      if (subAlbum != null) {
-        final updatedSub = subAlbum.copyWith(sortOrder: i);
-        _updateLocalAlbumLists(updatedSub);
-        await _firestoreService.updateAlbum(updatedSub);
+    try {
+      await _api.updateAlbum(updatedAlbum);
+      final orderPayload = <Map<String, dynamic>>[];
+      for (int i = 0; i < subAlbumIds.length; i++) {
+        orderPayload.add({'id': subAlbumIds[i], 'sortOrder': i});
+        final subAlbum = getAlbumById(subAlbumIds[i]);
+        if (subAlbum != null) {
+          _updateLocalAlbumLists(subAlbum.copyWith(sortOrder: i));
+        }
       }
+      if (orderPayload.isNotEmpty) {
+        await _api.reorderAlbums(orderPayload);
+      }
+    } catch (e) {
+      debugPrint('reorderAlbumSequence error: $e');
     }
     notifyListeners();
   }
 
-  // Toggle Bookmark status of an album
-  Future<void> toggleBookmarkAlbum(String currentUserId, AlbumModel album) async {
+  Future<void> toggleBookmarkAlbum(
+      String currentUserId, AlbumModel album) async {
     if (currentUserId.isEmpty) return;
     final updatedSaved = List<String>.from(album.savedByUsers);
     if (updatedSaved.contains(currentUserId)) {
@@ -534,10 +548,13 @@ class AlbumProvider extends ChangeNotifier {
     final updatedAlbum = album.copyWith(savedByUsers: updatedSaved);
     _updateLocalAlbumLists(updatedAlbum);
     notifyListeners();
-    await _firestoreService.updateAlbum(updatedAlbum);
+    try {
+      await _api.toggleAlbumBookmark(album.id);
+    } catch (e) {
+      debugPrint('toggleBookmarkAlbum error: $e');
+    }
   }
 
-  // Get all bookmarked albums for current user
   List<AlbumModel> getBookmarkedAlbums(String currentUserId) {
     if (currentUserId.isEmpty) return [];
     final Set<String> seen = {};
@@ -559,7 +576,6 @@ class AlbumProvider extends ChangeNotifier {
     return null;
   }
 
-  /// Live update user name across all cached album lists
   void updateUserProfileData({
     required String userId,
     String? newName,

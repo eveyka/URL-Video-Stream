@@ -1,4 +1,7 @@
+import 'dart:async';
+import 'dart:collection';
 import 'dart:ui';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/link_model.dart';
@@ -67,12 +70,47 @@ class LinkCard extends StatefulWidget {
 class _LinkCardState extends State<LinkCard> {
   String? _liveThumbnailUrl;
   bool _isAutoFetching = false;
-  static final Map<String, double> _aspectRatioCache = {};
+  static const int _maxAspectCacheEntries = 200;
+  static final LinkedHashMap<String, double> _aspectRatioCache = LinkedHashMap();
+
+  // Throttled queue (max 2 concurrent) for auto-fetching missing thumbnails
+  static int _activeExtractions = 0;
+  static const int _maxConcurrentExtractions = 2;
+  static final Queue<Completer<void>> _extractionWaiters = Queue<Completer<void>>();
+
+  static Future<void> _acquireExtractionSlot() async {
+    if (_activeExtractions < _maxConcurrentExtractions) {
+      _activeExtractions++;
+      return;
+    }
+    final completer = Completer<void>();
+    _extractionWaiters.addLast(completer);
+    await completer.future;
+  }
+
+  static void _releaseExtractionSlot() {
+    if (_extractionWaiters.isNotEmpty) {
+      final next = _extractionWaiters.removeFirst();
+      next.complete();
+    } else if (_activeExtractions > 0) {
+      _activeExtractions--;
+    }
+  }
+
+  static void _putAspectRatioCache(String url, double ratio) {
+    if (_aspectRatioCache.containsKey(url)) {
+      _aspectRatioCache.remove(url);
+    } else if (_aspectRatioCache.length >= _maxAspectCacheEntries) {
+      _aspectRatioCache.remove(_aspectRatioCache.keys.first);
+    }
+    _aspectRatioCache[url] = ratio;
+  }
 
   void _resolveImageAspectRatio(String url) {
     if (url.isEmpty || _aspectRatioCache.containsKey(url)) return;
     try {
-      final ImageStream stream = NetworkImage(
+      // Reuse CachedNetworkImageProvider so we share FastNetworkImage's disk/memory cache
+      final ImageStream stream = CachedNetworkImageProvider(
         url,
         headers: AppConstants.imageHeaders,
       ).resolve(ImageConfiguration.empty);
@@ -81,23 +119,38 @@ class _LinkCardState extends State<LinkCard> {
         final w = info.image.width;
         final h = info.image.height;
         if (w > 0 && h > 0) {
-          final ratio = w / h;
-          _aspectRatioCache[url] = ratio;
+          _putAspectRatioCache(url, w / h);
           if (mounted) setState(() {});
         }
         stream.removeListener(listener);
       }, onError: (dynamic err, dynamic stackTrace) {
-        _aspectRatioCache[url] = 16 / 9;
+        _putAspectRatioCache(url, 16 / 9);
         stream.removeListener(listener);
       });
       stream.addListener(listener);
     } catch (_) {}
   }
 
+  String? _initialThumbnailForLink(LinkModel link) {
+    if (link.thumbnailUrl.isNotEmpty) return link.thumbnailUrl;
+    if (link.isImage) {
+      if (link.extractedMp4Url != null && link.extractedMp4Url!.isNotEmpty) {
+        return link.extractedMp4Url;
+      }
+      if (link.originalUrl.isNotEmpty) return link.originalUrl;
+    }
+    return null;
+  }
+
   @override
   void initState() {
     super.initState();
-    _checkAndAutoFetchThumbnail();
+    _liveThumbnailUrl = _initialThumbnailForLink(widget.link);
+    if (_liveThumbnailUrl == null || _liveThumbnailUrl!.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _autoFetchLiveThumbnail();
+      });
+    }
   }
 
   @override
@@ -108,31 +161,21 @@ class _LinkCardState extends State<LinkCard> {
         oldWidget.link.title != widget.link.title ||
         oldWidget.link.duration != widget.link.duration ||
         oldWidget.link.originalUrl != widget.link.originalUrl) {
-      _checkAndAutoFetchThumbnail();
-    }
-  }
-
-  void _checkAndAutoFetchThumbnail() {
-    final existingThumb = widget.link.thumbnailUrl.isNotEmpty
-        ? widget.link.thumbnailUrl
-        : ((widget.link.extractedMp4Url != null && widget.link.extractedMp4Url!.isNotEmpty)
-            ? widget.link.extractedMp4Url
-            : null);
-
-    setState(() {
-      _liveThumbnailUrl = existingThumb;
-    });
-
-    if (existingThumb == null || existingThumb.isEmpty) {
-      _autoFetchLiveThumbnail();
+      final nextThumb = _initialThumbnailForLink(widget.link);
+      _liveThumbnailUrl = nextThumb;
+      if (nextThumb == null || nextThumb.isEmpty) {
+        _autoFetchLiveThumbnail();
+      }
     }
   }
 
   Future<void> _autoFetchLiveThumbnail() async {
-    if (_isAutoFetching || widget.link.originalUrl.isEmpty) return;
+    if (_isAutoFetching || widget.link.originalUrl.isEmpty || widget.link.isImage) return;
     _isAutoFetching = true;
 
+    await _acquireExtractionSlot();
     try {
+      if (!mounted) return;
       final result = await UrlExtractorService.extractMediaUrl(widget.link.originalUrl);
       if (!mounted) return;
 
@@ -140,10 +183,10 @@ class _LinkCardState extends State<LinkCard> {
       if (freshThumb != null && freshThumb.isNotEmpty) {
         final isCurrentR2 = widget.link.thumbnailUrl.contains('r2.cloudflarestorage.com') ||
             widget.link.thumbnailUrl.contains('pub-') ||
-            widget.link.thumbnailUrl.contains('firebasestorage');
+            widget.link.thumbnailUrl.contains('/r2-stream');
         final isFreshR2 = freshThumb.contains('r2.cloudflarestorage.com') ||
             freshThumb.contains('pub-') ||
-            freshThumb.contains('firebasestorage');
+            freshThumb.contains('/r2-stream');
 
         final finalThumb = (isCurrentR2 && !isFreshR2) ? widget.link.thumbnailUrl : freshThumb;
 
@@ -151,16 +194,22 @@ class _LinkCardState extends State<LinkCard> {
           _liveThumbnailUrl = finalThumb;
         });
 
-        // Update link in provider & firestore silently
-        final updatedLink = widget.link.copyWith(
-          thumbnailUrl: finalThumb,
-          extractedMp4Url: result.extractedMp4Url ?? widget.link.extractedMp4Url,
-          title: (result.title != null && result.title!.isNotEmpty) ? result.title : widget.link.title,
-        );
-        context.read<LinkProvider>().updateLink(updatedLink);
+        // Only persist metadata to backend if the current user owns the link
+        final currentUid = context.read<AuthProvider>().userModel.uid;
+        if (currentUid.isNotEmpty && widget.link.userId == currentUid) {
+          final updatedLink = widget.link.copyWith(
+            thumbnailUrl: finalThumb,
+            extractedMp4Url: result.extractedMp4Url ?? widget.link.extractedMp4Url,
+            title: (!widget.link.hasCustomTitle && result.title != null && result.title!.isNotEmpty)
+                ? result.title
+                : widget.link.title,
+          );
+          context.read<LinkProvider>().updateLink(updatedLink);
+        }
       }
     } catch (_) {
     } finally {
+      _releaseExtractionSlot();
       _isAutoFetching = false;
     }
   }
@@ -346,12 +395,16 @@ class _LinkCardState extends State<LinkCard> {
         ? _liveThumbnailUrl!
         : (widget.link.thumbnailUrl.isNotEmpty
             ? widget.link.thumbnailUrl
-            : ((widget.link.extractedMp4Url != null && widget.link.extractedMp4Url!.isNotEmpty)
-                ? widget.link.extractedMp4Url!
-                : widget.link.originalUrl));
+            : (widget.link.isImage
+                ? ((widget.link.extractedMp4Url != null && widget.link.extractedMp4Url!.isNotEmpty)
+                    ? widget.link.extractedMp4Url!
+                    : widget.link.originalUrl)
+                : ''));
 
     if (displayImageUrl.isNotEmpty) {
-      _resolveImageAspectRatio(displayImageUrl);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _resolveImageAspectRatio(displayImageUrl);
+      });
     }
 
     final double? cachedRatio = displayImageUrl.isNotEmpty ? _aspectRatioCache[displayImageUrl] : null;

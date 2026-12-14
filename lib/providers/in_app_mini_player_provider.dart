@@ -25,8 +25,13 @@ class InAppMiniPlayerProvider extends ChangeNotifier {
 
   bool _isYouTube = false;
   bool _isPlaying = false;
+  bool _isBuffering = false;
   bool _isVisible = false;
   bool _isExtractingInBackground = false;
+  String? _lastSyncedDuration;
+  bool? _lastPipEnabled;
+  bool? _lastPipPlaying;
+  double? _lastPipAspect;
 
   LinkModel? get currentLink => _currentLink;
   List<LinkModel>? get playlist => _playlist;
@@ -51,6 +56,46 @@ class InAppMiniPlayerProvider extends ChangeNotifier {
     return false;
   }
 
+  void _disposeExistingControllersIfDifferent({
+    VideoPlayerController? nextVideo,
+    ChewieController? nextChewie,
+    YoutubePlayerController? nextYoutube,
+  }) {
+    final oldVideo = _videoPlayerController;
+    final oldChewie = _chewieController;
+    final oldYoutube = _youtubeController;
+
+    if (oldVideo != null && oldVideo != nextVideo) {
+      oldVideo.removeListener(_onControllerStateChange);
+      try {
+        oldVideo.pause();
+        oldVideo.dispose();
+      } catch (_) {}
+      _videoPlayerController = null;
+    } else {
+      oldVideo?.removeListener(_onControllerStateChange);
+    }
+
+    if (oldChewie != null && oldChewie != nextChewie) {
+      try {
+        oldChewie.pause();
+        oldChewie.dispose();
+      } catch (_) {}
+      _chewieController = null;
+    }
+
+    if (oldYoutube != null && oldYoutube != nextYoutube) {
+      oldYoutube.removeListener(_onControllerStateChange);
+      try {
+        oldYoutube.pause();
+        oldYoutube.dispose();
+      } catch (_) {}
+      _youtubeController = null;
+    } else {
+      oldYoutube?.removeListener(_onControllerStateChange);
+    }
+  }
+
   /// Activates in-app mini player with active controllers from VideoPlayerScreen
   void activateMiniPlayer({
     required LinkModel link,
@@ -62,6 +107,13 @@ class InAppMiniPlayerProvider extends ChangeNotifier {
     required YoutubePlayerController? youtubeController,
     required bool isYouTube,
   }) {
+    // Prevent controller & listener leaks if a previous mini player session was active
+    _disposeExistingControllersIfDifferent(
+      nextVideo: videoPlayerController,
+      nextChewie: chewieController,
+      nextYoutube: youtubeController,
+    );
+
     _currentLink = link;
     _playlist = playlist;
     _playlistIndex = playlistIndex;
@@ -71,8 +123,10 @@ class InAppMiniPlayerProvider extends ChangeNotifier {
     _youtubeController = youtubeController;
     _isYouTube = isYouTube;
     _isVisible = true;
+    _lastSyncedDuration = link.duration;
 
     _updatePlayingState();
+    _isBuffering = isBuffering;
     _syncPip();
 
     _videoPlayerController?.addListener(_onControllerStateChange);
@@ -97,13 +151,21 @@ class InAppMiniPlayerProvider extends ChangeNotifier {
 
   void _syncPip() {
     final enablePip = PlaybackSettingsService.showMiniPlayer && _isVisible && _isPlaying;
-    double? aspect = 16.0 / 9.0;
+    double aspect = 16.0 / 9.0;
     if (!_isYouTube && _videoPlayerController != null && _videoPlayerController!.value.isInitialized) {
       final ratio = _videoPlayerController!.value.aspectRatio;
       if (ratio > 0.42 && ratio < 2.39) {
         aspect = ratio;
       }
     }
+    if (_lastPipEnabled == enablePip &&
+        _lastPipPlaying == _isPlaying &&
+        _lastPipAspect == aspect) {
+      return;
+    }
+    _lastPipEnabled = enablePip;
+    _lastPipPlaying = _isPlaying;
+    _lastPipAspect = aspect;
     PipService.setPipEnabled(enabled: enablePip, isPlaying: _isPlaying, aspectRatio: aspect);
   }
 
@@ -188,10 +250,16 @@ class InAppMiniPlayerProvider extends ChangeNotifier {
   }
 
   void _onControllerStateChange() {
+    final bool prevPlaying = _isPlaying;
+    final bool prevBuffering = _isBuffering;
+
     _updatePlayingState();
+    final bool currentBuffering = isBuffering;
+    _isBuffering = currentBuffering;
     _syncPip();
 
-    // ⏱️ Auto-monitor & sync real video duration if needed
+    bool durationChanged = false;
+    // ⏱️ Auto-monitor & sync real video duration only when duration changes
     if (_currentLink != null && _currentLink!.id.isNotEmpty) {
       Duration? d;
       if (!_isYouTube && _videoPlayerController != null && _videoPlayerController!.value.isInitialized) {
@@ -201,7 +269,12 @@ class InAppMiniPlayerProvider extends ChangeNotifier {
       }
       if (d != null && d > Duration.zero) {
         final formatted = _formatDuration(d);
-        if (formatted.isNotEmpty && formatted != "00:00" && formatted != "0:00" && _currentLink!.duration != formatted) {
+        if (formatted.isNotEmpty &&
+            formatted != "00:00" &&
+            formatted != "0:00" &&
+            _lastSyncedDuration != formatted) {
+          _lastSyncedDuration = formatted;
+          durationChanged = true;
           _currentLink = _currentLink!.copyWith(duration: formatted);
           final navContext = appNavigatorKey.currentContext;
           if (navContext != null) {
@@ -224,7 +297,9 @@ class InAppMiniPlayerProvider extends ChangeNotifier {
       }
     }
 
-    notifyListeners();
+    if (prevPlaying != _isPlaying || prevBuffering != currentBuffering || durationChanged) {
+      notifyListeners();
+    }
   }
 
   String _formatDuration(Duration d) {

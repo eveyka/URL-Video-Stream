@@ -2,9 +2,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
-import '../../services/firestore_service.dart';
+import '../../services/cloudflare_api_service.dart';
 import '../../models/album_model.dart';
 import '../../models/link_model.dart';
 import '../../models/coupon_model.dart';
@@ -40,13 +39,17 @@ class AdminPanelScreen extends StatefulWidget {
 class _AdminPanelScreenState extends State<AdminPanelScreen> {
   bool _isR2Enabled = false;
   bool _isLoadingR2Status = true;
+  late Future<List<Map<String, dynamic>>> _feedbacksFuture;
+  late Future<List<Map<String, dynamic>>> _reportsFuture;
 
   @override
   void initState() {
     super.initState();
     _checkR2Status();
+    _feedbacksFuture = CloudflareApiService.instance.fetchAdminFeedbacks();
+    _reportsFuture = CloudflareApiService.instance.fetchAdminPlaybackReports();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<WalletProvider>().listenToAdminWithdrawals();
+      context.read<WalletProvider>().loadAdminWithdrawals();
     });
   }
 
@@ -62,8 +65,9 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = context.watch<AuthProvider>().userModel;
-    final isAdmin = user.email.toLowerCase() == 'jupiterbania009@gmail.com';
+    final auth = context.watch<AuthProvider>();
+    final user = auth.userModel;
+    final isAdmin = auth.isAdmin;
 
     if (!isAdmin) {
       return PopScope(
@@ -419,8 +423,8 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                   const SizedBox(width: 12),
                   // 8. Feedbacks & User Reports Card
                   Expanded(
-                    child: StreamBuilder<List<Map<String, dynamic>>>(
-                      stream: FirestoreService().getFeedbacksStream(),
+                    child: FutureBuilder<List<Map<String, dynamic>>>(
+                      future: _feedbacksFuture,
                       builder: (context, snapshot) {
                         final list = snapshot.data ?? [];
                         final pendingCount = list.where((f) => (f['status'] ?? 'Pending') == 'Pending').length;
@@ -451,8 +455,8 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                 children: [
                   // 9. Failed Stream Reports Card
                   Expanded(
-                    child: StreamBuilder<List<Map<String, dynamic>>>(
-                      stream: FirestoreService().getFailedPlaybackReportsStream(),
+                    child: FutureBuilder<List<Map<String, dynamic>>>(
+                      future: _reportsFuture,
                       builder: (context, snapshot) {
                         final list = snapshot.data ?? [];
                         final unresolvedCount = list.where((f) => (f['status'] ?? 'Unresolved') == 'Unresolved').length;
@@ -497,12 +501,9 @@ class AdminR2ConfigScreen extends StatefulWidget {
 }
 
 class _AdminR2ConfigScreenState extends State<AdminR2ConfigScreen> {
-  final _accountIdController = TextEditingController();
-  final _accessKeyIdController = TextEditingController();
-  final _secretAccessKeyController = TextEditingController();
-  final _bucketNameController = TextEditingController();
   final _publicDomainController = TextEditingController();
-  bool _isR2Enabled = false;
+  bool _isR2Enabled = true;
+  bool _bucketBound = true;
   bool _isLoading = true;
   bool _isSaving = false;
 
@@ -513,17 +514,27 @@ class _AdminR2ConfigScreenState extends State<AdminR2ConfigScreen> {
   }
 
   Future<void> _loadConfig() async {
-    final config = await R2StorageService.getConfig();
-    if (mounted) {
-      setState(() {
-        _accountIdController.text = config.accountId;
-        _accessKeyIdController.text = config.accessKeyId;
-        _secretAccessKeyController.text = config.secretAccessKey;
-        _bucketNameController.text = config.bucketName;
-        _publicDomainController.text = config.publicDomain;
-        _isR2Enabled = config.isEnabled;
-        _isLoading = false;
-      });
+    try {
+      final res = await CloudflareApiService.instance.fetchAdminConfig();
+      final r2 = Map<String, dynamic>.from(res['r2'] as Map? ?? {});
+      if (mounted) {
+        setState(() {
+          _publicDomainController.text = r2['publicDomain']?.toString() ?? '';
+          _isR2Enabled = r2['isEnabled'] != false;
+          _bucketBound = r2['bucketBound'] != false;
+          _isLoading = false;
+        });
+      }
+    } catch (_) {
+      final config = await R2StorageService.getConfig();
+      if (mounted) {
+        setState(() {
+          _publicDomainController.text = config.publicDomain;
+          _isR2Enabled = config.isEnabled;
+          _bucketBound = config.bucketBound;
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -531,12 +542,9 @@ class _AdminR2ConfigScreenState extends State<AdminR2ConfigScreen> {
     setState(() => _isSaving = true);
     try {
       final config = R2ConfigModel(
-        accountId: _accountIdController.text.trim(),
-        accessKeyId: _accessKeyIdController.text.trim(),
-        secretAccessKey: _secretAccessKeyController.text.trim(),
-        bucketName: _bucketNameController.text.trim(),
         publicDomain: _publicDomainController.text.trim(),
         isEnabled: _isR2Enabled,
+        bucketBound: _bucketBound,
       );
 
       await R2StorageService.saveConfig(config);
@@ -566,10 +574,6 @@ class _AdminR2ConfigScreenState extends State<AdminR2ConfigScreen> {
 
   @override
   void dispose() {
-    _accountIdController.dispose();
-    _accessKeyIdController.dispose();
-    _secretAccessKeyController.dispose();
-    _bucketNameController.dispose();
     _publicDomainController.dispose();
     super.dispose();
   }
@@ -639,7 +643,7 @@ class _AdminR2ConfigScreenState extends State<AdminR2ConfigScreen> {
                                 ),
                                 SizedBox(height: 2),
                                 Text(
-                                  "Configure bucket keys for uploading album covers & media assets.",
+                                  "R2 uploads use your Cloudflare Worker bucket binding (zero secrets on device).",
                                   style: TextStyle(
                                       color: AppColors.textMuted, fontSize: 11.5),
                                 ),
@@ -649,37 +653,41 @@ class _AdminR2ConfigScreenState extends State<AdminR2ConfigScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 16),
 
-                    CustomTextField(
-                      controller: _accountIdController,
-                      label: "Cloudflare Account ID",
-                      hint: "e.g. 8a7b6c5d4e3f2a1b",
-                      prefixIcon: Icons.badge_rounded,
-                    ),
-                    const SizedBox(height: 14),
-
-                    CustomTextField(
-                      controller: _accessKeyIdController,
-                      label: "R2 Access Key ID",
-                      hint: "e.g. 7c8d9e0f...",
-                      prefixIcon: Icons.key_rounded,
-                    ),
-                    const SizedBox(height: 14),
-
-                    CustomTextField(
-                      controller: _secretAccessKeyController,
-                      label: "R2 Secret Access Key",
-                      hint: "e.g. 1a2b3c4d5e6f7a...",
-                      prefixIcon: Icons.lock_rounded,
-                    ),
-                    const SizedBox(height: 14),
-
-                    CustomTextField(
-                      controller: _bucketNameController,
-                      label: "R2 Bucket Name",
-                      hint: "e.g. linkstream-storage",
-                      prefixIcon: Icons.storage_rounded,
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: _bucketBound
+                            ? AppColors.success.withValues(alpha: 0.12)
+                            : AppColors.danger.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: _bucketBound ? AppColors.success : AppColors.danger,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            _bucketBound ? Icons.verified_rounded : Icons.warning_rounded,
+                            color: _bucketBound ? AppColors.success : AppColors.danger,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              _bucketBound
+                                  ? "Worker R2 Bucket Binding (MY_LECTURE_BUCKET) Active"
+                                  : "Worker R2 Bucket Binding missing in wrangler.toml",
+                              style: TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 14),
 
@@ -1893,8 +1901,8 @@ class AdminRazorpayScreen extends StatefulWidget {
 
 class _AdminRazorpayScreenState extends State<AdminRazorpayScreen> {
   final _keyIdController = TextEditingController();
-  final _keySecretController = TextEditingController();
   bool _isEnabled = false;
+  bool _hasSecretConfigured = false;
   bool _isLoading = true;
   bool _isSaving = false;
 
@@ -1907,17 +1915,16 @@ class _AdminRazorpayScreenState extends State<AdminRazorpayScreen> {
   @override
   void dispose() {
     _keyIdController.dispose();
-    _keySecretController.dispose();
     super.dispose();
   }
 
   Future<void> _loadConfig() async {
-    final config = await RazorpayService.getConfig();
+    final config = await RazorpayService.getAdminConfig();
     if (mounted) {
       setState(() {
         _keyIdController.text = config.keyId;
-        _keySecretController.text = config.keySecret;
         _isEnabled = config.isEnabled;
+        _hasSecretConfigured = config.hasSecretConfigured;
         _isLoading = false;
       });
     }
@@ -1938,8 +1945,8 @@ class _AdminRazorpayScreenState extends State<AdminRazorpayScreen> {
     setState(() => _isSaving = true);
     final newConfig = RazorpayConfigModel(
       keyId: keyId,
-      keySecret: _keySecretController.text.trim(),
       isEnabled: _isEnabled,
+      hasSecretConfigured: _hasSecretConfigured,
     );
 
     await RazorpayService.saveConfig(newConfig);
@@ -2023,12 +2030,34 @@ class _AdminRazorpayScreenState extends State<AdminRazorpayScreen> {
                             prefixIcon: Icons.key_rounded,
                           ),
                           const SizedBox(height: 14),
-                          CustomTextField(
-                            controller: _keySecretController,
-                            label: "Razorpay Key Secret",
-                            hint: "Enter Key Secret",
-                            prefixIcon: Icons.lock_rounded,
-                            obscureText: true,
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: (_hasSecretConfigured ? AppColors.success : AppColors.warning)
+                                  .withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: _hasSecretConfigured ? AppColors.success : AppColors.warning,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  _hasSecretConfigured ? Icons.verified_user_rounded : Icons.info_outline_rounded,
+                                  color: _hasSecretConfigured ? AppColors.success : AppColors.warning,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    _hasSecretConfigured
+                                        ? "RAZORPAY_KEY_SECRET is configured securely in Cloudflare Worker Secrets."
+                                        : "Set RAZORPAY_KEY_SECRET via: npx wrangler secret put RAZORPAY_KEY_SECRET",
+                                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                           const SizedBox(height: 20),
                           PrimaryGradientButton(
@@ -2068,9 +2097,9 @@ class _AdminWalletsScreenState extends State<AdminWalletsScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final walletProvider = context.read<WalletProvider>();
-      walletProvider.listenToAdminWithdrawals();
-      walletProvider.listenToAllAdminTransactions();
-      walletProvider.listenToAllUserWallets();
+      walletProvider.loadAdminWithdrawals();
+      walletProvider.loadAllAdminTransactions();
+      walletProvider.loadAllUserWallets();
     });
   }
 
@@ -3327,11 +3356,22 @@ class _AdminFeedbacksScreenState extends State<AdminFeedbacksScreen> {
   }
 
   String _formatTimestamp(dynamic timestamp) {
-    if (timestamp is Timestamp) {
-      final dt = timestamp.toDate();
-      return "${dt.day}/${dt.month}/${dt.year} ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}";
+    if (timestamp is String && timestamp.isNotEmpty) {
+      final dt = DateTime.tryParse(timestamp);
+      if (dt != null) {
+        return "${dt.day}/${dt.month}/${dt.year} ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}";
+      }
     }
     return 'Recent';
+  }
+
+  late Future<List<Map<String, dynamic>>> _feedbacksFuture =
+      CloudflareApiService.instance.fetchAdminFeedbacks();
+
+  void _reloadFeedbacks() {
+    setState(() {
+      _feedbacksFuture = CloudflareApiService.instance.fetchAdminFeedbacks();
+    });
   }
 
   @override
@@ -3375,10 +3415,10 @@ class _AdminFeedbacksScreenState extends State<AdminFeedbacksScreen> {
               }).toList(),
             ),
           ),
-          // Feedback Stream List
+          // Feedback List
           Expanded(
-            child: StreamBuilder<List<Map<String, dynamic>>>(
-              stream: FirestoreService().getFeedbacksStream(),
+            child: FutureBuilder<List<Map<String, dynamic>>>(
+              future: _feedbacksFuture,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
@@ -3605,7 +3645,8 @@ class _AdminFeedbacksScreenState extends State<AdminFeedbacksScreen> {
                                 ),
                                 onPressed: () async {
                                   final nextStatus = status == 'Pending' ? 'Resolved' : 'Pending';
-                                  await FirestoreService().updateFeedbackStatus(id, nextStatus);
+                                  await CloudflareApiService.instance.updateFeedbackStatus(id, nextStatus);
+                                  _reloadFeedbacks();
                                   if (context.mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
@@ -3641,7 +3682,8 @@ class _AdminFeedbacksScreenState extends State<AdminFeedbacksScreen> {
                                   );
 
                                   if (confirm == true) {
-                                    await FirestoreService().deleteFeedback(id);
+                                    await CloudflareApiService.instance.deleteFeedback(id);
+                                    _reloadFeedbacks();
                                     if (context.mounted) {
                                       ScaffoldMessenger.of(context).showSnackBar(
                                         const SnackBar(
@@ -3679,6 +3721,14 @@ class AdminPlaybackFailuresScreen extends StatefulWidget {
 
 class _AdminPlaybackFailuresScreenState extends State<AdminPlaybackFailuresScreen> {
   String _selectedFilter = "Unresolved"; // "Unresolved", "All", "Resolved"
+  late Future<List<Map<String, dynamic>>> _reportsFuture =
+      CloudflareApiService.instance.fetchAdminPlaybackReports();
+
+  void _reloadReports() {
+    setState(() {
+      _reportsFuture = CloudflareApiService.instance.fetchAdminPlaybackReports();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -3726,8 +3776,8 @@ class _AdminPlaybackFailuresScreenState extends State<AdminPlaybackFailuresScree
             ),
           ),
           Expanded(
-            child: StreamBuilder<List<Map<String, dynamic>>>(
-              stream: FirestoreService().getFailedPlaybackReportsStream(),
+            child: FutureBuilder<List<Map<String, dynamic>>>(
+              future: _reportsFuture,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
@@ -3779,9 +3829,11 @@ class _AdminPlaybackFailuresScreenState extends State<AdminPlaybackFailuresScree
                     final status = item['status'] ?? 'Unresolved';
                     final isResolved = status == 'Resolved';
 
-                    final ts = item['createdAt'] as Timestamp?;
-                    final timeStr = ts != null
-                        ? DateFormat('dd MMM, hh:mm a').format(ts.toDate())
+                    final dt = item['createdAt'] != null
+                        ? DateTime.tryParse(item['createdAt'].toString())
+                        : null;
+                    final timeStr = dt != null
+                        ? DateFormat('dd MMM, hh:mm a').format(dt)
                         : 'Recently';
 
                     return Container(
@@ -3899,13 +3951,15 @@ class _AdminPlaybackFailuresScreenState extends State<AdminPlaybackFailuresScree
                                 label: Text(isResolved ? "Unresolve" : "Mark Resolved", style: TextStyle(fontSize: 12, color: isResolved ? Colors.amber : Colors.green)),
                                 onPressed: () async {
                                   final nextStatus = isResolved ? "Unresolved" : "Resolved";
-                                  await FirestoreService().updateFailedPlaybackStatus(id, nextStatus);
+                                  await CloudflareApiService.instance.updatePlaybackReportStatus(id, nextStatus);
+                                  _reloadReports();
                                 },
                               ),
                               IconButton(
                                 icon: Icon(Icons.delete_outline_rounded, color: AppColors.accentPink, size: 18),
                                 onPressed: () async {
-                                  await FirestoreService().deleteFailedPlaybackReport(id);
+                                  await CloudflareApiService.instance.deletePlaybackReport(id);
+                                  _reloadReports();
                                 },
                               ),
                             ],

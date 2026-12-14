@@ -101,15 +101,27 @@ class _AppLockScreenState extends State<AppLockScreen> with SingleTickerProvider
     final lockProvider = context.read<AppLockProvider>();
 
     if (_currentMode == AppLockMode.unlock) {
+      if (lockProvider.isLockedOut) {
+        _triggerError("Too many attempts. Try again in ${lockProvider.remainingLockoutSeconds}s.");
+        return;
+      }
       if (lockProvider.verifyPin(pin)) {
         if (widget.onSuccess != null) widget.onSuccess!();
+      } else if (lockProvider.isLockedOut) {
+        _triggerError("Too many wrong attempts! Locked for ${lockProvider.remainingLockoutSeconds}s.");
       } else {
         _triggerError("Incorrect PIN. Try again.");
       }
     } else if (_currentMode == AppLockMode.disable) {
+      if (lockProvider.isLockedOut) {
+        _triggerError("Too many attempts. Try again in ${lockProvider.remainingLockoutSeconds}s.");
+        return;
+      }
       if (lockProvider.verifyPin(pin)) {
         await lockProvider.disableLock();
         if (mounted) Navigator.pop(context, true);
+      } else if (lockProvider.isLockedOut) {
+        _triggerError("Too many wrong attempts! Locked for ${lockProvider.remainingLockoutSeconds}s.");
       } else {
         _triggerError("Incorrect PIN. Cannot disable App Lock.");
       }
@@ -133,12 +145,18 @@ class _AppLockScreenState extends State<AppLockScreen> with SingleTickerProvider
     } else if (_currentMode == AppLockMode.change) {
       if (_firstPin == null) {
         // Verify current PIN first
+        if (lockProvider.isLockedOut) {
+          _triggerError("Too many attempts. Try again in ${lockProvider.remainingLockoutSeconds}s.");
+          return;
+        }
         if (lockProvider.verifyPin(pin)) {
           setState(() {
             _firstPin = pin;
             _enteredPin = '';
             _currentMode = AppLockMode.setup;
           });
+        } else if (lockProvider.isLockedOut) {
+          _triggerError("Too many wrong attempts! Locked for ${lockProvider.remainingLockoutSeconds}s.");
         } else {
           _triggerError("Incorrect current PIN.");
         }

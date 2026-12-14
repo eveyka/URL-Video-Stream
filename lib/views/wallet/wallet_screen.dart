@@ -80,8 +80,9 @@ class _WalletScreenState extends State<WalletScreen> {
                   const SizedBox(height: 12),
 
                   // Quick Amount Chips
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [50, 100, 200, 500, 1000].map((amt) {
                       return GestureDetector(
                         onTap: () {
@@ -90,9 +91,7 @@ class _WalletScreenState extends State<WalletScreen> {
                           });
                         },
                         child: Container(
-                          width: 58,
-                          height: 34,
-                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                           decoration: BoxDecoration(
                             color: AppColors.cardBg,
                             borderRadius: BorderRadius.circular(10),
@@ -119,8 +118,11 @@ class _WalletScreenState extends State<WalletScreen> {
                     onPressed: () async {
                       final amt = double.tryParse(amountController.text.trim());
                       if (amt == null || amt <= 0) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text("Enter a valid amount")),
+                        InAppNotification.show(
+                          context,
+                          title: "Invalid Amount",
+                          message: "Enter a valid amount",
+                          type: NotificationType.warning,
                         );
                         return;
                       }
@@ -138,14 +140,23 @@ class _WalletScreenState extends State<WalletScreen> {
                       if (checkoutResult.success && mounted) {
                         final navigator = Navigator.of(ctx);
                         setModalState(() => isProcessing = true);
-                        await walletProvider.topUpWallet(amt, "Razorpay Gateway");
-                        navigator.pop();
-                        InAppNotification.show(
-                          context,
-                          title: "Wallet Top-up Success! 💰",
-                          message: "₹${amt.toStringAsFixed(2)} added to your wallet balance!",
-                          type: NotificationType.success,
+                        final ok = await walletProvider.verifyAndTopUpWallet(
+                          orderId: checkoutResult.orderId ?? '',
+                          paymentId: checkoutResult.paymentId ?? '',
+                          signature: checkoutResult.signature ?? '',
+                          amount: amt,
                         );
+                        navigator.pop();
+                        if (mounted) {
+                          InAppNotification.show(
+                            context,
+                            title: ok ? "Wallet Top-up Success! 💰" : "Verification Failed",
+                            message: ok
+                                ? "₹${amt.toStringAsFixed(2)} added to your wallet balance!"
+                                : "Server could not verify payment signature.",
+                            type: ok ? NotificationType.success : NotificationType.error,
+                          );
+                        }
                       } else if (!checkoutResult.success &&
                           checkoutResult.message != "Payment cancelled by user." &&
                           mounted) {
@@ -164,7 +175,9 @@ class _WalletScreenState extends State<WalletScreen> {
           },
         );
       },
-    );
+    ).whenComplete(() {
+      amountController.dispose();
+    });
   }
 
   void _showWithdrawDialog() {
@@ -348,31 +361,35 @@ class _WalletScreenState extends State<WalletScreen> {
                         final upi = upiController.text.trim();
 
                         if (amt == null || amt <= 0) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text("Enter a valid amount")),
+                          InAppNotification.show(
+                            context,
+                            title: "Invalid Amount",
+                            message: "Enter a valid amount",
+                            type: NotificationType.warning,
                           );
                           return;
                         }
 
                         if (amt > maxAmount) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text("Withdrawal amount exceeds balance"),
-                              backgroundColor: AppColors.danger,
-                            ),
+                          InAppNotification.show(
+                            context,
+                            title: "Insufficient Balance",
+                            message: "Withdrawal amount exceeds balance",
+                            type: NotificationType.error,
                           );
                           return;
                         }
 
                         if (upi.isEmpty && bankController.text.trim().isEmpty) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                                content: Text("Provide UPI ID or Bank Details")),
+                          InAppNotification.show(
+                            context,
+                            title: "Missing Payout Details",
+                            message: "Provide UPI ID or Bank Details",
+                            type: NotificationType.warning,
                           );
                           return;
                         }
 
-                        final messenger = ScaffoldMessenger.of(context);
                         final navigator = Navigator.of(ctx);
                         final walletProv = context.read<WalletProvider>();
                         final user = context.read<AuthProvider>().userModel;
@@ -389,13 +406,11 @@ class _WalletScreenState extends State<WalletScreen> {
 
                         if (ok && mounted) {
                           navigator.pop();
-                          messenger.showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                  "Withdrawal request submitted! Admin will process payment."),
-                              backgroundColor: AppColors.primary,
-                              behavior: SnackBarBehavior.floating,
-                            ),
+                          InAppNotification.show(
+                            context,
+                            title: "Withdrawal Requested",
+                            message: "Withdrawal request submitted! Admin will process payment.",
+                            type: NotificationType.success,
                           );
                         }
                       },
@@ -407,7 +422,11 @@ class _WalletScreenState extends State<WalletScreen> {
           },
         );
       },
-    );
+    ).whenComplete(() {
+      amountController.dispose();
+      upiController.dispose();
+      bankController.dispose();
+    });
   }
 
   @override

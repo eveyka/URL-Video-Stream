@@ -5,7 +5,6 @@ import '../providers/auth_provider.dart';
 import '../providers/link_provider.dart';
 import '../providers/album_provider.dart';
 import '../services/r2_storage_service.dart';
-import '../services/firestore_service.dart';
 import '../utils/constants.dart';
 import 'in_app_notification.dart';
 
@@ -118,7 +117,8 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
     final userId = auth.userModel.uid;
 
     if (userId.isNotEmpty) {
-      // 1. Live update in-memory lists across LinkProvider & AlbumProvider (instant UI refresh)
+      // Live update in-memory lists across LinkProvider & AlbumProvider
+      // (AuthProvider.updateProfile already updated D1 users, links, and albums)
       linkProvider.updateUserProfileData(
         userId: userId,
         newName: newName,
@@ -127,13 +127,6 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
       albumProvider.updateUserProfileData(
         userId: userId,
         newName: newName,
-      );
-
-      // 2. Sync profile update across all user's links & albums in Firestore
-      FirestoreService().updateUserDataAcrossFirestore(
-        userId: userId,
-        newName: newName,
-        newAvatar: newPhoto,
       );
     }
 

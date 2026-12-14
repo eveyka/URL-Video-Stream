@@ -1,7 +1,13 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+DateTime? _parseIsoDate(dynamic raw) {
+  if (raw is DateTime) return raw;
+  if (raw is String && raw.isNotEmpty) return DateTime.tryParse(raw);
+  if (raw is int) return DateTime.fromMillisecondsSinceEpoch(raw);
+  return null;
+}
 
 class WalletModel {
   final String userId;
+  final String userEmail;
   final double balance;
   final double totalEarnings;
   final double totalWithdrawn;
@@ -9,6 +15,7 @@ class WalletModel {
 
   WalletModel({
     required this.userId,
+    this.userEmail = '',
     this.balance = 0.0,
     this.totalEarnings = 0.0,
     this.totalWithdrawn = 0.0,
@@ -18,10 +25,11 @@ class WalletModel {
   Map<String, dynamic> toMap() {
     return {
       'userId': userId,
+      'userEmail': userEmail,
       'balance': balance,
       'totalEarnings': totalEarnings,
       'totalWithdrawn': totalWithdrawn,
-      'updatedAt': Timestamp.fromDate(updatedAt),
+      'updatedAt': updatedAt.toIso8601String(),
     };
   }
 
@@ -29,19 +37,13 @@ class WalletModel {
     if (map == null) {
       return WalletModel(userId: userId, updatedAt: DateTime.now());
     }
-    DateTime parsedDate;
-    if (map['updatedAt'] is Timestamp) {
-      parsedDate = (map['updatedAt'] as Timestamp).toDate();
-    } else {
-      parsedDate = DateTime.now();
-    }
-
     return WalletModel(
-      userId: userId,
+      userId: (map['userId'] as String?)?.isNotEmpty == true ? map['userId'] as String : userId,
+      userEmail: map['userEmail'] as String? ?? '',
       balance: (map['balance'] as num?)?.toDouble() ?? 0.0,
       totalEarnings: (map['totalEarnings'] as num?)?.toDouble() ?? 0.0,
       totalWithdrawn: (map['totalWithdrawn'] as num?)?.toDouble() ?? 0.0,
-      updatedAt: parsedDate,
+      updatedAt: _parseIsoDate(map['updatedAt']) ?? DateTime.now(),
     );
   }
 }
@@ -76,27 +78,20 @@ class WalletTransactionModel {
       'title': title,
       'description': description,
       'status': status,
-      'createdAt': Timestamp.fromDate(createdAt),
+      'createdAt': createdAt.toIso8601String(),
     };
   }
 
   factory WalletTransactionModel.fromMap(Map<String, dynamic> map, String docId) {
-    DateTime parsedDate;
-    if (map['createdAt'] is Timestamp) {
-      parsedDate = (map['createdAt'] as Timestamp).toDate();
-    } else {
-      parsedDate = DateTime.now();
-    }
-
     return WalletTransactionModel(
-      id: docId,
-      userId: map['userId'] ?? '',
+      id: (map['id'] as String?)?.isNotEmpty == true ? map['id'] as String : docId,
+      userId: map['userId'] as String? ?? '',
       amount: (map['amount'] as num?)?.toDouble() ?? 0.0,
-      type: map['type'] ?? 'topup',
-      title: map['title'] ?? 'Transaction',
-      description: map['description'] ?? '',
-      status: map['status'] ?? 'success',
-      createdAt: parsedDate,
+      type: map['type'] as String? ?? 'topup',
+      title: map['title'] as String? ?? 'Transaction',
+      description: map['description'] as String? ?? '',
+      status: map['status'] as String? ?? 'success',
+      createdAt: _parseIsoDate(map['createdAt']) ?? DateTime.now(),
     );
   }
 
@@ -155,40 +150,28 @@ class WithdrawalRequestModel {
       'ifscCode': ifscCode,
       'status': status,
       'rejectionReason': rejectionReason,
-      'createdAt': Timestamp.fromDate(createdAt),
-      'processedAt': processedAt != null ? Timestamp.fromDate(processedAt!) : null,
+      'createdAt': createdAt.toIso8601String(),
+      'processedAt': processedAt?.toIso8601String(),
     };
   }
 
   factory WithdrawalRequestModel.fromMap(Map<String, dynamic> map, String docId) {
-    DateTime parsedCreatedAt;
-    if (map['createdAt'] is Timestamp) {
-      parsedCreatedAt = (map['createdAt'] as Timestamp).toDate();
-    } else {
-      parsedCreatedAt = DateTime.now();
-    }
-
-    DateTime? parsedProcessedAt;
-    if (map['processedAt'] is Timestamp) {
-      parsedProcessedAt = (map['processedAt'] as Timestamp).toDate();
-    }
-
     return WithdrawalRequestModel(
-      id: docId,
-      userId: map['userId'] ?? '',
-      userName: map['userName'] ?? 'User',
-      userEmail: map['userEmail'] ?? '',
+      id: (map['id'] as String?)?.isNotEmpty == true ? map['id'] as String : docId,
+      userId: map['userId'] as String? ?? '',
+      userName: map['userName'] as String? ?? 'User',
+      userEmail: map['userEmail'] as String? ?? '',
       amount: (map['amount'] as num?)?.toDouble() ?? 0.0,
-      upiId: map['upiId'] ?? '',
-      bankDetails: map['bankDetails'] ?? '',
-      accountHolderName: map['accountHolderName'] ?? '',
-      bankName: map['bankName'] ?? '',
-      accountNumber: map['accountNumber'] ?? '',
-      ifscCode: map['ifscCode'] ?? '',
-      status: map['status'] ?? 'pending',
-      rejectionReason: map['rejectionReason'] ?? '',
-      createdAt: parsedCreatedAt,
-      processedAt: parsedProcessedAt,
+      upiId: map['upiId'] as String? ?? '',
+      bankDetails: map['bankDetails'] as String? ?? '',
+      accountHolderName: map['accountHolderName'] as String? ?? '',
+      bankName: map['bankName'] as String? ?? '',
+      accountNumber: map['accountNumber'] as String? ?? '',
+      ifscCode: map['ifscCode'] as String? ?? '',
+      status: map['status'] as String? ?? 'pending',
+      rejectionReason: map['rejectionReason'] as String? ?? '',
+      createdAt: _parseIsoDate(map['createdAt']) ?? DateTime.now(),
+      processedAt: _parseIsoDate(map['processedAt']),
     );
   }
 

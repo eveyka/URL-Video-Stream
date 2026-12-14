@@ -10,3 +10,14 @@ R2_PUBLIC_DOMAIN = "" # Add your Cloudflare R2 Public Domain or Custom Domain he
 binding = "MY_LECTURE_BUCKET"
 bucket_name = "vidcloud-lectures"
 
+[[d1_databases]]
+binding = "DB"
+database_name = "link-saver-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+# Configure sensitive secrets via Wrangler CLI (NEVER commit secrets in code or DB):
+#   npx wrangler secret put JWT_SECRET
+#   npx wrangler secret put ADMIN_EMAIL
+#   npx wrangler secret put GOOGLE_CLIENT_ID
+#   npx wrangler secret put RAZORPAY_KEY_SECRET
+#   npx wrangler secret put RENDER_API_TOKEN   (optional, if using Render backend)

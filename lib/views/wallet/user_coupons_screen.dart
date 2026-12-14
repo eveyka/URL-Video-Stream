@@ -6,6 +6,7 @@ import '../../providers/coupon_provider.dart';
 import '../../utils/constants.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
+import '../../widgets/in_app_notification.dart';
 
 class UserCouponsScreen extends StatefulWidget {
   const UserCouponsScreen({super.key});
@@ -160,27 +161,27 @@ class _UserCouponsScreenState extends State<UserCouponsScreen> {
                       final val = double.tryParse(valueController.text.trim());
 
                       if (!code.startsWith('US')) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                                "User coupon code MUST start with 'US' (e.g. US50OFF)"),
-                            backgroundColor: AppColors.danger,
-                          ),
+                        InAppNotification.show(
+                          context,
+                          title: "Invalid Code",
+                          message: "User coupon code MUST start with 'US' (e.g. US50OFF)",
+                          type: NotificationType.error,
                         );
                         return;
                       }
 
                       if (val == null || val <= 0) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                              content: Text("Enter a valid discount value")),
+                        InAppNotification.show(
+                          context,
+                          title: "Invalid Value",
+                          message: "Enter a valid discount value",
+                          type: NotificationType.warning,
                         );
                         return;
                       }
 
                       setModalState(() => isSaving = true);
 
-                      final messenger = ScaffoldMessenger.of(context);
                       final navigator = Navigator.of(ctx);
                       final user = context.read<AuthProvider>().userModel;
 
@@ -198,23 +199,23 @@ class _UserCouponsScreenState extends State<UserCouponsScreen> {
                           .read<CouponProvider>()
                           .createCoupon(coupon, false);
 
+                      if (!mounted) return;
                       setModalState(() => isSaving = false);
 
                       if (error != null) {
-                        messenger.showSnackBar(
-                          SnackBar(
-                            content: Text(error),
-                            backgroundColor: AppColors.danger,
-                          ),
+                        InAppNotification.show(
+                          context,
+                          title: "Coupon Error",
+                          message: error,
+                          type: NotificationType.error,
                         );
                       } else {
                         navigator.pop();
-                        messenger.showSnackBar(
-                          SnackBar(
-                            content: Text("Coupon '$code' created successfully!"),
-                            backgroundColor: AppColors.primary,
-                            behavior: SnackBarBehavior.floating,
-                          ),
+                        InAppNotification.show(
+                          context,
+                          title: "Coupon Created",
+                          message: "Coupon '$code' created successfully!",
+                          type: NotificationType.success,
                         );
                       }
                     },
@@ -225,7 +226,10 @@ class _UserCouponsScreenState extends State<UserCouponsScreen> {
           },
         );
       },
-    );
+    ).whenComplete(() {
+      codeController.dispose();
+      valueController.dispose();
+    });
   }
 
   @override

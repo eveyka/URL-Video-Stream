@@ -67,14 +67,14 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
     try {
       final prefs = await SharedPreferences.getInstance();
 
-      // Sync from Firestore if user is logged in
+      // Sync from Cloudflare D1 if user is logged in
       if (userId.isNotEmpty) {
-        final firestorePins = await IptvService.loadPinnedChannelsFromFirestore(userId);
-        if (firestorePins.containsKey('pinnedTvChannels')) {
-          await prefs.setStringList('iptv_pinned_channel_names', firestorePins['pinnedTvChannels']!);
+        final cloudPins = await IptvService.loadPinnedChannelsFromCloud(userId);
+        if (cloudPins.containsKey('pinnedTvChannels')) {
+          await prefs.setStringList('iptv_pinned_channel_names', cloudPins['pinnedTvChannels']!);
         }
-        if (firestorePins.containsKey('pinnedHomeChannels')) {
-          await prefs.setStringList('iptv_home_pinned_channels', firestorePins['pinnedHomeChannels']!);
+        if (cloudPins.containsKey('pinnedHomeChannels')) {
+          await prefs.setStringList('iptv_home_pinned_channels', cloudPins['pinnedHomeChannels']!);
         }
       }
 
@@ -113,7 +113,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
 
     try {
       if (userId.isNotEmpty) {
-        await IptvService.syncPinnedChannelsToFirestore(
+        await IptvService.syncPinnedChannelsToCloud(
           userId: userId,
           pinnedTvChannels: list,
         );
@@ -140,7 +140,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
 
     try {
       if (userId.isNotEmpty) {
-        await IptvService.syncPinnedChannelsToFirestore(
+        await IptvService.syncPinnedChannelsToCloud(
           userId: userId,
           pinnedHomeChannels: list,
         );
@@ -2075,7 +2075,7 @@ class _LiveTvScreenState extends State<LiveTvScreen> {
                           ),
                           child: const Icon(Icons.more_vert_rounded, color: Colors.white, size: 13),
                         ),
-                        color: const Color(0xFF1E1E28),
+                        color: AppColors.surface,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         onSelected: (val) {
                           if (val == 'pin') {

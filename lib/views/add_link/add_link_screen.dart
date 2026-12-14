@@ -92,7 +92,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
     final match = await DuplicateDetectorService.detectDuplicate(
       context,
       text,
-      checkRemoteFirestore: false,
+      checkRemote: false,
     );
     final existing = match?.link;
     if (mounted && existing != _existingSavedLink) {

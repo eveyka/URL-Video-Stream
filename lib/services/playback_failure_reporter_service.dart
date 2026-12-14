@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'firestore_service.dart';
+import 'cloudflare_api_service.dart';
 
 class PlaybackFailureReporterService {
-  static final Set<String> _recentlyReportedUrls = {};
+  static final Map<String, Timer> _cooldownTimers = {};
 
   /// Extract clean domain host from a given URL string
   static String extractDomain(String url) {
@@ -17,7 +17,15 @@ class PlaybackFailureReporterService {
     return 'Unknown Domain';
   }
 
-  /// Automatically report a video playback error to the Admin Firestore console
+  /// Cancel all pending cooldown timers (e.g., on teardown)
+  static void disposeTimers() {
+    for (final timer in _cooldownTimers.values) {
+      timer.cancel();
+    }
+    _cooldownTimers.clear();
+  }
+
+  /// Automatically report a video playback error to the Cloudflare backend
   static Future<void> reportPlaybackFailure({
     required String url,
     required String error,
@@ -29,22 +37,21 @@ class PlaybackFailureReporterService {
     final cleanUrl = url.trim();
     if (cleanUrl.isEmpty) return;
 
-    // Deduplicate: Don't spam Firestore if the same URL fails multiple times in short period
-    if (_recentlyReportedUrls.contains(cleanUrl)) return;
-    _recentlyReportedUrls.add(cleanUrl);
-
-    // Auto-clear cache after 3 minutes so user can retry later if needed
-    Timer(const Duration(minutes: 3), () {
-      _recentlyReportedUrls.remove(cleanUrl);
+    if (_cooldownTimers.containsKey(cleanUrl)) return;
+    _cooldownTimers[cleanUrl] = Timer(const Duration(minutes: 3), () {
+      _cooldownTimers.remove(cleanUrl);
     });
 
     final domain = extractDomain(cleanUrl);
-    debugPrint('🚨 PlaybackFailureReporter: Auto-reporting broken stream ($domain) -> $error');
+    debugPrint(
+        '🚨 PlaybackFailureReporter: Auto-reporting broken stream ($domain) -> $error');
 
     try {
-      await FirestoreService().reportFailedPlayback(
+      await CloudflareApiService.instance.reportFailedPlayback(
         url: cleanUrl,
-        errorMessage: error.isNotEmpty ? error : 'Playback stream failed or unplayable format',
+        errorMessage: error.isNotEmpty
+            ? error
+            : 'Playback stream failed or unplayable format',
         domain: domain,
         linkTitle: linkTitle ?? 'Untitled Video',
         userId: userId,

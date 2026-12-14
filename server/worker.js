@@ -1,12 +1,20 @@
 // Cloudflare Worker Script for Link Saver (0% Bandwidth Egress Fees)
 // Deploy to Cloudflare Workers: npx wrangler deploy
 
+import {
+  handleApiRequest,
+  requireAuth,
+  validateSafePublicUrl,
+  sanitizeR2Key,
+  errorResponse,
+} from './cloudflare_api_module.js';
+
 export default {
   async fetch(request, env, ctx) {
     const corsHeaders = {
       'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, Range',
     };
 
     if (request.method === 'OPTIONS') {
@@ -15,11 +23,23 @@ export default {
 
     const url = new URL(request.url);
 
+    // ── Endpoint 0: Modular D1 / R2 / Auth API (/api/*) ─────────────────────
+    if (url.pathname.startsWith('/api/')) {
+      return handleApiRequest(request, env);
+    }
+
     // ── Endpoint 1: Link Extractor (/extract?url=...) ───────────────────────
     if (url.pathname.includes('/extract')) {
       const targetUrl = url.searchParams.get('url');
       if (!targetUrl) {
         return new Response(JSON.stringify({ success: false, message: 'Missing target URL' }), {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const urlCheck = validateSafePublicUrl(targetUrl);
+      if (!urlCheck.valid) {
+        return new Response(JSON.stringify({ success: false, message: urlCheck.error }), {
           status: 400,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
@@ -154,6 +174,9 @@ export default {
 
     // ── Endpoint 2: Single Video & Thumbnail R2 Uploader (/upload-single-r2) ───────
     if (url.pathname.includes('/upload-single-r2')) {
+      const auth = await requireAuth(request, env);
+      if (auth.error) return auth.error;
+
       let videoUrl = url.searchParams.get('url') || url.searchParams.get('videoUrl');
       let thumbnailUrl = url.searchParams.get('thumbnailUrl');
       let title = url.searchParams.get('title') || 'Lecture Video';
@@ -175,6 +198,13 @@ export default {
         );
       }
 
+      const vCheck = validateSafePublicUrl(videoUrl);
+      if (!vCheck.valid) return errorResponse(vCheck.error, 400);
+      if (thumbnailUrl) {
+        const tCheck = validateSafePublicUrl(thumbnailUrl);
+        if (!tCheck.valid) return errorResponse(`Thumbnail URL rejected: ${tCheck.error}`, 400);
+      }
+
       const singleResult = await processSingleItemR2Upload(videoUrl, thumbnailUrl, title, env, request);
       return new Response(JSON.stringify(singleResult), {
         status: 200,
@@ -184,6 +214,9 @@ export default {
 
     // ── Endpoint 2.1: Server-to-Server HLS & TS Batch Uploader (/vidcloud-direct-r2) ─
     if (url.pathname.includes('/vidcloud-direct-r2') || url.pathname.includes('/upload-ts-batch-r2')) {
+      const auth = await requireAuth(request, env);
+      if (auth.error) return auth.error;
+
       let videoUrl = url.searchParams.get('videoUrl') || url.searchParams.get('url');
       let title = url.searchParams.get('title') || 'VidCloud Lecture';
       let startIndex = parseInt(url.searchParams.get('offset') || '0', 10);
@@ -205,6 +238,8 @@ export default {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
+      const vCheck = validateSafePublicUrl(videoUrl);
+      if (!vCheck.valid) return errorResponse(vCheck.error, 400);
 
       const bucket = env.MY_LECTURE_BUCKET || env.R2_BUCKET || env.LINK_SAVER_BUCKET;
       if (!bucket) {
@@ -300,6 +335,9 @@ export default {
 
     // ── Endpoint 2.2: VidCloud Direct R2 Batch Uploader (/vidcloud-r2?url=...) ───────
     if (url.pathname.includes('/vidcloud-r2') || url.pathname.includes('/upload-r2')) {
+      const auth = await requireAuth(request, env);
+      if (auth.error) return auth.error;
+
       let targetUrl = url.searchParams.get('url');
       if (request.method === 'POST') {
         try {
@@ -314,6 +352,8 @@ export default {
           { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
+      const vCheck = validateSafePublicUrl(targetUrl);
+      if (!vCheck.valid) return errorResponse(vCheck.error, 400);
 
       const r2UploadResult = await processVidCloudR2Upload(targetUrl, env, request);
       return new Response(JSON.stringify(r2UploadResult), {
@@ -324,11 +364,15 @@ export default {
 
     // ── Endpoint 2.3: Direct Binary Stream Uploader (/upload-binary-r2) ───────
     if (url.pathname.includes('/upload-binary-r2') || url.pathname.includes('/upload-file-binary')) {
-      const key = url.searchParams.get('key');
+      const auth = await requireAuth(request, env);
+      if (auth.error) return auth.error;
+
+      const rawKey = url.searchParams.get('key');
+      const key = sanitizeR2Key(rawKey);
       const contentType = url.searchParams.get('contentType') || request.headers.get('content-type') || 'video/mp4';
 
       if (!key) {
-        return new Response(JSON.stringify({ success: false, message: 'Missing key parameter' }), {
+        return new Response(JSON.stringify({ success: false, message: 'Missing or invalid key parameter' }), {
           status: 400,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
@@ -372,6 +416,9 @@ export default {
 
     // ── Endpoint 2.4: Single File Stream to R2 (/stream-file-to-r2) ───────
     if (url.pathname.includes('/stream-file-to-r2') || url.pathname.includes('/upload-file-r2')) {
+      const auth = await requireAuth(request, env);
+      if (auth.error) return auth.error;
+
       let fileUrl = url.searchParams.get('url');
       let customKey = url.searchParams.get('key');
 
@@ -388,6 +435,12 @@ export default {
           JSON.stringify({ success: false, message: 'Missing url parameter' }),
           { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
+      }
+      const fCheck = validateSafePublicUrl(fileUrl);
+      if (!fCheck.valid) return errorResponse(fCheck.error, 400);
+      if (customKey) {
+        customKey = sanitizeR2Key(customKey);
+        if (!customKey) return errorResponse('Invalid key parameter', 400);
       }
 
       const bucket = env.MY_LECTURE_BUCKET || env.R2_BUCKET || env.LINK_SAVER_BUCKET;
@@ -502,6 +555,10 @@ export default {
       const referer = url.searchParams.get('referer');
       if (!streamUrl) {
         return new Response('Missing url param', { status: 400, headers: corsHeaders });
+      }
+      const pCheck = validateSafePublicUrl(streamUrl);
+      if (!pCheck.valid) {
+        return new Response(pCheck.error, { status: 400, headers: corsHeaders });
       }
 
       const headers = new Headers();

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/album_model.dart';
 import '../models/existing_video_match.dart';
 import '../models/link_model.dart';
+import '../providers/theme_provider.dart';
 import '../utils/constants.dart';
 import '../views/albums/album_detail_screen.dart';
 import '../views/player/video_player_screen.dart';
@@ -46,6 +47,7 @@ class DuplicateVideoDialog extends StatelessWidget {
     final link = match.link;
     final album = match.album;
     final isDirect = match.isDirectUpload;
+    final colors = context.appColors;
 
     return BackdropFilter(
       filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
@@ -54,20 +56,20 @@ class DuplicateVideoDialog extends StatelessWidget {
           maxHeight: MediaQuery.of(context).size.height * 0.88,
         ),
         decoration: BoxDecoration(
-          color: const Color(0xFF13151F),
+          color: colors.cardBg,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           border: Border.all(
-            color: AppColors.primary.withValues(alpha: 0.35),
+            color: colors.primary.withValues(alpha: 0.35),
             width: 1.5,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.6),
+              color: Colors.black.withValues(alpha: 0.45),
               blurRadius: 30,
               offset: const Offset(0, -5),
             ),
             BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.12),
+              color: colors.primary.withValues(alpha: 0.12),
               blurRadius: 20,
               spreadRadius: 2,
             ),
@@ -85,7 +87,7 @@ class DuplicateVideoDialog extends StatelessWidget {
                   width: 44,
                   height: 4.5,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.25),
+                    color: colors.glassBorder,
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),
@@ -134,10 +136,10 @@ class DuplicateVideoDialog extends StatelessWidget {
                               children: [
                                 Row(
                                   children: [
-                                    const Text(
+                                    Text(
                                       "Video Already Exists!",
                                       style: TextStyle(
-                                        color: Colors.white,
+                                        color: colors.textPrimary,
                                         fontSize: 17,
                                         fontWeight: FontWeight.bold,
                                         letterSpacing: -0.3,
@@ -166,7 +168,7 @@ class DuplicateVideoDialog extends StatelessWidget {
                                 Text(
                                   "This URL has already been uploaded / saved in the app.",
                                   style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.65),
+                                    color: colors.textMuted,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -175,7 +177,7 @@ class DuplicateVideoDialog extends StatelessWidget {
                           ),
                           IconButton(
                             onPressed: () => Navigator.of(context).pop(false),
-                            icon: const Icon(Icons.close_rounded, color: Colors.white54, size: 22),
+                            icon: Icon(Icons.close_rounded, color: colors.textMuted, size: 22),
                             tooltip: "Close",
                           ),
                         ],
@@ -186,10 +188,10 @@ class DuplicateVideoDialog extends StatelessWidget {
                       // Video Preview Card
                       Container(
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1B1E2E),
+                          color: colors.surface,
                           borderRadius: BorderRadius.circular(18),
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.08),
+                            color: colors.glassBorder,
                           ),
                         ),
                         child: Column(
@@ -203,14 +205,14 @@ class DuplicateVideoDialog extends StatelessWidget {
                                   child: Container(
                                     height: 140,
                                     width: double.infinity,
-                                    color: const Color(0xFF0F111A),
+                                    color: colors.background,
                                     child: link.thumbnailUrl.isNotEmpty
                                         ? Image.network(
                                             link.thumbnailUrl,
                                             fit: BoxFit.cover,
-                                            errorBuilder: (context, error, stackTrace) => _buildPlaceholderMedia(link),
+                                            errorBuilder: (context, error, stackTrace) => _buildPlaceholderMedia(context, link),
                                           )
-                                        : _buildPlaceholderMedia(link),
+                                        : _buildPlaceholderMedia(context, link),
                                   ),
                                 ),
                                 // Gradient Overlay
@@ -331,8 +333,8 @@ class DuplicateVideoDialog extends StatelessWidget {
                                     link.title.isNotEmpty ? link.title : 'Untitled Video',
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Colors.white,
+                                    style: TextStyle(
+                                      color: colors.textPrimary,
                                       fontSize: 14.5,
                                       fontWeight: FontWeight.bold,
                                       height: 1.25,
@@ -344,7 +346,7 @@ class DuplicateVideoDialog extends StatelessWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      color: Colors.white.withValues(alpha: 0.45),
+                                      color: colors.textMuted,
                                       fontSize: 11.5,
                                     ),
                                   ),
@@ -415,8 +417,8 @@ class DuplicateVideoDialog extends StatelessWidget {
                                   Expanded(
                                     child: Text(
                                       link.isPublic ? "Uploaded as Public Link on Home Feed" : "Saved in your Private Library",
-                                      style: const TextStyle(
-                                        color: Colors.white,
+                                      style: TextStyle(
+                                        color: colors.textPrimary,
                                         fontSize: 13,
                                         fontWeight: FontWeight.w500,
                                       ),
@@ -438,9 +440,9 @@ class DuplicateVideoDialog extends StatelessWidget {
                                       isLeaf: i == match.folderBreadcrumbs.length - 1,
                                     ),
                                     if (i < match.folderBreadcrumbs.length - 1)
-                                      const Icon(
+                                      Icon(
                                         Icons.chevron_right_rounded,
-                                        color: Colors.white38,
+                                        color: colors.textMuted,
                                         size: 16,
                                       ),
                                   ],
@@ -450,7 +452,7 @@ class DuplicateVideoDialog extends StatelessWidget {
                               Text(
                                 "Uploaded inside album: '${match.albumTitle}'\nYou can navigate inside this folder directly using the button below.",
                                 style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.7),
+                                  color: colors.textSecondary,
                                   fontSize: 11.5,
                                   height: 1.35,
                                 ),
@@ -528,9 +530,9 @@ class DuplicateVideoDialog extends StatelessWidget {
                               Expanded(
                                 child: OutlinedButton.icon(
                                   style: OutlinedButton.styleFrom(
-                                    foregroundColor: Colors.white70,
+                                    foregroundColor: colors.textSecondary,
                                     side: BorderSide(
-                                      color: Colors.white.withValues(alpha: 0.15),
+                                      color: colors.glassBorder,
                                     ),
                                     padding: const EdgeInsets.symmetric(vertical: 12),
                                     shape: RoundedRectangleBorder(
@@ -584,6 +586,7 @@ class DuplicateVideoDialog extends StatelessWidget {
     required AlbumModel album,
     required bool isLeaf,
   }) {
+    final colors = context.appColors;
     return InkWell(
       onTap: () {
         Navigator.of(context).pop(false);
@@ -598,10 +601,10 @@ class DuplicateVideoDialog extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
         decoration: BoxDecoration(
-          color: isLeaf ? Colors.teal.withValues(alpha: 0.25) : const Color(0xFF22283A),
+          color: isLeaf ? Colors.teal.withValues(alpha: 0.25) : colors.surfaceLight,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isLeaf ? Colors.tealAccent.withValues(alpha: 0.6) : Colors.white12,
+            color: isLeaf ? Colors.teal : colors.glassBorder,
             width: 1,
           ),
         ),
@@ -611,13 +614,13 @@ class DuplicateVideoDialog extends StatelessWidget {
             Icon(
               isLeaf ? Icons.folder_rounded : Icons.folder_outlined,
               size: 14,
-              color: isLeaf ? Colors.tealAccent : Colors.white70,
+              color: isLeaf ? Colors.teal : colors.textSecondary,
             ),
             const SizedBox(width: 5),
             Text(
               album.title,
               style: TextStyle(
-                color: isLeaf ? Colors.tealAccent : Colors.white,
+                color: isLeaf ? Colors.teal : colors.textPrimary,
                 fontSize: 12,
                 fontWeight: isLeaf ? FontWeight.bold : FontWeight.w500,
               ),
@@ -628,7 +631,8 @@ class DuplicateVideoDialog extends StatelessWidget {
     );
   }
 
-  Widget _buildPlaceholderMedia(LinkModel link) {
+  Widget _buildPlaceholderMedia(BuildContext context, LinkModel link) {
+    final colors = context.appColors;
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -636,13 +640,13 @@ class DuplicateVideoDialog extends StatelessWidget {
           Icon(
             link.isImage ? Icons.image_rounded : Icons.play_circle_fill_rounded,
             size: 40,
-            color: Colors.white24,
+            color: colors.textMuted.withValues(alpha: 0.5),
           ),
           const SizedBox(height: 4),
           Text(
             link.isImage ? "Photo" : "Video Stream",
-            style: const TextStyle(
-              color: Colors.white38,
+            style: TextStyle(
+              color: colors.textMuted,
               fontSize: 11,
             ),
           ),

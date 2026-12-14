@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'album_model.dart';
 
 class CouponModel {
@@ -75,7 +74,7 @@ class CouponModel {
       'isAdminGlobal': isAdminGlobal,
       'discountType': discountType,
       'discountValue': discountValue,
-      'expiryDate': expiryDate != null ? Timestamp.fromDate(expiryDate!) : null,
+      'expiryDate': expiryDate?.toIso8601String(),
       'maxUses': maxUses,
       'usedCount': usedCount,
       'isActive': isActive,
@@ -84,8 +83,11 @@ class CouponModel {
 
   factory CouponModel.fromMap(Map<String, dynamic> map, String docId) {
     DateTime? parsedExpiry;
-    if (map['expiryDate'] is Timestamp) {
-      parsedExpiry = (map['expiryDate'] as Timestamp).toDate();
+    final rawExpiry = map['expiryDate'];
+    if (rawExpiry is String && rawExpiry.isNotEmpty) {
+      parsedExpiry = DateTime.tryParse(rawExpiry);
+    } else if (rawExpiry is int) {
+      parsedExpiry = DateTime.fromMillisecondsSinceEpoch(rawExpiry);
     }
 
     return CouponModel(
